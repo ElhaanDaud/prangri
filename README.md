@@ -1,0 +1,65 @@
+<p align="left">
+  <img src="./brand/assets/mark.svg" alt="Prangri geometric mark: left lion-aegis crest spine, upright crescent moon, and right flame-gold wing blades" width="76" />
+</p>
+
+# Prangri
+
+* **Author:** Sarvex ☠ Jatasra
+* **Version:** `0.0.1`
+* **Status:** Active Scaffold
+* **Standard:** ASD-STE100 Issue 9
+
+> [!NOTE]
+> **Release status (`VERSION 0.0.1`):** This private repository holds the initial scaffold, brand assets, theme tokens, and architecture index for **Prangri (`prx`)**. Renderer, widget, accessibility, and shell crates land in subsequent milestones.
+
+**Prangri (`prx`)** is the pure-Rust GPU GUI toolkit in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`srx`)** and **Shulni (`.sn`)**.
+
+---
+
+## Core Design Pillars
+
+* **Zero Electron bloat:** Render native desktop interfaces on the GPU with low idle RSS and deterministic frame timing.
+* **Hostile-boundary defense:** Treat OS events, clipboard bytes, fonts, and embedded views as untrusted input. Isolate and validate fail-closed.
+* **Accessible Safety Capsules:** Keep high-contrast, colorblind-safe, and keyboard-reachable security boundaries locked across all themes.
+* **Clean-room license boundary:** Build in pure Rust under `MIT` with permissive dependencies only.
+
+## Repository Structure
+
+| Path | Purpose |
+| :--- | :--- |
+| `brand/assets/` | Official Prangri hero, emblem, app icon, vector marks, and Trinity banners. |
+| `brand/themes/prangri.toml` | Canonical `prangri-dark` and `prangri-light` OKLCH theme definitions. |
+| `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
+| `design/` | Toolkit architecture briefs, layout studies, and competitive audits. |
+| `specs/` | Normative scene-graph, GPU compositor, input, and accessibility specifications. |
+| `adr/` | Architecture Decision Records (`NNNN-<slug>.md`). |
+| `crates/` | Planned pure-Rust GPU GUI toolkit crates. |
+
+## Why the Name Prangri?
+
+<p align="center">
+  <img src="./brand/assets/hero.jpg" alt="Maha-Pratyangira: Eight-armed sapphire-blue lion-headed goddess with Mundamala skull garland on a four-lion chariot over fire" width="100%" />
+</p>
+
+In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the fierce second wing of Sharabheshwara. In the Sharbh Trinity, Prangri stands for the Left-Hand Path (*Vamacara / Aghora*): confronting untrusted external inputs directly and keeping every rendered surface strictly contained.
+
+<p align="center">
+  <img src="./brand/assets/trinity-banner.jpg" alt="Sharbh Trinity banner showing Prangri on the left wing, Sharbh at the center, and Shulni on the right wing" width="100%" />
+</p>
+
+## Documentation, Community, and License
+
+| Document | Contents |
+| :--- | :--- |
+| [AGENTS.md](./AGENTS.md) | Clean-room rules, license allowlist, naming, and ASD-STE100 standard. |
+| [design/README.md](./design/README.md) | Design documents and toolkit architecture index. |
+| [specs/README.md](./specs/README.md) | Normative `prx` toolkit specification index. |
+| [adr/README.md](./adr/README.md) | Architecture Decision Records index. |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Contribution workflow, commit signing, and review rules. |
+| [SECURITY.md](./SECURITY.md) | Vulnerability reporting process and security scope. |
+| [CONDUCT.md](./CONDUCT.md) | Community code of conduct. |
+| [SUPPORT.md](./SUPPORT.md) | Help channels and maintainer contact details. |
+| [GOVERNANCE.md](./GOVERNANCE.md) | Project governance and maintainer model. |
+| [MAINTAINERS.md](./MAINTAINERS.md) | Current maintainers and contact addresses. |
+| [CHANGELOG.md](./CHANGELOG.md) | SemVer release and scaffold history. |
+| [LICENSE](./LICENSE) | MIT License (`Copyright (c) 2026 Sarvex ☠ Jatasra`). |

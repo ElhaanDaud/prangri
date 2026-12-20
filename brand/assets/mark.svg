@@ -1,0 +1,73 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-label="Prangri geometric mark: left lion-aegis crest spine, upright crescent moon, and right flame-gold wing blades">
+  <defs>
+    <linearGradient id="prangri-bg" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#0B2435" />
+      <stop offset="100%" stop-color="#051925" />
+    </linearGradient>
+    <linearGradient id="prangri-rim" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6C7F8A" stop-opacity="0.72" />
+      <stop offset="50%" stop-color="#4B5961" stop-opacity="0.75" />
+      <stop offset="100%" stop-color="#0B2435" stop-opacity="0.65" />
+    </linearGradient>
+    <radialGradient id="prangri-glow" cx="50%" cy="48%" r="46%">
+      <stop offset="0%" stop-color="#ED9C0A" stop-opacity="0.22" />
+      <stop offset="58%" stop-color="#ED537C" stop-opacity="0.10" />
+      <stop offset="100%" stop-color="#051925" stop-opacity="0" />
+    </radialGradient>
+    <linearGradient id="prangri-gold" x1="85%" y1="0%" x2="10%" y2="100%">
+      <stop offset="0%" stop-color="#FDE68A" />
+      <stop offset="46%" stop-color="#ED9C0A" />
+      <stop offset="100%" stop-color="#C2410C" />
+    </linearGradient>
+    <linearGradient id="prangri-steel" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#E2E8F0" />
+      <stop offset="100%" stop-color="#6C7F8A" />
+    </linearGradient>
+    <linearGradient id="prangri-crescent" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="100%" stop-color="#CBD5E1" />
+    </linearGradient>
+    <linearGradient id="prangri-ruby" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#FDA4AF" />
+      <stop offset="50%" stop-color="#ED537C" />
+      <stop offset="100%" stop-color="#980447" />
+    </linearGradient>
+  </defs>
+
+  <!-- Sculpted Indranila midnight-sapphire squircle tile -->
+  <rect x="12" y="12" width="232" height="232" rx="54" fill="url(#prangri-bg)" stroke="url(#prangri-rim)" stroke-width="2" />
+  <rect x="16" y="16" width="224" height="224" rx="50" fill="url(#prangri-glow)" />
+
+  <!-- Subtle top inner glass specular highlight -->
+  <path d="M66 15 H190" stroke="#6C7F8A" stroke-opacity="0.42" stroke-width="1.5" stroke-linecap="round" />
+
+  <!-- Right two swept molten flame-gold wing blades (exact mirror of shulni-mark) -->
+  <g fill="url(#prangri-gold)">
+    <path d="M130 142 C156 120 180 96 198 68 C186 108 164 138 136 158 Z" />
+    <path d="M132 166 C158 152 178 134 190 114 C178 144 158 168 132 180 Z" opacity="0.90" />
+  </g>
+
+  <!-- Left-biased brushed-steel spine (x=108 center) topped by faceted lion-aegis shield crest -->
+  <g fill="url(#prangri-steel)">
+    <!-- Vertical tapered spine -->
+    <path d="M111.5 96 L111.5 198 L108 218 L104.5 198 L104.5 96 Z" />
+    <!-- Faceted lion-aegis shield crest -->
+    <path d="M108 36 L136 52 L130 92 L108 112 L86 92 L80 52 Z" />
+    <!-- Crossbar collar -->
+    <rect x="97" y="114" width="22" height="6" rx="3" />
+  </g>
+  <!-- Inner dark shield recess and crimson-ruby diamond core -->
+  <path d="M108 46 L127 57 L122.5 87 L108 101 L93.5 87 L89 57 Z" fill="#051925" />
+  <path d="M108 58 L118 73 L108 88 L98 73 Z" fill="url(#prangri-ruby)" />
+
+  <!-- Upright silver crescent moon cradling the lower shaft -->
+  <path
+    d="M76 134
+       C80 156 92 169 108 169
+       C124 169 136 156 140 134
+       C139 160 126 177 108 177
+       C90 177 77 160 76 134 Z"
+    fill="url(#prangri-crescent)"
+  />
+</svg>
