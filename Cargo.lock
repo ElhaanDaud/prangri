@@ -3,6 +3,10 @@
 version = 4
 
 [[package]]
+name = "pg-core"
+version = "0.0.1"
+
+[[package]]
 name = "pg-sbc"
 version = "0.0.1"
 
