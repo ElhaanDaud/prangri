@@ -41,4 +41,4 @@ Prangri preserves contrast and colorblind safety across `22` themes after palett
 ## Cross-References
 
 * [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh) — Host ADE and Track A `gpui` / `srx-kit` runtime.
-* [SharbhDev/shulni](https://github.com/SharbhDev/shulni) — `Shulni (`.sn`)` compiler (`srx-sn`) used to check and lower `sbc.sn`.
+* [SharbhDev/shulni](https://github.com/SharbhDev/shulni) — Shulni (`sn` / `.sn`) compiler (`srx-sn`) used to check and lower `sbc.sn`.

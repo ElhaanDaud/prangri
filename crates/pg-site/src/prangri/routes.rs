@@ -364,9 +364,9 @@ fn page_shell(
 <li><a href=\"{}\">Accepted ADRs</a></li>\
 </ul></div>\
 <div class=\"footer-col\"><h4>Sharbh Trinity</h4><ul>\
-<li><a href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\">Sharbh (ADE Host)</a></li>\
-<li><a href=\"{}\">Prangri (GUI Toolkit)</a></li>\
-<li><a href=\"https://github.com/SharbhDev/shulni\" rel=\"noopener noreferrer\">Shulni (Compiler)</a></li>\
+<li><a href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\">Sharbh (sr)</a></li>\
+<li><a href=\"{}\">Prangri (pg)</a></li>\
+<li><a href=\"https://github.com/SharbhDev/shulni\" rel=\"noopener noreferrer\">Shulni (sn)</a></li>\
 <li><a href=\"{}\">Brand &amp; Origin</a></li>\
 </ul></div>\
 <div class=\"footer-col\"><h4>Repository</h4><ul>\
