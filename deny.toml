@@ -6,6 +6,7 @@ ignore = []
 
 [licenses]
 confidence-threshold = 0.8
+unused-allowed-license = "allow"
 allow = [
     "MIT",
     "Apache-2.0",
@@ -30,6 +31,7 @@ deny = [
     { crate = "gtk4-sys" },
     { crate = "webkit2gtk-sys" },
     { crate = "fltk-sys" },
+    { crate = "zlib-rs" },
 ]
 
 [sources]
