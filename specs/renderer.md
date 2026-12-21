@@ -65,7 +65,7 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 ## 8. Integrated Workbench and Verification CLI (`crates/pg-shell`)
 
 * `src/workbench.rs`: `PrangriWorkbench` uniting `pg-core`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, and `pg-seam` with strict dirty-pane damage isolation.
-* `src/gates.rs`: unified 16-gate suite (`W1`–`W5`, `G11`–`G14`, `INV-GUI-02`, `INV-GUI-08`, `VER-SURF-29`, `VER-SURF-36`, `VER-SURF-50`, `VER-SURF-67`) emitting JSON verdicts.
+* `src/gates.rs`: unified 18-gate suite (`W1`–`W5`, `G11`–`G14`, `INV-GUI-02`, `INV-GUI-08`, `VER-SURF-06`, `VER-SURF-29`, `VER-SURF-36`, `VER-SURF-50`, `VER-SURF-67`) emitting JSON verdicts.
 * `src/bin/srx-gui.rs`: zero-dependency `srx-gui` CLI (`gates --json` and `preview-ppm`).
 
 ## 9. Layout, Signals, and Text Engine (`crates/pg-layout`)
@@ -81,3 +81,11 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/dom.rs`: hidden IME textarea UTF-16 sync, counter-keyed ARIA live announcements, and direct `virtualized_find` text search.
 * `src/security.rs`: Document vs. Worker CSP split, `SRX-WEB-E01`..`E05` fail-closed guards, `CameraGuard` teardown, `W5` bundle budget (`<= 2.0 MiB`), and `72 h` TV soak RSS slope check (`<= 120 MiB`).
 * `src/host.rs`: `WebSurfaceHost` preserving `WebSessionState` across `GPUDevice.lost` failover from `WebGpu` to `Canvas2dFallback`.
+
+## 11. Retained ADE Widget Primitives (`crates/pg-widgets`)
+
+* `src/viewport.rs`: `VirtualViewport` wrapping `O(log N)` `HeightIndex`, minimal scroll reveal, and right-edge scrollbar emission.
+* `src/editor.rs`: pull-based `CodeEditorWidget` painting only visible rows, promoting complex scripts to `ShapedRun`, emitting IME underlines, and implementing `A11yNodeSpec`.
+* `src/diff.rs`: `UnifiedDiffWidget` computing summaries and painting non-color CVD sigils (`+`, `-`, `@`).
+* `src/palette.rs`: deterministic fuzzy-ranked `CommandPaletteWidget` with wrapping roving selection and `Overlay` emission.
+* `src/safety.rs`: sealed `SafetyCapsuleCard` (`[LOW]`/`[MED]`/`[HIGH]`/`[BLKD]`) and `10-foot` TV `TileWallboardWidget` enforcing `5%` overscan inset and OLED pixel shift.

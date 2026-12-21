@@ -1,0 +1,278 @@
+//! Pull-based virtualized code editor widget with complex-script promotion and `AccessKit` spec.
+
+use pg_core::{
+    A11yNodeSpec, A11yRole, DisplayListError, DisplayOp, Rect, RenderBand, SrxDisplayList,
+};
+use pg_layout::{ByteOffset, LineRenderPath, classify_line};
+use pg_sbc::{GLYPH_HEIGHT, GLYPH_WIDTH, SbcThemeId, theme_swatches};
+
+use crate::viewport::{SCROLLBAR_WIDTH_PX, VirtualViewport};
+
+const GUTTER_WIDTH_PX: u32 = 40;
+
+/// Line and UTF-8 byte column caret coordinate.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct CaretPos {
+    pub line: usize,
+    pub byte_col: ByteOffset,
+}
+
+/// Telemetry emitted after painting visible rows of [`CodeEditorWidget`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct EditorPaintStats {
+    pub visible_lines: usize,
+    pub glyph_slab_lines: usize,
+    pub shaped_run_lines: usize,
+    pub ime_underline_emitted: bool,
+}
+
+/// Retained pull-based code editor painting only lines inside [`VirtualViewport::visible_range`].
+#[derive(Clone, Debug)]
+pub struct CodeEditorWidget {
+    a11y_id: u64,
+    label: String,
+    lines: Vec<String>,
+    viewport: VirtualViewport,
+    caret: CaretPos,
+    selection_anchor: Option<CaretPos>,
+    ime_preedit_active: bool,
+    buffer_rev: u64,
+    line_height_px: u32,
+}
+
+impl CodeEditorWidget {
+    /// Creates an editor widget using the default `8 x 16` cell height.
+    #[must_use]
+    pub fn new(
+        a11y_id: u64,
+        label: impl Into<String>,
+        lines: Vec<String>,
+        viewport_h_px: u32,
+    ) -> Self {
+        let line_height_px = GLYPH_HEIGHT as u32;
+        let viewport = VirtualViewport::uniform(lines.len(), line_height_px, viewport_h_px);
+        Self {
+            a11y_id,
+            label: label.into(),
+            lines,
+            viewport,
+            caret: CaretPos {
+                line: 0,
+                byte_col: ByteOffset(0),
+            },
+            selection_anchor: None,
+            ime_preedit_active: false,
+            buffer_rev: 0,
+            line_height_px,
+        }
+    }
+
+    /// Moves the caret if `line` and UTF-8 `byte_col` are valid, scrolling the line into view.
+    pub fn set_caret(&mut self, line: usize, byte_col: ByteOffset) -> bool {
+        let Some(text) = self.lines.get(line) else {
+            return false;
+        };
+        if !text.is_char_boundary(byte_col.0) {
+            return false;
+        }
+        self.caret = CaretPos { line, byte_col };
+        self.viewport.ensure_line_visible(line);
+        true
+    }
+
+    /// Sets the optional selection anchor coordinate.
+    pub fn set_selection_anchor(&mut self, anchor: Option<CaretPos>) {
+        self.selection_anchor = anchor;
+    }
+
+    /// Returns the optional selection anchor coordinate.
+    #[must_use]
+    pub const fn selection_anchor(&self) -> Option<CaretPos> {
+        self.selection_anchor
+    }
+
+    /// Updates IME preedit composition state.
+    pub fn set_ime_preedit(&mut self, active: bool) {
+        self.ime_preedit_active = active;
+    }
+
+    /// Updates the monotonic `BufferRev` revision counter.
+    pub fn set_buffer_rev(&mut self, rev: u64) {
+        self.buffer_rev = rev;
+    }
+
+    /// Borrows the virtual scroll viewport.
+    #[must_use]
+    pub const fn viewport(&self) -> &VirtualViewport {
+        &self.viewport
+    }
+
+    /// Mutably borrows the virtual scroll viewport.
+    pub fn viewport_mut(&mut self) -> &mut VirtualViewport {
+        &mut self.viewport
+    }
+
+    /// Returns the active caret position.
+    #[must_use]
+    pub const fn caret(&self) -> CaretPos {
+        self.caret
+    }
+
+    /// Returns the current `BufferRev` counter.
+    #[must_use]
+    pub const fn buffer_rev(&self) -> u64 {
+        self.buffer_rev
+    }
+
+    /// Emits display-list ops strictly for visible lines inside `bounds`.
+    pub fn paint(
+        &self,
+        bounds: Rect,
+        theme: SbcThemeId,
+        list: &mut SrxDisplayList,
+    ) -> Result<EditorPaintStats, DisplayListError> {
+        let swatches = theme_swatches(theme);
+        let gutter_w = GUTTER_WIDTH_PX.min(bounds.width / 4);
+        let text_x = bounds.x.saturating_add(gutter_w as i32);
+        let text_w = bounds
+            .width
+            .saturating_sub(gutter_w)
+            .saturating_sub(SCROLLBAR_WIDTH_PX);
+
+        list.push(
+            RenderBand::Chrome,
+            DisplayOp::FillRect {
+                rect: bounds,
+                color_argb: swatches.bg_canvas,
+                radius_px: 0,
+            },
+        )?;
+        list.push(
+            RenderBand::Chrome,
+            DisplayOp::HairlineRule {
+                x0: text_x,
+                y0: bounds.y,
+                x1: text_x,
+                y1: bounds.y.saturating_add(bounds.height as i32),
+                color_argb: swatches.border,
+            },
+        )?;
+
+        list.push(
+            RenderBand::GlyphGrid,
+            DisplayOp::ClipPush {
+                rect: bounds,
+                radius_px: 0,
+            },
+        )?;
+
+        let range = self.viewport.visible_range();
+        let scroll_y = self.viewport.scroll_y_px();
+        let mut visible_lines = 0usize;
+        let mut glyph_slab_lines = 0usize;
+        let mut shaped_run_lines = 0usize;
+        let mut ime_underline_emitted = false;
+        let mut glyph_cursor = 0u32;
+
+        for line_idx in range {
+            let Some(line) = self.lines.get(line_idx) else {
+                continue;
+            };
+            let Some(line_y_doc) = self.viewport.y_of_line(line_idx) else {
+                continue;
+            };
+            let y_rel = i64::from(line_y_doc) - i64::from(scroll_y);
+            let y = bounds.y.saturating_add(y_rel as i32);
+            let row_rect = Rect::new(text_x, y, text_w, self.line_height_px);
+
+            visible_lines = visible_lines.saturating_add(1);
+            match classify_line(line) {
+                LineRenderPath::MonospaceGlyphGrid => {
+                    let cols = (text_w / (GLYPH_WIDTH as u32)).max(1).min(u16::MAX as u32) as u16;
+                    let char_len = line.chars().count().min(u32::MAX as usize) as u32;
+                    list.push(
+                        RenderBand::GlyphGrid,
+                        DisplayOp::GlyphSlab {
+                            rect: row_rect,
+                            cols,
+                            rows: 1,
+                            cell_w: GLYPH_WIDTH as u16,
+                            cell_h: self.line_height_px as u16,
+                            fg_argb: swatches.fg_primary,
+                            bg_argb: swatches.bg_canvas,
+                            glyph_offset: glyph_cursor,
+                            glyph_len: char_len,
+                        },
+                    )?;
+                    glyph_cursor = glyph_cursor.saturating_add(char_len);
+                    glyph_slab_lines = glyph_slab_lines.saturating_add(1);
+                }
+                LineRenderPath::ShapedComplex => {
+                    let run_id = ((line_idx as u64) << 16) ^ (line.len() as u64);
+                    list.push(
+                        RenderBand::GlyphGrid,
+                        DisplayOp::ShapedRun {
+                            rect: row_rect,
+                            fg_argb: swatches.fg_primary,
+                            run_id,
+                        },
+                    )?;
+                    shaped_run_lines = shaped_run_lines.saturating_add(1);
+                }
+            }
+
+            if line_idx == self.caret.line {
+                let col_chars = line[..self.caret.byte_col.0.min(line.len())]
+                    .chars()
+                    .count() as i32;
+                let cx = text_x.saturating_add(col_chars.saturating_mul(GLYPH_WIDTH as i32));
+                list.push(
+                    RenderBand::Overlay,
+                    DisplayOp::FillRect {
+                        rect: Rect::new(cx, y, 2, self.line_height_px),
+                        color_argb: swatches.accent,
+                        radius_px: 0,
+                    },
+                )?;
+                if self.ime_preedit_active {
+                    list.push(
+                        RenderBand::Overlay,
+                        DisplayOp::ImeUnderline {
+                            x: cx,
+                            y: y.saturating_add(self.line_height_px.saturating_sub(2) as i32),
+                            width: (GLYPH_WIDTH as u32).saturating_mul(2),
+                            color_argb: swatches.accent,
+                            dashed: true,
+                        },
+                    )?;
+                    ime_underline_emitted = true;
+                }
+            }
+        }
+
+        list.push(RenderBand::GlyphGrid, DisplayOp::ClipPop)?;
+        self.viewport
+            .emit_scrollbar(bounds, swatches.bg_recessed, swatches.border, list)?;
+
+        Ok(EditorPaintStats {
+            visible_lines,
+            glyph_slab_lines,
+            shaped_run_lines,
+            ime_underline_emitted,
+        })
+    }
+}
+
+impl A11yNodeSpec for CodeEditorWidget {
+    fn a11y_id(&self) -> u64 {
+        self.a11y_id
+    }
+
+    fn a11y_role(&self) -> A11yRole {
+        A11yRole::TextInput
+    }
+
+    fn a11y_label(&self) -> &str {
+        &self.label
+    }
+}

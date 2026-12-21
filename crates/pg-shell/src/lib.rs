@@ -1,4 +1,4 @@
-//! Integrated pure-Rust Prangri workbench shell and 16-gate verification suite.
+//! Integrated pure-Rust Prangri workbench shell and 18-gate verification suite.
 
 #![forbid(unsafe_code)]
 

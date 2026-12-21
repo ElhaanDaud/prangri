@@ -1,9 +1,9 @@
-//! Unified 16-gate Prangri verification suite emitting machine-readable JSON verdicts.
+//! Unified 18-gate Prangri verification suite emitting machine-readable JSON verdicts.
 
 use pg_core::{
     A11yCoalescer, A11yRole, DisplayOp, NormalizedTileGrid, OverlayDispatcher, OverlayEntry,
     OverlayLayer, Rect, RenderBand, RingTelemetrySink, SrxDisplayList, TileSlot,
-    WebGpuFallbackReason, WebRenderBackend, oled_shift_px,
+    WebGpuFallbackReason, WebRenderBackend, oled_shift_px, validate_node_spec,
 };
 use pg_layout::{
     ByteOffset, FlexDirection, HeightIndex, LineRenderPath, OwnerId, SignalError, SignalGraph,
@@ -29,6 +29,10 @@ use pg_web::{
     WebSurfaceHost, check_tv_soak_slope, check_w5_bundle_budget, document_headers,
     validate_origin_isolation, validate_pairing_ticket, validate_relay_dial,
     validate_wgsl_static_contract, virtualized_find, worker_csp,
+};
+use pg_widgets::{
+    CodeEditorWidget, CommandPaletteWidget, DiffLine, DiffLineKind, PaletteItem, SafetyCapsuleCard,
+    TileWallboardWidget, UnifiedDiffWidget,
 };
 
 use crate::workbench::PrangriWorkbench;
@@ -74,13 +78,14 @@ impl GateSuiteReport {
     }
 }
 
-/// Executes all 16 real verification gates across every Prangri crate.
+/// Executes all 18 real verification gates across every Prangri crate.
 #[must_use]
 pub fn run_all_gates() -> GateSuiteReport {
     let gates = vec![
         gate_w1_dormant_0hz(),
         gate_w2_keystroke_isolation(),
         gate_w3_pty_a11y_throttle(),
+        gate_w3_virtual_editor_50k(),
         gate_w4_morph_50_zero_leak(),
         gate_w5_webgpu_failover(),
         gate_w5_web_dom_bridge(),
@@ -90,6 +95,7 @@ pub fn run_all_gates() -> GateSuiteReport {
         gate_g14_sbc_workloads(),
         gate_inv_gui_02_clipboard(),
         gate_inv_gui_08_occlusion(),
+        gate_ver_surf_06_widgets_a11y_palette_tv(),
         gate_ver_surf_29_ui_state(),
         gate_ver_surf_36_text_offsets(),
         gate_ver_surf_50_tv_scc(),
@@ -617,5 +623,153 @@ fn gate_ver_surf_36_text_offsets() -> GateResult {
         id: "VER-SURF-36-text-offsets",
         passed: roundtrip && classify_ok && hi_ok,
         detail: "UTF-16 surrogate guard, complex promotion, and HeightIndex verified".to_owned(),
+    }
+}
+
+fn gate_w3_virtual_editor_50k() -> GateResult {
+    let mut lines: Vec<String> = (0..50_000).map(|i| format!("let v = {i};")).collect();
+    lines[1] = "日本語".to_owned();
+    lines[2] = "👩‍💻 ok".to_owned();
+    let editor = CodeEditorWidget::new(1, "Editor", lines, 320);
+    let mut list = SrxDisplayList::new();
+    let painted = editor.paint(
+        Rect::new(0, 0, 640, 320),
+        SbcThemeId::PrangriDark,
+        &mut list,
+    );
+    let ok = validate_node_spec(&editor)
+        && list.finalize().is_ok()
+        && matches!(
+            painted,
+            Ok(s) if s.visible_lines <= 25 && s.glyph_slab_lines > 0 && s.shaped_run_lines > 0
+        );
+    GateResult {
+        id: "W3-virtual-editor-50k",
+        passed: ok,
+        detail: "50k-line pull viewport paints <=25 rows with shaped promotion".to_owned(),
+    }
+}
+
+fn gate_ver_surf_06_widgets_a11y_palette_tv() -> GateResult {
+    let diff = UnifiedDiffWidget::new(
+        2,
+        "Diff",
+        vec![
+            DiffLine {
+                kind: DiffLineKind::Added,
+                old_line: None,
+                new_line: Some(1),
+                text: "ok".to_owned(),
+            },
+            DiffLine {
+                kind: DiffLineKind::Removed,
+                old_line: Some(1),
+                new_line: None,
+                text: "old".to_owned(),
+            },
+        ],
+        64,
+    );
+    let mut palette = CommandPaletteWidget::new(
+        3,
+        "Palette",
+        vec![
+            PaletteItem {
+                id: 1,
+                label: "Save File".to_owned(),
+                shortcut: "Ctrl+S".to_owned(),
+                category: "File".to_owned(),
+            },
+            PaletteItem {
+                id: 2,
+                label: "Open File".to_owned(),
+                shortcut: "Ctrl+O".to_owned(),
+                category: "File".to_owned(),
+            },
+        ],
+        4,
+    );
+    palette.set_query("sf");
+    let pal_ok = palette.selected_item().map(|i| i.id) == Some(1);
+    palette.set_query("");
+    palette.move_up();
+    let wrap_ok = palette.selected_item().map(|i| i.id) == Some(2);
+
+    let card = SafetyCapsuleCard::new(
+        4,
+        "Cedar Approval",
+        "Blocked action",
+        RiskTier::Blocked,
+        true,
+    );
+    let grid_res = NormalizedTileGrid::new(
+        2,
+        1,
+        vec![
+            TileSlot {
+                id: 1,
+                col: 0,
+                row: 0,
+                col_span: 1,
+                row_span: 1,
+                stale: false,
+            },
+            TileSlot {
+                id: 2,
+                col: 1,
+                row: 0,
+                col_span: 1,
+                row_span: 1,
+                stale: true,
+            },
+        ],
+    );
+    let Ok(grid) = grid_res else {
+        return GateResult {
+            id: "VER-SURF-06-widgets-a11y-palette-tv",
+            passed: false,
+            detail: "TV grid init failed".to_owned(),
+        };
+    };
+    let mut board = TileWallboardWidget::new(5, "Wallboard", grid);
+    board.advance_oled_tick();
+    let vp = Rect::new(0, 0, 1920, 1080);
+    let safe = TileWallboardWidget::safe_inset_rect(vp);
+
+    let mut list = SrxDisplayList::new();
+    let painted_ok = diff
+        .paint(
+            Rect::new(0, 0, 320, 64),
+            SbcThemeId::PrangriDark,
+            true,
+            &mut list,
+        )
+        .is_ok()
+        && palette
+            .paint(
+                Rect::new(0, 0, 320, 120),
+                SbcThemeId::PrangriDark,
+                &mut list,
+            )
+            .is_ok()
+        && card
+            .paint(Rect::new(0, 0, 320, 96), SbcThemeId::PrangriDark, &mut list)
+            .is_ok()
+        && board.paint(vp, SbcThemeId::PrangriDark, &mut list).is_ok()
+        && list.finalize().is_ok();
+    let a11y_ok = validate_node_spec(&diff)
+        && validate_node_spec(&palette)
+        && validate_node_spec(&card)
+        && validate_node_spec(&board);
+    let passed = painted_ok
+        && a11y_ok
+        && pal_ok
+        && wrap_ok
+        && card.badge().sealed == 1
+        && safe == Rect::new(96, 54, 1728, 972);
+    GateResult {
+        id: "VER-SURF-06-widgets-a11y-palette-tv",
+        passed,
+        detail: "diff, palette wrap, sealed SafetyCapsule, and 5% TV overscan verified".to_owned(),
     }
 }

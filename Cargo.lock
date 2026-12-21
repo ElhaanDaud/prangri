@@ -51,6 +51,7 @@ dependencies = [
  "pg-sbc",
  "pg-seam",
  "pg-web",
+ "pg-widgets",
 ]
 
 [[package]]
@@ -60,4 +61,13 @@ dependencies = [
  "pg-core",
  "pg-layout",
  "pg-render",
+]
+
+[[package]]
+name = "pg-widgets"
+version = "0.0.1"
+dependencies = [
+ "pg-core",
+ "pg-layout",
+ "pg-sbc",
 ]

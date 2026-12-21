@@ -1,6 +1,6 @@
 [package]
 name = "pg-shell"
-description = "Pure-Rust Prangri integrated workbench shell, 16-gate verification harness, and srx-gui CLI."
+description = "Pure-Rust Prangri integrated workbench shell, 18-gate verification harness, and srx-gui CLI."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -15,6 +15,7 @@ pg-render = { path = "../pg-render", version = "0.0.1" }
 pg-sbc = { path = "../pg-sbc", version = "0.0.1" }
 pg-seam = { path = "../pg-seam", version = "0.0.1" }
 pg-web = { path = "../pg-web", version = "0.0.1" }
+pg-widgets = { path = "../pg-widgets", version = "0.0.1" }
 
 [lints]
 workspace = true

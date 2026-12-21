@@ -1,0 +1,16 @@
+[package]
+name = "pg-widgets"
+description = "Pure-Rust Prangri retained ADE widget primitives: virtual viewport, code editor, unified diff, command palette, SafetyCapsule card, and TV tile wallboard."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pg-core = { path = "../pg-core", version = "0.0.1" }
+pg-layout = { path = "../pg-layout", version = "0.0.1" }
+pg-sbc = { path = "../pg-sbc", version = "0.0.1" }
+
+[lints]
+workspace = true
