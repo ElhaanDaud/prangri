@@ -8,7 +8,9 @@ pub mod color;
 pub mod display;
 pub mod font;
 pub mod grid;
+pub mod input;
 pub mod scene;
+pub mod seam;
 pub mod theme;
 
 pub use abi::{
@@ -32,7 +34,11 @@ pub use display::{
 };
 pub use font::{FALLBACK_GLYPH, glyph_8x16};
 pub use grid::{Cell, DirtyGrid};
+pub use input::{
+    FocusRing, InputError, KeyEvent, MAX_INPUT_BYTES, decode_ansi_keys, sanitize_paste_bytes,
+};
 pub use scene::{FrameStats, PaneId, SbcScene};
+pub use seam::{SbcHost, SbcHostError, SbcIntent, SbcViewModel};
 pub use theme::{
     ALL_THEMES, QuantizedPaletteAuditReport, SLOT_ACCENT, SLOT_BG_RECESSED, SLOT_BORDER,
     SLOT_FG_MUTED, SLOT_FG_PRIMARY, SbcThemeId, THEME_COUNT, ThemeSwatches, argb_to_rgb,

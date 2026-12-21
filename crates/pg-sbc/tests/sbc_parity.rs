@@ -2,20 +2,24 @@
 //! and `wave2/sbc/sbc_harness.c`.
 
 use core::mem::{offset_of, size_of};
+use std::fs;
+use std::process::Command;
 
 use pg_sbc::{
     ALL_THEMES, BG_CANVAS_SLOT, BlitError, Breakpoint, C8Palette, Cell, DamageRect, DirtyGrid,
-    DirtyRowSpan, DisplaySurface, FALLBACK_GLYPH, FrameSwapState, G14BudgetSample, GLYPH_HEIGHT,
-    GuiBackend, HeadlessDisplay, LayoutMetricsPod, MAX_PALETTE_ENTRIES, MAX_SBC_IDLE_RSS_BYTES,
-    MAX_SBC_STOP_LOSS_CPU_MILLIPCT, PaletteError, PaneId, PixelColor, PlaneCaps, RiskTier,
-    SRX_ABI_VERSION, SWAP_SLOT_NONE, SafetyBadgePod, SbcFormat, SbcFramebuffer, SbcScene,
-    SbcThemeId, Slice, SwapchainSpec, TARGET_SBC_DORMANT_CPU_MILLIPCT, TARGET_SBC_PROBE_RSS_BYTES,
-    THEME_COUNT, WorkspaceKind, audit_all_quantized_themes, build_theme_palette,
-    evaluate_g14_budget, glyph_8x16, pack_rgb565, run_sbc_workloads, sbc_blitter_within_1080p_cap,
-    sbc_coalesce_row_span, sbc_compute_swapchain, sbc_flush_row_rect, sbc_frame_budget_us,
-    sbc_idle_timer_count, sbc_layout_metrics, sbc_pack_rgb565, sbc_pane_visible, sbc_safety_badge,
-    sbc_select_format, sbc_select_gui_backend, sbc_swap_acquire_back, sbc_swap_can_write_slot,
-    sbc_swap_init, sbc_swap_present, sbc_swap_release, theme_swatches, unpack_rgb565,
+    DirtyRowSpan, DisplaySurface, FALLBACK_GLYPH, FocusRing, FrameSwapState, G14BudgetSample,
+    GLYPH_HEIGHT, GuiBackend, HeadlessDisplay, InputError, KeyEvent, LayoutMetricsPod,
+    MAX_INPUT_BYTES, MAX_PALETTE_ENTRIES, MAX_SBC_IDLE_RSS_BYTES, MAX_SBC_STOP_LOSS_CPU_MILLIPCT,
+    PaletteError, PaneId, PixelColor, PlaneCaps, RiskTier, SRX_ABI_VERSION, SWAP_SLOT_NONE,
+    SafetyBadgePod, SbcFormat, SbcFramebuffer, SbcHost, SbcHostError, SbcIntent, SbcScene,
+    SbcThemeId, SbcViewModel, Slice, SwapchainSpec, TARGET_SBC_DORMANT_CPU_MILLIPCT,
+    TARGET_SBC_PROBE_RSS_BYTES, THEME_COUNT, WorkspaceKind, audit_all_quantized_themes,
+    build_theme_palette, decode_ansi_keys, evaluate_g14_budget, glyph_8x16, pack_rgb565,
+    run_sbc_workloads, sanitize_paste_bytes, sbc_blitter_within_1080p_cap, sbc_coalesce_row_span,
+    sbc_compute_swapchain, sbc_flush_row_rect, sbc_frame_budget_us, sbc_idle_timer_count,
+    sbc_layout_metrics, sbc_pack_rgb565, sbc_pane_visible, sbc_safety_badge, sbc_select_format,
+    sbc_select_gui_backend, sbc_swap_acquire_back, sbc_swap_can_write_slot, sbc_swap_init,
+    sbc_swap_present, sbc_swap_release, theme_swatches, unpack_rgb565,
 };
 
 #[test]
@@ -842,4 +846,242 @@ fn g14_misery_floor_budget_fail_closed() {
     };
     assert!(!evaluate_g14_budget(&bad_dim).passed);
     assert!(!evaluate_g14_budget(&bad_dim).within_1080p_cap);
+}
+
+#[test]
+fn input_sanitize_rejects_bracketed_paste_osc_csi_and_oversized_payloads() {
+    assert_eq!(
+        sanitize_paste_bytes(b"hello\r\nworld\rline\t3"),
+        Ok("hello\nworld\nline\t3".to_owned())
+    );
+    assert_eq!(
+        sanitize_paste_bytes(b"bad\x1b[200~inject"),
+        Err(InputError::BracketedPasteEscape)
+    );
+    assert_eq!(
+        sanitize_paste_bytes(b"bad\x1b[201~inject"),
+        Err(InputError::BracketedPasteEscape)
+    );
+    assert_eq!(
+        sanitize_paste_bytes(b"bad\x1b]52;c;evil\x07"),
+        Err(InputError::ControlInjection)
+    );
+    assert_eq!(
+        sanitize_paste_bytes(b"bad\x1b[31mred"),
+        Err(InputError::ControlInjection)
+    );
+    assert_eq!(
+        sanitize_paste_bytes(b"bad\x7fdel"),
+        Err(InputError::ControlInjection)
+    );
+    assert_eq!(
+        sanitize_paste_bytes(b"bad\x00nul"),
+        Err(InputError::ControlInjection)
+    );
+    assert_eq!(
+        sanitize_paste_bytes(&[0xFF, 0xFE]),
+        Err(InputError::InvalidUtf8)
+    );
+    let oversized = vec![b'a'; MAX_INPUT_BYTES + 1];
+    assert_eq!(
+        sanitize_paste_bytes(&oversized),
+        Err(InputError::OversizedPayload {
+            len: MAX_INPUT_BYTES + 1,
+            max: MAX_INPUT_BYTES,
+        })
+    );
+}
+
+#[test]
+fn ansi_key_decoder_and_focus_ring_scc_reachability_across_breakpoints() -> Result<(), BlitError> {
+    let stream =
+        b"a\x1b[A\x1b[B\x1b[C\x1b[D\x1b[H\x1b[F\x1b[5~\x1b[6~\x1b[Z\r\n\t\x7f\x03\x1b[999~Z\x1b";
+    let keys = decode_ansi_keys(stream);
+    assert_eq!(
+        keys,
+        vec![
+            KeyEvent::Char('a'),
+            KeyEvent::Up,
+            KeyEvent::Down,
+            KeyEvent::Right,
+            KeyEvent::Left,
+            KeyEvent::Home,
+            KeyEvent::End,
+            KeyEvent::PageUp,
+            KeyEvent::PageDown,
+            KeyEvent::BackTab,
+            KeyEvent::Enter,
+            KeyEvent::Tab,
+            KeyEvent::Backspace,
+            KeyEvent::Ctrl(b'c'),
+            KeyEvent::Char('Z'),
+            KeyEvent::Escape,
+        ]
+    );
+    // Truncated escape sequence fails closed without panicking.
+    assert!(decode_ansi_keys(b"\x1b[").is_empty());
+
+    for (w, h, expected_len) in [(320, 160, 2), (640, 240, 2), (800, 240, 4), (1280, 720, 4)] {
+        let scene = SbcScene::new(
+            w,
+            h,
+            WorkspaceKind::IdeFull,
+            RiskTier::Low,
+            false,
+            PixelColor::Indexed(15),
+            PixelColor::Indexed(0),
+        )?;
+        let ring = FocusRing::from_scene(&scene);
+        assert_eq!(ring.panes().len(), expected_len);
+        assert!(ring.verify_strongly_connected());
+    }
+    Ok(())
+}
+
+#[test]
+fn strangler_seam_host_tickless_0hz_idle_theme_swap_and_ppm_golden_digest()
+-> Result<(), SbcHostError> {
+    for caps in [PlaneCaps::new(true, true), PlaneCaps::new(false, false)] {
+        let width = 320u32;
+        let height = 160u32;
+        let mut host_a = SbcHost::new(
+            width,
+            height,
+            caps,
+            SbcThemeId::PrangriDark,
+            WorkspaceKind::IdeFull,
+            RiskTier::Low,
+            false,
+        )?;
+        let mut host_b = SbcHost::new(
+            width,
+            height,
+            caps,
+            SbcThemeId::PrangriDark,
+            WorkspaceKind::IdeFull,
+            RiskTier::Low,
+            false,
+        )?;
+        let vm = SbcViewModel::sample_ide(SbcThemeId::PrangriDark, false);
+        assert!(host_a.apply_view_model(&vm)?);
+        assert!(host_b.apply_view_model(&vm)?);
+
+        assert_eq!(host_a.flush_to_idle()?, 2);
+        assert_eq!(host_b.flush_to_idle()?, 2);
+        assert_eq!(host_a.pending_sync_frames(), 0);
+        // Strictly 0 Hz tickless idle once both ping-pong slots are synchronized.
+        assert!(host_a.render_if_dirty()?.is_none());
+
+        let ppm_a = host_a.encode_front_ppm();
+        let header = format!("P6\n{width} {height}\n255\n");
+        assert!(ppm_a.starts_with(header.as_bytes()));
+        assert_eq!(ppm_a.len(), header.len() + (width * height * 3) as usize);
+
+        let digest_a = host_a.front_fnv1a64();
+        let digest_b = host_b.front_fnv1a64();
+        assert_eq!(digest_a, digest_b);
+
+        // Hostile paste fails closed without modifying pending sync state.
+        assert!(matches!(
+            host_a.dispatch(SbcIntent::Paste(b"\x1b[201~evil".to_vec())),
+            Err(SbcHostError::Input(InputError::BracketedPasteEscape))
+        ));
+        assert_eq!(host_a.pending_sync_frames(), 0);
+
+        // Theme swap and risk-tier swap mutate the deterministic frame digest.
+        assert!(host_a.dispatch(SbcIntent::SetTheme(SbcThemeId::SharbhLight))?);
+        assert_eq!(host_a.flush_to_idle()?, 2);
+        let digest_light = host_a.front_fnv1a64();
+        assert_ne!(digest_light, digest_a);
+
+        assert!(host_a.dispatch(SbcIntent::SetRiskTier(RiskTier::Blocked))?);
+        assert_eq!(host_a.flush_to_idle()?, 2);
+        let digest_blocked = host_a.front_fnv1a64();
+        assert_ne!(digest_blocked, digest_light);
+
+        // Morph and resize keep the host valid and tickless after flush.
+        assert!(host_a.dispatch(SbcIntent::MorphWorkspace(WorkspaceKind::ThreadFirst))?);
+        assert_eq!(host_a.flush_to_idle()?, 2);
+        assert!(host_a.dispatch(SbcIntent::Resize {
+            width: 640,
+            height: 240,
+        })?);
+        assert_eq!(host_a.flush_to_idle()?, 2);
+        assert!(host_a.render_if_dirty()?.is_none());
+    }
+
+    assert_eq!(
+        SbcThemeId::from_slug("prangri-dark"),
+        Some(SbcThemeId::PrangriDark)
+    );
+    assert_eq!(SbcThemeId::from_slug("nonexistent"), None);
+    Ok(())
+}
+
+#[test]
+fn srx_sbc_cli_subcommands_exit_zero_and_emit_valid_ppm() -> Result<(), std::io::Error> {
+    let bin = env!("CARGO_BIN_EXE_srx-sbc");
+
+    let audit = Command::new(bin)
+        .args(["audit-themes", "--json"])
+        .output()?;
+    assert!(audit.status.success(), "audit-themes failed: {audit:?}");
+    let audit_out = String::from_utf8_lossy(&audit.stdout);
+    assert!(audit_out.contains("\"states_checked\":44"));
+    assert!(audit_out.contains("\"passed\":true"));
+
+    let wl = Command::new(bin).args(["workloads", "--json"]).output()?;
+    assert!(wl.status.success(), "workloads failed: {wl:?}");
+    let wl_out = String::from_utf8_lossy(&wl.stdout);
+    assert!(wl_out.contains("\"w2_editor_repaints\":500"));
+    assert!(wl_out.contains("\"all_passed\":true"));
+
+    let g14 = Command::new(bin)
+        .args([
+            "g14-check",
+            "--width",
+            "1280",
+            "--height",
+            "720",
+            "--rss-bytes",
+            "20971520",
+            "--cpu-millipct",
+            "250",
+            "--json",
+        ])
+        .output()?;
+    assert!(g14.status.success(), "g14-check failed: {g14:?}");
+    let g14_out = String::from_utf8_lossy(&g14.stdout);
+    assert!(g14_out.contains("\"passed\":true"));
+
+    let out_path = std::env::temp_dir().join(format!(
+        "srx_sbc_cli_test_{}_{}.ppm",
+        std::process::id(),
+        320
+    ));
+    let out_str = out_path.to_string_lossy().into_owned();
+    let render = Command::new(bin)
+        .args([
+            "render-ppm",
+            "--out",
+            &out_str,
+            "--width",
+            "320",
+            "--height",
+            "160",
+            "--theme",
+            "prangri-dark",
+        ])
+        .output()?;
+    assert!(render.status.success(), "render-ppm failed: {render:?}");
+    let render_out = String::from_utf8_lossy(&render.stdout);
+    assert!(render_out.contains("OK ppm="));
+    assert!(render_out.contains("fnv1a64=0x"));
+
+    let bytes = fs::read(&out_path)?;
+    let _ = fs::remove_file(&out_path);
+    let expected_header = b"P6\n320 160\n255\n";
+    assert!(bytes.starts_with(expected_header));
+    assert_eq!(bytes.len(), expected_header.len() + 320 * 160 * 3);
+    Ok(())
 }

@@ -124,6 +124,12 @@ impl SbcThemeId {
     pub const fn is_high_contrast(self) -> bool {
         matches!(self, Self::HcDark | Self::HcLight)
     }
+
+    /// Resolves a theme identifier from its stable kebab-case slug.
+    #[must_use]
+    pub fn from_slug(slug: &str) -> Option<Self> {
+        ALL_THEMES.into_iter().find(|t| t.slug() == slug)
+    }
 }
 
 /// Core `0xAARRGGBB` semantic colors for one Trinity theme.
