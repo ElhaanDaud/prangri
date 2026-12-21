@@ -53,3 +53,11 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/compositor.rs`: three-band `SoftwareCompositor` implementing `pg_core::RenderBackend` with strict clip stacks and damage-rectangle scissoring.
 * `src/pacer.rs`: demand-driven `FramePacer` (`120 Hz`, `15 Hz`, `2 Hz`, and `0 Hz` dormant with zero timers).
 * `src/failover.rs`: `WebGpuFailoverMachine` (`<= 500 ms` reinit, `<= 1,500 ms` `Canvas2D` latch, `VER-SURF-44`).
+
+## 7. Platform Boundary and Recovery (`crates/pg-platform`)
+
+* `src/clipboard.rs`: clipboard quarantine (`INV-GUI-02`) stripping HTML tags/scripts/comments, blocking `SVG`, and validating raster image magic bytes.
+* `src/shm.rs`: `PackedViewportFrameV1` seqlock reader (`MAX_SEQLOCK_RETRIES = 4`) retaining the last verified frame on contention.
+* `src/state.rs`: zero-dependency `UiStateStore` (`ui-state.v1.json`) with atomic writes, strict schema validation, and `.bak` rotation (`VER-SURF-29`).
+* `src/recovery.rs`: CUJ 2 `GpuRecoveryController` (`3`-in-`60 s` resets, WAL flushes, `VulkanLavapipe`/`WARP`, `srx-tui`, non-zero exit, and dialog outcomes).
+* `src/keymap.rs`: context-scoped `KeybindingResolver` isolating `SafetyModal` from global shortcuts, plus `GlyphRasterizer` (`Builtin8x16Rasterizer`).

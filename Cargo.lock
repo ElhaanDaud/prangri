@@ -7,6 +7,14 @@ name = "pg-core"
 version = "0.0.1"
 
 [[package]]
+name = "pg-platform"
+version = "0.0.1"
+dependencies = [
+ "pg-core",
+ "pg-sbc",
+]
+
+[[package]]
 name = "pg-render"
 version = "0.0.1"
 dependencies = [
