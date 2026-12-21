@@ -41,13 +41,13 @@
 ## Why the Name Prangri?
 
 <p align="center">
-  <img src="./brand/assets/hero.jpg" alt="Maha-Pratyangira: Eight-armed sapphire-blue lion-headed goddess with Mundamala skull garland on a four-lion chariot over fire" width="100%" />
+  <img src="./brand/assets/hero.jpg" alt="Maha-Pratyangira: Eight-armed cosmic sapphire-blue goddess with Mundamala skull garland, helmet-like Kirita-Mukuta crown, upright silver crescent moon, and four-lion bronze chariot" width="100%" />
 </p>
 
 In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the fierce second wing of Sharabheshwara. In the Sharbh Trinity, Prangri stands for the Left-Hand Path (*Vamacara / Aghora*): confronting untrusted external inputs directly and keeping every rendered surface strictly contained.
 
 <p align="center">
-  <img src="./brand/assets/trinity-banner.jpg" alt="Sharbh Trinity banner showing Prangri on the left wing, Sharbh at the center, and Shulni on the right wing" width="100%" />
+  <img src="./brand/assets/trinity-banner.jpg" alt="Sharbh Trinity banner showing Shulni on the viewer-left, Sharbh at the center, and Prangri on the viewer-right" width="100%" />
 </p>
 
 ## Documentation, Community, and License
