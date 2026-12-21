@@ -8,6 +8,7 @@ members = [
     "crates/pg-sbc",
     "crates/pg-seam",
     "crates/pg-shell",
+    "crates/pg-web",
 ]
 exclude = ["crates/pg-site"]
 

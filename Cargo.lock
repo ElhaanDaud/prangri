@@ -50,4 +50,14 @@ dependencies = [
  "pg-render",
  "pg-sbc",
  "pg-seam",
+ "pg-web",
+]
+
+[[package]]
+name = "pg-web"
+version = "0.0.1"
+dependencies = [
+ "pg-core",
+ "pg-layout",
+ "pg-render",
 ]

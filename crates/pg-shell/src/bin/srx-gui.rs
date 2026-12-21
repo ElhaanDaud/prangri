@@ -168,7 +168,7 @@ fn cmd_preview_ppm(args: &[String]) -> ExitCode {
 
     wb.set_pane_text(
         PaneId::Rail,
-        "EXPLORER\npg-core\npg-platform\npg-render\npg-sbc\npg-seam\npg-shell",
+        "EXPLORER\npg-core\npg-layout\npg-platform\npg-render\npg-sbc\npg-seam\npg-shell\npg-web",
     );
     wb.set_pane_text(
         PaneId::Editor,
@@ -176,7 +176,7 @@ fn cmd_preview_ppm(args: &[String]) -> ExitCode {
     );
     wb.set_pane_text(
         PaneId::Diff,
-        "--- a/lib.rs\n+++ b/lib.rs\n+ // 12/12 gates passed",
+        "--- a/lib.rs\n+++ b/lib.rs\n+ // 16/16 gates passed",
     );
     wb.set_pane_text(
         PaneId::Terminal,

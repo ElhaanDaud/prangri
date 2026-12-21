@@ -1,4 +1,4 @@
-//! Integrated pure-Rust [`PrangriWorkbench`] uniting all five Prangri toolkit crates.
+//! Integrated pure-Rust [`PrangriWorkbench`] uniting `pg-core`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, and `pg-seam`.
 
 use core::fmt;
 
@@ -7,6 +7,7 @@ use pg_core::{
     OverlayEntry, OverlayError, OverlayLayer, Rect, RenderBackend, RenderBand, RenderError,
     RingTelemetrySink, SrxDisplayList,
 };
+use pg_layout::{FlexDirection, split_pane_rects};
 use pg_platform::{
     ClipboardPayload, GpuRecoveryController, KeyAction, KeyChord, KeyContext, KeybindingResolver,
     PackedViewportReader, QuarantineError, SanitizedClipboard, quarantine_clipboard,
@@ -245,40 +246,29 @@ impl PrangriWorkbench {
         if self.width < 16 || body_h < 16 {
             return None;
         }
+        let body = Rect::new(0, body_y as i32, self.width, body_h);
         match self.workspace {
             WorkspaceKind::IdeFull => {
-                let rail_w = (self.width / 5).max(8);
-                let main_w = self.width.saturating_sub(rail_w);
-                let top_h = (body_h * 2) / 3;
-                let bot_h = body_h.saturating_sub(top_h);
-                let edit_w = main_w / 2;
-                let diff_w = main_w.saturating_sub(edit_w);
+                let cols = split_pane_rects(body, FlexDirection::Row, &[0.2, 0.8], 0);
+                let (rail, main) = (cols.first().copied()?, cols.get(1).copied()?);
+                let rows = split_pane_rects(main, FlexDirection::Column, &[0.67, 0.33], 0);
+                let (top, term) = (rows.first().copied()?, rows.get(1).copied()?);
+                let top_cols = split_pane_rects(top, FlexDirection::Row, &[0.5, 0.5], 0);
+                let (editor, diff) = (top_cols.first().copied()?, top_cols.get(1).copied()?);
                 match pane {
-                    PaneId::Rail => Some(Rect::new(0, body_y as i32, rail_w, body_h)),
-                    PaneId::Editor => Some(Rect::new(rail_w as i32, body_y as i32, edit_w, top_h)),
-                    PaneId::Diff => Some(Rect::new(
-                        (rail_w + edit_w) as i32,
-                        body_y as i32,
-                        diff_w,
-                        top_h,
-                    )),
-                    PaneId::Terminal => Some(Rect::new(
-                        rail_w as i32,
-                        (body_y + top_h) as i32,
-                        main_w,
-                        bot_h,
-                    )),
+                    PaneId::Rail => Some(rail),
+                    PaneId::Editor => Some(editor),
+                    PaneId::Diff => Some(diff),
+                    PaneId::Terminal => Some(term),
                 }
             }
             WorkspaceKind::ThreadFirst => {
-                let top_h = (body_h * 2) / 3;
-                let bot_h = body_h.saturating_sub(top_h);
+                let rows = split_pane_rects(body, FlexDirection::Column, &[0.67, 0.33], 0);
+                let (editor, term) = (rows.first().copied()?, rows.get(1).copied()?);
                 match pane {
                     PaneId::Rail | PaneId::Diff => None,
-                    PaneId::Editor => Some(Rect::new(0, body_y as i32, self.width, top_h)),
-                    PaneId::Terminal => {
-                        Some(Rect::new(0, (body_y + top_h) as i32, self.width, bot_h))
-                    }
+                    PaneId::Editor => Some(editor),
+                    PaneId::Terminal => Some(term),
                 }
             }
         }

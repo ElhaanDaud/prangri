@@ -1,0 +1,28 @@
+//! Zero-`wgpu`, zero-`naga` pure-Rust Prangri web surface adapter, `Canvas2D` fallback,
+//! DOM IME/ARIA/search bridge, and `VER-SURF-67` CSP security guards.
+
+#![forbid(unsafe_code)]
+
+pub mod canvas2d;
+pub mod dom;
+pub mod host;
+pub mod security;
+pub mod wgsl;
+
+pub use canvas2d::{Canvas2dBackend, Canvas2dOp, MAX_CANVAS_HEIGHT, MAX_CANVAS_WIDTH};
+pub use dom::{
+    AriaLiveAnnouncement, CaretOverlayRect, ImeTextareaState, SearchMatch, WebDomBridge,
+    virtualized_find,
+};
+pub use host::{WebFrameOutput, WebHostError, WebSessionState, WebSurfaceHost};
+pub use security::{
+    BrowserCapabilities, CameraGuard, DOCUMENT_COEP, DOCUMENT_COOP, DOCUMENT_CSP, DOCUMENT_XFO,
+    MAX_TV_SOAK_RSS_SLOPE_BYTES, MAX_WEB_BUNDLE_GZIP_BYTES, PAIRING_TICKET_MAX_TTL_SECS,
+    TV_SOAK_MIN_HOURS, WebBundleMetrics, WebErrorCode, check_tv_soak_slope, check_w5_bundle_budget,
+    document_headers, validate_origin_isolation, validate_pairing_ticket, validate_relay_dial,
+    worker_csp,
+};
+pub use wgsl::{
+    GLYPH_GRID_WGSL, GLYPH_INSTANCE_BYTES, GlyphInstance, MAX_WGSL_BYTES, encode_instance_bytes,
+    pack_glyph_instances, validate_wgsl_static_contract,
+};

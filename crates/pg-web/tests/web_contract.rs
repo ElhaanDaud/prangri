@@ -1,0 +1,328 @@
+//! Integration contract tests for `pg-web` (`W5`, `VER-SURF-44`, and `VER-SURF-67`).
+
+use pg_core::{
+    DisplayListError, DisplayOp, Rect, RenderBackend, RenderBand, RenderError, SrxDisplayList,
+    WebGpuFallbackReason, WebRenderBackend,
+};
+use pg_layout::{ByteOffset, Utf16UnitOffset};
+use pg_web::{
+    BrowserCapabilities, CameraGuard, Canvas2dBackend, Canvas2dOp, CaretOverlayRect,
+    GLYPH_GRID_WGSL, GLYPH_INSTANCE_BYTES, MAX_TV_SOAK_RSS_SLOPE_BYTES, MAX_WEB_BUNDLE_GZIP_BYTES,
+    PAIRING_TICKET_MAX_TTL_SECS, TV_SOAK_MIN_HOURS, WebBundleMetrics, WebDomBridge, WebErrorCode,
+    WebHostError, WebSessionState, WebSurfaceHost, check_tv_soak_slope, check_w5_bundle_budget,
+    document_headers, encode_instance_bytes, pack_glyph_instances, validate_origin_isolation,
+    validate_pairing_ticket, validate_relay_dial, validate_wgsl_static_contract, virtualized_find,
+    worker_csp,
+};
+
+fn sample_display_list() -> Result<SrxDisplayList, DisplayListError> {
+    let mut list = SrxDisplayList::new();
+    list.push(
+        RenderBand::Overlay,
+        DisplayOp::FillRect {
+            rect: Rect::new(4, 4, 120, 40),
+            color_argb: 0xFF20_2430,
+            radius_px: 4,
+        },
+    )?;
+    list.push(
+        RenderBand::Chrome,
+        DisplayOp::HairlineRule {
+            x0: 0,
+            y0: 16,
+            x1: 320,
+            y1: 16,
+            color_argb: 0xFF33_4455,
+        },
+    )?;
+    list.push(
+        RenderBand::GlyphGrid,
+        DisplayOp::ClipPush {
+            rect: Rect::new(0, 16, 320, 160),
+            radius_px: 0,
+        },
+    )?;
+    list.push(
+        RenderBand::GlyphGrid,
+        DisplayOp::GlyphSlab {
+            rect: Rect::new(8, 20, 64, 32),
+            cols: 4,
+            rows: 2,
+            cell_w: 8,
+            cell_h: 16,
+            fg_argb: 0xFFEE_EEFF,
+            bg_argb: 0xFF10_141C,
+            glyph_offset: 3,
+            glyph_len: 6,
+        },
+    )?;
+    list.push(RenderBand::GlyphGrid, DisplayOp::ClipPop)?;
+    list.finalize()?;
+    Ok(list)
+}
+
+#[test]
+fn static_wgsl_contract_and_32_byte_glyph_instance_packing() -> Result<(), DisplayListError> {
+    assert!(validate_wgsl_static_contract(GLYPH_GRID_WGSL));
+    assert!(!validate_wgsl_static_contract(""));
+    assert!(!validate_wgsl_static_contract(
+        "@vertex fn v() {} @fragment fn f() {} @compute fn c() {}"
+    ));
+
+    let list = sample_display_list()?;
+    assert!(pack_glyph_instances(&list, 0, 16).is_empty());
+    assert!(pack_glyph_instances(&list, 16, 0).is_empty());
+
+    let instances = pack_glyph_instances(&list, 16, 16);
+    assert_eq!(instances.len(), 6);
+    assert_eq!(instances[0].x, 8.0);
+    assert_eq!(instances[0].y, 20.0);
+    assert_eq!(instances[4].x, 8.0);
+    assert_eq!(instances[4].y, 36.0);
+    assert_eq!(instances[0].fg_argb, 0xFFEE_EEFF);
+    assert_eq!(instances[0].bg_argb, 0xFF10_141C);
+
+    let encoded = encode_instance_bytes(&instances);
+    assert_eq!(encoded.len(), 6 * GLYPH_INSTANCE_BYTES);
+    assert_eq!(encoded[0..4], 8.0_f32.to_le_bytes());
+    assert_eq!(encoded[24..28], 0xFFEE_EEFF_u32.to_le_bytes());
+    Ok(())
+}
+
+#[test]
+fn canvas2d_backend_emits_3_band_order_and_rejects_unclosed_clips()
+-> Result<(), Box<dyn core::error::Error>> {
+    assert_eq!(
+        Canvas2dBackend::new(0, 100),
+        Err(RenderError::BackendUnavailable)
+    );
+    assert_eq!(
+        Canvas2dBackend::new(4000, 100),
+        Err(RenderError::BackendUnavailable)
+    );
+
+    let list = sample_display_list()?;
+    let mut backend = Canvas2dBackend::new(320, 180)?;
+    backend.submit_frame(&list, &[Rect::new(0, 0, 320, 180)])?;
+    assert_eq!(backend.frames_rendered(), 1);
+    assert_eq!(backend.last_damage().len(), 1);
+
+    let ops = backend.ops();
+    assert!(matches!(ops[0], Canvas2dOp::HairlineRule { .. }));
+    assert_eq!(ops[1], Canvas2dOp::Save);
+    assert!(matches!(ops[2], Canvas2dOp::ClipRect(_)));
+    assert!(matches!(ops[3], Canvas2dOp::DrawGlyphSlab { .. }));
+    assert_eq!(ops[4], Canvas2dOp::Restore);
+    assert!(matches!(ops[5], Canvas2dOp::FillRect { .. }));
+
+    let mut unclosed = SrxDisplayList::new();
+    unclosed.push(
+        RenderBand::Chrome,
+        DisplayOp::ClipPush {
+            rect: Rect::new(0, 0, 10, 10),
+            radius_px: 0,
+        },
+    )?;
+    assert_eq!(
+        backend.submit_frame(&unclosed, &[]),
+        Err(RenderError::InvalidDisplayList(
+            DisplayListError::UnclosedClips { depth: 1 }
+        ))
+    );
+    Ok(())
+}
+
+#[test]
+fn dom_bridge_utf16_caret_aria_live_and_virtualized_find() {
+    let mut dom = WebDomBridge::new();
+    let line = "a😀中a";
+    let caret = CaretOverlayRect {
+        x_px: 24,
+        y_px: 48,
+        height_px: 16,
+    };
+
+    // Reversed valid byte offsets normalize cleanly to UTF-16 code units.
+    let synced = dom.sync_caret_selection(line, ByteOffset(5), ByteOffset(1), caret);
+    assert_eq!(
+        synced.map(|s| (s.selection_utf16_start, s.selection_utf16_end)),
+        Some((Utf16UnitOffset(1), Utf16UnitOffset(3)))
+    );
+
+    // Mid-character UTF-8 byte offset fails closed.
+    assert!(
+        dom.sync_caret_selection(line, ByteOffset(2), ByteOffset(5), caret)
+            .is_none()
+    );
+
+    dom.set_focus(true);
+    dom.set_preedit(true);
+    assert!(dom.ime_state().focused);
+    assert!(dom.ime_state().preedit_active);
+
+    let a1 = dom.announce_live("Ready");
+    let a2 = dom.announce_live("Ready");
+    assert_eq!(a1.seq, 1);
+    assert_eq!(a2.seq, 2);
+    assert_eq!(dom.aria_seq(), 2);
+    assert_eq!(a2.text, "Ready");
+
+    assert!(virtualized_find(&[line], "", 10).is_empty());
+    assert!(virtualized_find(&[line], "a", 0).is_empty());
+    let hits = virtualized_find(&["hdr", line], "中a", 4);
+    assert_eq!(hits.len(), 1);
+    assert_eq!(hits[0].line_idx, 1);
+    assert_eq!(hits[0].byte_start, ByteOffset(5));
+    assert_eq!(hits[0].byte_end, ByteOffset(9));
+    assert_eq!(hits[0].utf16_start, Utf16UnitOffset(3));
+    assert_eq!(hits[0].utf16_end, Utf16UnitOffset(5));
+}
+
+#[test]
+fn csp_split_error_codes_camera_teardown_and_w5_budgets() {
+    let headers = document_headers();
+    assert_eq!(headers[0], ("Cross-Origin-Opener-Policy", "same-origin"));
+    assert_eq!(headers[1], ("Cross-Origin-Embedder-Policy", "require-corp"));
+    assert_eq!(headers[2], ("X-Frame-Options", "DENY"));
+    assert!(headers[3].1.contains("connect-src 'self'"));
+    assert!(headers[3].1.contains("'wasm-unsafe-eval'"));
+
+    let wcsp = worker_csp(&["https://relay.sharbh.dev", "wss://edge.sharbh.dev"]);
+    assert_eq!(
+        wcsp,
+        Ok(
+            "default-src 'none'; connect-src 'self' https://relay.sharbh.dev wss://edge.sharbh.dev"
+                .to_owned()
+        )
+    );
+    assert_eq!(
+        worker_csp(&["http://evil.example"]),
+        Err(WebErrorCode::RelayConnectBlocked)
+    );
+    assert_eq!(
+        worker_csp(&["https://ok.dev;evil"]),
+        Err(WebErrorCode::RelayConnectBlocked)
+    );
+
+    assert_eq!(
+        validate_origin_isolation(&BrowserCapabilities {
+            cross_origin_isolated: false,
+            web_crypto: true,
+            has_navigator_gpu: true,
+            airgap_local: false,
+        }),
+        Err(WebErrorCode::OriginIsolationMissing)
+    );
+    assert_eq!(
+        validate_pairing_ticket(PAIRING_TICKET_MAX_TTL_SECS + 1, false, false, "abc"),
+        Err(WebErrorCode::PairingTicketRejected)
+    );
+    assert_eq!(
+        validate_pairing_ticket(30, true, false, "abc"),
+        Err(WebErrorCode::PairingTicketRejected)
+    );
+    assert_eq!(
+        validate_pairing_ticket(30, false, false, "bad/slug"),
+        Err(WebErrorCode::PairingTicketRejected)
+    );
+    assert!(validate_pairing_ticket(30, false, false, "pair_01-ok").is_ok());
+
+    let allow = ["https://relay.sharbh.dev", "wss://127.0.0.1:4433"];
+    assert!(validate_relay_dial("https://relay.sharbh.dev/r/abc", &allow, false).is_ok());
+    assert_eq!(
+        validate_relay_dial("https://relay.sharbh.dev/r/abc", &allow, true),
+        Err(WebErrorCode::RelayConnectBlocked)
+    );
+    assert_eq!(
+        validate_relay_dial("https://relay.sharbh.dev.evil.tld/r/x", &allow, false),
+        Err(WebErrorCode::RelayConnectBlocked)
+    );
+
+    let mut cam = CameraGuard::new();
+    assert!(cam.request_track(1, true, true).is_ok());
+    assert_eq!(cam.active_track_count(), 1);
+    assert_eq!(
+        cam.request_track(2, true, false),
+        Err(WebErrorCode::CameraAccessAborted)
+    );
+    assert_eq!(cam.active_track_count(), 0);
+    assert_eq!(cam.stopped_tracks(), 1);
+
+    assert!(check_w5_bundle_budget(&WebBundleMetrics {
+        gzip_bytes: MAX_WEB_BUNDLE_GZIP_BYTES,
+        contains_wgpu: false,
+        contains_naga: false,
+        contains_font_binaries: false,
+    }));
+    assert!(!check_w5_bundle_budget(&WebBundleMetrics {
+        gzip_bytes: 1024,
+        contains_wgpu: true,
+        contains_naga: false,
+        contains_font_binaries: false,
+    }));
+    assert!(check_tv_soak_slope(
+        100,
+        100 + MAX_TV_SOAK_RSS_SLOPE_BYTES,
+        TV_SOAK_MIN_HOURS
+    ));
+    assert!(!check_tv_soak_slope(
+        100,
+        101 + MAX_TV_SOAK_RSS_SLOPE_BYTES,
+        TV_SOAK_MIN_HOURS
+    ));
+}
+
+#[test]
+fn web_surface_host_failover_preserves_session_and_switches_to_canvas2d()
+-> Result<(), Box<dyn core::error::Error>> {
+    let caps = BrowserCapabilities {
+        cross_origin_isolated: true,
+        web_crypto: true,
+        has_navigator_gpu: true,
+        airgap_local: false,
+    };
+    let session = WebSessionState {
+        auth_token_hash: 0xABCD_1234_5678_EF90,
+        manifest_id: 42,
+        tv_mode: false,
+    };
+    let mut host = WebSurfaceHost::init(&caps, 640, 360, session, 0)?;
+    let list = sample_display_list()?;
+
+    let first = host.submit_display_list(&list, &[])?;
+    assert_eq!(first.backend, WebRenderBackend::WebGpu);
+    assert_eq!(first.instance_bytes.len(), 6 * GLYPH_INSTANCE_BYTES);
+    assert_eq!(first.canvas_ops_emitted, 0);
+
+    // loss #1 inside 500 ms re-initializes WebGPU without latching Canvas2D.
+    assert_eq!(host.inject_gpu_loss(100, 120), WebRenderBackend::WebGpu);
+    assert_eq!(host.session(), &session);
+
+    // loss #2 latches Canvas2D while preserving session identity.
+    assert_eq!(
+        host.inject_gpu_loss(200, 80),
+        WebRenderBackend::Canvas2dFallback
+    );
+    assert_eq!(
+        host.failover().fallback_reason(),
+        Some(WebGpuFallbackReason::DeviceLostTwice)
+    );
+    assert_eq!(host.session(), &session);
+
+    let fallback = host.submit_display_list(&list, &[Rect::new(0, 0, 640, 360)])?;
+    assert_eq!(fallback.backend, WebRenderBackend::Canvas2dFallback);
+    assert!(fallback.instance_bytes.is_empty());
+    assert!(fallback.canvas_ops_emitted >= 6);
+
+    let no_iso = BrowserCapabilities {
+        cross_origin_isolated: false,
+        web_crypto: true,
+        has_navigator_gpu: true,
+        airgap_local: false,
+    };
+    assert!(matches!(
+        WebSurfaceHost::init(&no_iso, 320, 180, session, 0),
+        Err(WebHostError::Security(WebErrorCode::OriginIsolationMissing))
+    ));
+    Ok(())
+}

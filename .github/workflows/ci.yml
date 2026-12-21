@@ -89,7 +89,7 @@ jobs:
       - name: Run SBC workloads gate
         run: cargo run --bin srx-sbc -- workloads --json
 
-      - name: Run integrated Prangri gate suite
+      - name: Run integrated Prangri 16-gate suite
         run: cargo run --bin srx-gui -- gates --json
 
   supply-chain:
