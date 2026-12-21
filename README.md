@@ -27,7 +27,7 @@
 
 | Path | Purpose |
 | :--- | :--- |
-| `brand/assets/` | Official Prangri hero, emblem, app icon, vector marks, and Trinity banners. |
+| `brand/assets/` | Official Prangri hero, face card, emblem, app icon, vector marks, and Trinity banners. |
 | `brand/social/` | Platform-sized social media kits for X, YouTube, Instagram, Threads, and LinkedIn. |
 | `brand/themes/prangri.toml` | Canonical `prangri-dark` and `prangri-light` OKLCH theme definitions. |
 | `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
@@ -41,13 +41,17 @@
 ## Why the Name Prangri?
 
 <p align="center">
-  <img src="./brand/assets/hero.jpg" alt="Maha-Pratyangira: Eight-armed cosmic sapphire-blue goddess with Mundamala skull garland, helmet-like Kirita-Mukuta crown, upright silver crescent moon, and four-lion bronze chariot" width="100%" />
+  <img src="./brand/assets/hero.jpg" alt="Prangri: Eight-armed cosmic sapphire-blue winged living-human goddess with hooked raptor wings, viewer-right silver crescent moon, bare-neck cobra, single Mundamala skull garland, and four winged companions over a burning coastal obsidian fortress and storm-ocean" width="100%" />
+</p>
+
+<p align="center">
+  <img src="./brand/assets/face.jpg" alt="Prangri close-up dark-oil face card portrait in cosmic sapphire-blue living-human realism with viewer-right silver crescent moon and bare-neck cobra" width="360" />
 </p>
 
 In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the fierce second wing of Sharabheshwara. In the Sharbh Trinity, Prangri stands for the Left-Hand Path (*Vamacara / Aghora*): confronting untrusted external inputs directly and keeping every rendered surface strictly contained.
 
 <p align="center">
-  <img src="./brand/assets/trinity-banner.jpg" alt="Sharbh Trinity banner showing Shulni on the viewer-left, Sharbh at the center, and Prangri on the viewer-right" width="100%" />
+  <img src="./brand/assets/trinity-banner.jpg" alt="Sharbh Trinity banner showing emerald-green winged Shulni on the viewer-left, marbled emerald-sapphire Sharbh at the center apex, and cosmic sapphire-blue winged Prangri on the viewer-right" width="100%" />
 </p>
 
 ## Documentation, Community, and License
