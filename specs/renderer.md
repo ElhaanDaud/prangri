@@ -61,3 +61,9 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/state.rs`: zero-dependency `UiStateStore` (`ui-state.v1.json`) with atomic writes, strict schema validation, and `.bak` rotation (`VER-SURF-29`).
 * `src/recovery.rs`: CUJ 2 `GpuRecoveryController` (`3`-in-`60 s` resets, WAL flushes, `VulkanLavapipe`/`WARP`, `srx-tui`, non-zero exit, and dialog outcomes).
 * `src/keymap.rs`: context-scoped `KeybindingResolver` isolating `SafetyModal` from global shortcuts, plus `GlyphRasterizer` (`Builtin8x16Rasterizer`).
+
+## 8. Integrated Workbench and Verification CLI (`crates/pg-shell`)
+
+* `src/workbench.rs`: `PrangriWorkbench` uniting `pg-core`, `pg-platform`, `pg-render`, `pg-sbc`, and `pg-seam` with strict dirty-pane damage isolation.
+* `src/gates.rs`: unified 12-gate suite (`W1`–`W5`, `G11`, `G13`, `G14`, `INV-GUI-02`, `INV-GUI-08`, `VER-SURF-29`, `VER-SURF-50`) emitting JSON verdicts.
+* `src/bin/srx-gui.rs`: zero-dependency `srx-gui` CLI (`gates --json` and `preview-ppm`).

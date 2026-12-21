@@ -82,6 +82,12 @@ jobs:
       - name: Run release tests
         run: cargo test --release --workspace
 
+      - name: Run SBC workloads gate
+        run: cargo run --bin srx-sbc -- workloads --json
+
+      - name: Run integrated Prangri 12-gate suite
+        run: cargo run --bin srx-gui -- gates --json
+
   supply-chain:
     name: cargo-deny
     runs-on: ubuntu-latest

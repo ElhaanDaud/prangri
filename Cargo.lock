@@ -32,3 +32,14 @@ version = "0.0.1"
 dependencies = [
  "pg-sbc",
 ]
+
+[[package]]
+name = "pg-shell"
+version = "0.0.1"
+dependencies = [
+ "pg-core",
+ "pg-platform",
+ "pg-render",
+ "pg-sbc",
+ "pg-seam",
+]

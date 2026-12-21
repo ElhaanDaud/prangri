@@ -6,6 +6,7 @@ members = [
     "crates/pg-render",
     "crates/pg-sbc",
     "crates/pg-seam",
+    "crates/pg-shell",
 ]
 
 [workspace.package]

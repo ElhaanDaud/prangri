@@ -36,7 +36,7 @@
 | `adr/` | Architecture Decision Records (`0001-toolkit.md`, `0002-sbc-architecture.md`). |
 | `probes/sbc/` | Wave 0 throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`). |
 | `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
-| `crates/` | Pure-Rust toolkit crates (`pg-core` display list IR, overlay stack, TV tile focus grid, `AccessKit` coalescer, telemetry sink; `pg-platform` clipboard quarantine, SHM seqlock, `UiStateStore`, CUJ 2 GPU recovery, `KeybindingResolver`, `GlyphRasterizer`; `pg-render` 3-band software compositor, LRU vector tile cache, frame pacer, `WebGPU` failover; `pg-sbc` blitter, font ROM, dirty-row grid, `W2` 4-pane scene, `G13` 44-state theme audit, `DisplaySurface`, `W1`–`W4`/`G14` gates, hostile input sanitizer, `FocusRing`, `SbcHost`, PPM export, `srx-sbc` CLI, Wave 2 ABI parity; and `pg-seam` `StranglerSeam`, retained arenas, `AtlasSlab`, and `SeamHost`). |
+| `crates/` | Pure-Rust toolkit crates (`pg-core` display list IR, overlay stack, TV tile focus grid, `AccessKit` coalescer, telemetry sink; `pg-platform` clipboard quarantine, SHM seqlock, `UiStateStore`, CUJ 2 GPU recovery, `KeybindingResolver`, `GlyphRasterizer`; `pg-render` 3-band software compositor, LRU vector tile cache, frame pacer, `WebGPU` failover; `pg-sbc` blitter, font ROM, dirty-row grid, `W2` 4-pane scene, `G13` 44-state theme audit, `DisplaySurface`, `W1`–`W4`/`G14` gates, hostile input sanitizer, `FocusRing`, `SbcHost`, PPM export, `srx-sbc` CLI, Wave 2 ABI parity; `pg-seam` `StranglerSeam`, retained arenas, `AtlasSlab`, `SeamHost`; and `pg-shell` integrated `PrangriWorkbench`, 12-gate suite, and `srx-gui` CLI). |
 
 ## Why the Name Prangri?
 
