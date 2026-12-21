@@ -10,7 +10,7 @@
 * **Standard:** ASD-STE100 Issue 9
 
 > [!NOTE]
-> **Release status (`VERSION 0.0.1`):** This private repository holds the initial scaffold, brand assets, theme tokens, and architecture index for **Prangri (`pg`)**. Renderer, widget, accessibility, and shell crates land in subsequent milestones.
+> **Release status (`VERSION 0.0.1`):** This public repository holds the initial scaffold, brand assets, theme tokens, and architecture index for **Prangri (`pg`)**. Renderer, widget, accessibility, and shell crates land in subsequent milestones.
 
 **Prangri (`pg`)** is the pure-Rust GPU GUI toolkit in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`sr` / `srx`)** and **Shulni (`sn` / `.sn`)**.
 
