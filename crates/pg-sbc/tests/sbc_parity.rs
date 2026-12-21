@@ -4,15 +4,18 @@
 use core::mem::{offset_of, size_of};
 
 use pg_sbc::{
-    BG_CANVAS_SLOT, BlitError, Breakpoint, C8Palette, Cell, DamageRect, DirtyGrid, DirtyRowSpan,
-    FALLBACK_GLYPH, FrameSwapState, GLYPH_HEIGHT, GuiBackend, LayoutMetricsPod,
-    MAX_PALETTE_ENTRIES, PaletteError, PaneId, PixelColor, PlaneCaps, RiskTier, SRX_ABI_VERSION,
-    SWAP_SLOT_NONE, SafetyBadgePod, SbcFormat, SbcFramebuffer, SbcScene, Slice, SwapchainSpec,
-    WorkspaceKind, glyph_8x16, pack_rgb565, sbc_blitter_within_1080p_cap, sbc_coalesce_row_span,
-    sbc_compute_swapchain, sbc_flush_row_rect, sbc_frame_budget_us, sbc_idle_timer_count,
-    sbc_layout_metrics, sbc_pack_rgb565, sbc_pane_visible, sbc_safety_badge, sbc_select_format,
-    sbc_select_gui_backend, sbc_swap_acquire_back, sbc_swap_can_write_slot, sbc_swap_init,
-    sbc_swap_present, sbc_swap_release, unpack_rgb565,
+    ALL_THEMES, BG_CANVAS_SLOT, BlitError, Breakpoint, C8Palette, Cell, DamageRect, DirtyGrid,
+    DirtyRowSpan, DisplaySurface, FALLBACK_GLYPH, FrameSwapState, G14BudgetSample, GLYPH_HEIGHT,
+    GuiBackend, HeadlessDisplay, LayoutMetricsPod, MAX_PALETTE_ENTRIES, MAX_SBC_IDLE_RSS_BYTES,
+    MAX_SBC_STOP_LOSS_CPU_MILLIPCT, PaletteError, PaneId, PixelColor, PlaneCaps, RiskTier,
+    SRX_ABI_VERSION, SWAP_SLOT_NONE, SafetyBadgePod, SbcFormat, SbcFramebuffer, SbcScene,
+    SbcThemeId, Slice, SwapchainSpec, TARGET_SBC_DORMANT_CPU_MILLIPCT, TARGET_SBC_PROBE_RSS_BYTES,
+    THEME_COUNT, WorkspaceKind, audit_all_quantized_themes, build_theme_palette,
+    evaluate_g14_budget, glyph_8x16, pack_rgb565, run_sbc_workloads, sbc_blitter_within_1080p_cap,
+    sbc_coalesce_row_span, sbc_compute_swapchain, sbc_flush_row_rect, sbc_frame_budget_us,
+    sbc_idle_timer_count, sbc_layout_metrics, sbc_pack_rgb565, sbc_pane_visible, sbc_safety_badge,
+    sbc_select_format, sbc_select_gui_backend, sbc_swap_acquire_back, sbc_swap_can_write_slot,
+    sbc_swap_init, sbc_swap_present, sbc_swap_release, theme_swatches, unpack_rgb565,
 };
 
 #[test]
@@ -694,4 +697,149 @@ fn scene_compact_breakpoint_collapses_rail_and_folds_breadcrumb() -> Result<(), 
     assert!(scene.pane(PaneId::Editor).is_some());
     assert!(scene.pane(PaneId::Terminal).is_some());
     Ok(())
+}
+
+#[test]
+fn g13_22_theme_44_state_quantized_rgb565_and_c8_audit() {
+    assert_eq!(ALL_THEMES.len(), THEME_COUNT);
+    assert_eq!(THEME_COUNT, 22);
+
+    let report = audit_all_quantized_themes();
+    assert_eq!(report.states_checked, 44);
+    assert!(report.all_under_256_slots);
+    assert!(
+        report.all_aa_passed,
+        "min_fg={} min_cap={}",
+        report.min_fg_canvas_ratio, report.min_capsule_ratio
+    );
+    assert!(report.hc_aaa_passed);
+    assert!(report.min_fg_canvas_ratio >= 4.5);
+    assert!(report.min_capsule_ratio >= 4.5);
+    assert!(report.passed);
+
+    for id in ALL_THEMES {
+        let palette = build_theme_palette(id);
+        assert!(palette.len() <= MAX_PALETTE_ENTRIES);
+        assert_eq!(
+            palette.get(BG_CANVAS_SLOT),
+            Some(theme_swatches(id).bg_canvas)
+        );
+        assert!(!id.slug().is_empty());
+
+        for tier in [
+            RiskTier::Low,
+            RiskTier::Medium,
+            RiskTier::High,
+            RiskTier::Blocked,
+        ] {
+            let base = sbc_safety_badge(tier as u32, false);
+            let cvd = sbc_safety_badge(tier as u32, true);
+            assert_eq!(base.sealed, 1);
+            assert_eq!(cvd.sealed, 1);
+            assert_ne!(palette.get(base.bg_lut_idx), palette.get(cvd.bg_lut_idx));
+        }
+    }
+
+    assert!(SbcThemeId::HcDark.is_high_contrast());
+    assert!(SbcThemeId::HcLight.is_high_contrast());
+    assert!(SbcThemeId::PrangriDark.is_dark());
+    assert!(!SbcThemeId::PrangriLight.is_dark());
+}
+
+#[test]
+fn headless_display_1000_frame_ping_pong_and_w1_to_w4_workloads() -> Result<(), BlitError> {
+    let report = run_sbc_workloads()?;
+    assert!(report.all_passed, "expected SBC W1-W4 pass: {report:?}");
+    assert_eq!(report.w1_idle_timers, 0);
+    assert_eq!(report.w2_keystrokes, 500);
+    assert_eq!(report.w2_editor_repaints, 500);
+    assert_eq!(report.w2_untouched_pane_repaints, 0);
+    assert_eq!(report.w3_pty_lines, 10_000);
+    assert!(report.w4_frames_presented >= 1_000);
+    assert_eq!(report.w4_morph_cycles, 50);
+    assert_eq!(report.w4_busy_write_rejects, 0);
+    assert!(report.theme_audit.passed);
+
+    let mut display = HeadlessDisplay::new(320, 240, PlaneCaps::new(false, false))?;
+    assert_eq!(display.format(), SbcFormat::Rgb565);
+    assert_eq!(display.spec().width, 320);
+    let palette = build_theme_palette(SbcThemeId::SharbhDark);
+    let mut scene = SbcScene::new(
+        320,
+        240,
+        WorkspaceKind::IdeFull,
+        RiskTier::High,
+        true,
+        PixelColor::Rgb565(pack_rgb565(240, 240, 240)),
+        PixelColor::Rgb565(pack_rgb565(12, 16, 24)),
+    )?;
+    let (damage, stats) = display.render_and_present(&mut scene, &palette)?;
+    assert!(!damage.is_empty());
+    assert_eq!(stats.idle_timers, 0);
+    assert_eq!(display.presented_frames(), 1);
+    assert_eq!(display.swap_state().busy_write_rejects, 0);
+    Ok(())
+}
+
+#[test]
+fn g14_misery_floor_budget_fail_closed() {
+    let target = G14BudgetSample {
+        width: 1280,
+        height: 720,
+        idle_rss_bytes: TARGET_SBC_PROBE_RSS_BYTES,
+        dormant_cpu_millipct: TARGET_SBC_DORMANT_CPU_MILLIPCT,
+        idle_timers: 0,
+        busy_write_rejects: 0,
+    };
+    let ok = evaluate_g14_budget(&target);
+    assert!(ok.passed);
+    assert!(ok.within_probe_rss_target);
+    assert!(ok.within_dormant_cpu_target);
+    assert!(ok.within_1080p_cap);
+    assert!(!ok.stop_loss_triggered);
+
+    let stop_loss_edge = G14BudgetSample {
+        idle_rss_bytes: MAX_SBC_IDLE_RSS_BYTES,
+        dormant_cpu_millipct: MAX_SBC_STOP_LOSS_CPU_MILLIPCT,
+        ..target
+    };
+    let edge = evaluate_g14_budget(&stop_loss_edge);
+    assert!(edge.passed);
+    assert!(!edge.within_probe_rss_target);
+    assert!(!edge.within_dormant_cpu_target);
+    assert!(!edge.stop_loss_triggered);
+
+    let bad_rss = G14BudgetSample {
+        idle_rss_bytes: MAX_SBC_IDLE_RSS_BYTES + 1,
+        ..target
+    };
+    assert!(!evaluate_g14_budget(&bad_rss).passed);
+    assert!(evaluate_g14_budget(&bad_rss).stop_loss_triggered);
+
+    let bad_cpu = G14BudgetSample {
+        dormant_cpu_millipct: MAX_SBC_STOP_LOSS_CPU_MILLIPCT + 1,
+        ..target
+    };
+    assert!(!evaluate_g14_budget(&bad_cpu).passed);
+    assert!(evaluate_g14_budget(&bad_cpu).stop_loss_triggered);
+
+    let bad_timer = G14BudgetSample {
+        idle_timers: 1,
+        ..target
+    };
+    assert!(!evaluate_g14_budget(&bad_timer).passed);
+
+    let bad_swap = G14BudgetSample {
+        busy_write_rejects: 1,
+        ..target
+    };
+    assert!(!evaluate_g14_budget(&bad_swap).passed);
+
+    let bad_dim = G14BudgetSample {
+        width: 3840,
+        height: 2160,
+        ..target
+    };
+    assert!(!evaluate_g14_budget(&bad_dim).passed);
+    assert!(!evaluate_g14_budget(&bad_dim).within_1080p_cap);
 }

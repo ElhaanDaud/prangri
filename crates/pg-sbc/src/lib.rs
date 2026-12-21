@@ -5,9 +5,11 @@
 pub mod abi;
 pub mod blitter;
 pub mod color;
+pub mod display;
 pub mod font;
 pub mod grid;
 pub mod scene;
+pub mod theme;
 
 pub use abi::{
     Breakpoint, DamageRect, DirtyRowSpan, FrameSwapState, GuiBackend, LayoutMetricsPod,
@@ -23,6 +25,17 @@ pub use blitter::{BlitError, GLYPH_HEIGHT, GLYPH_WIDTH, PixelColor, SbcFramebuff
 pub use color::{
     BG_CANVAS_SLOT, C8Palette, MAX_PALETTE_ENTRIES, PaletteError, pack_rgb565, unpack_rgb565,
 };
+pub use display::{
+    DisplaySurface, G14BudgetSample, G14BudgetVerdict, HeadlessDisplay, MAX_SBC_IDLE_RSS_BYTES,
+    MAX_SBC_STOP_LOSS_CPU_MILLIPCT, SbcWorkloadsReport, TARGET_SBC_DORMANT_CPU_MILLIPCT,
+    TARGET_SBC_PROBE_RSS_BYTES, evaluate_g14_budget, run_sbc_workloads,
+};
 pub use font::{FALLBACK_GLYPH, glyph_8x16};
 pub use grid::{Cell, DirtyGrid};
 pub use scene::{FrameStats, PaneId, SbcScene};
+pub use theme::{
+    ALL_THEMES, QuantizedPaletteAuditReport, SLOT_ACCENT, SLOT_BG_RECESSED, SLOT_BORDER,
+    SLOT_FG_MUTED, SLOT_FG_PRIMARY, SbcThemeId, THEME_COUNT, ThemeSwatches, argb_to_rgb,
+    audit_all_quantized_themes, build_theme_palette, contrast_ratio, quantize_rgb565_rgb,
+    quantized_contrast_ratio, relative_luminance, theme_swatches,
+};
