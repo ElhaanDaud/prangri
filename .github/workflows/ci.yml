@@ -139,7 +139,8 @@ jobs:
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
-          arguments: --manifest-path crates/pg-site/Cargo.toml
+          arguments: --config deny.toml
+          manifest-path: crates/pg-site/Cargo.toml
 
       - name: Build Prangri website artifact (prangri.sharbh.dev)
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
