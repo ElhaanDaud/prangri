@@ -327,6 +327,10 @@ fn page_shell(
         nav_links.push_str(&format!("<a href=\"{url}\"{current}>{label}</a>"));
         mobile_links.push_str(&format!("<a href=\"{url}\"{current}>{label}</a>"));
     }
+    mobile_links.push_str(
+        "<a href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\">Sharbh (ADE)</a>\
+<a href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\">Shulni (.sn)</a>",
+    );
     mobile_links.push_str(&format!(
         "<a href=\"{REPO_URL}\" rel=\"noopener noreferrer\">GitHub Source</a>"
     ));
@@ -366,7 +370,7 @@ fn page_shell(
 <div class=\"footer-col\"><h4>Sharbh Trinity</h4><ul>\
 <li><a href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\">Sharbh (sr)</a></li>\
 <li><a href=\"{}\">Prangri (pg)</a></li>\
-<li><a href=\"https://github.com/SharbhDev/shulni\" rel=\"noopener noreferrer\">Shulni (sn)</a></li>\
+<li><a href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\">Shulni (sn)</a></li>\
 <li><a href=\"{}\">Brand &amp; Origin</a></li>\
 </ul></div>\
 <div class=\"footer-col\"><h4>Repository</h4><ul>\
@@ -615,7 +619,7 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 <div class=\"grid grid-3\">\
 <a class=\"card-link\" href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">HOST ADE &middot; sr / srx</div><h3>Sharbh</h3><p class=\"muted\">Local-first workspace daemon, PTY multiplexer, sandbox, and headless <code>srx-kit</code> state models.</p></div><span class=\"card-foot\">sharbh.dev {}</span></a>\
 <div class=\"card card--active\"><div><div class=\"eyebrow\">GUI TOOLKIT &middot; pg (You Are Here)</div><h3>Prangri</h3><p class=\"muted\">Pure-Rust display IR, software compositor, hostile-input quarantine, and 512 MiB SBC framebuffer engine.</p></div><span class=\"card-foot\">prangri.sharbh.dev</span></div>\
-<a class=\"card-link\" href=\"https://github.com/SharbhDev/shulni\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">COMPILER &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Strict ISO C11 emitter (<code>srx-sn</code>) used to lower Wave 0/2 SBC cores and frozen ABI headers.</p></div><span class=\"card-foot\">SharbhDev/shulni {}</span></a>\
+<a class=\"card-link\" href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">COMPILER &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Strict ISO C11 emitter (<code>srx-sn</code>) used to lower Wave 0/2 SBC cores and frozen ABI headers.</p></div><span class=\"card-foot\">shulni.sharbh.dev {}</span></a>\
 </div>\n\
 </section>\n\
 <section class=\"stack-stage\">\n\
@@ -1254,7 +1258,7 @@ fn render_glossary_page(resolver: &UrlResolver) -> String {
         (
             "sr / srx / pg / sn",
             "Prefixes",
-            "Sharbh uses sr/srx (sharbh.dev). Prangri uses pg (prangri.sharbh.dev). Shulni uses sn/.sn (SharbhDev/shulni).",
+            "Sharbh uses sr/srx (sharbh.dev). Prangri uses pg (prangri.sharbh.dev). Shulni uses sn/.sn (shulni.sharbh.dev).",
         ),
     ];
 
@@ -1315,6 +1319,7 @@ fn build_llms_txt(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver)
     ] {
         out.push_str(&format!("- [{label}]({})\n", resolver.canonical(route)));
     }
+    out.push_str("\n## Sharbh Trinity\n- [Sharbh (sharbh.dev)](https://sharbh.dev/)\n- [Prangri (prangri.sharbh.dev)](https://prangri.sharbh.dev/)\n- [Shulni (shulni.sharbh.dev)](https://shulni.sharbh.dev/)\n");
     out.push_str("\n## Design & Specifications\n");
     for d in data.design_docs.iter().filter(|d| !d.is_superseded) {
         out.push_str(&format!(

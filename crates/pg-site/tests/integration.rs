@@ -119,6 +119,14 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
     let sitemap = fs::read_to_string(out.join("sitemap.xml"))?;
     assert!(!sitemap.contains("/docs/design/gui/"));
 
+    // Bidirectional Trinity cross-links on homepage and llms.txt.
+    let index_html = fs::read_to_string(out.join("index.html"))?;
+    let llms_txt = fs::read_to_string(out.join("llms.txt"))?;
+    for url in ["https://sharbh.dev/", "https://shulni.sharbh.dev/"] {
+        assert!(index_html.contains(url), "index.html missing {url}");
+        assert!(llms_txt.contains(url), "llms.txt missing {url}");
+    }
+
     let _ = fs::remove_dir_all(&out);
     Ok(())
 }
