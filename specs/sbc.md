@@ -43,6 +43,7 @@ This document defines the normative ABI, quantization, and swapchain contract fo
 
 * Compile `sbc.c` and `wave2/sbc/sbc_harness.c` with `-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined`.
 * Run the resulting binary and confirm exit code `0`.
+* Run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and `cargo test --release --workspace` for `crates/pg-sbc`.
 
 ## Cross-References
 

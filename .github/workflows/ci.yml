@@ -53,3 +53,43 @@ jobs:
           cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/sbc_w2/abi /tmp/sbc_w2/out/sbc.c wave2/sbc/sbc_harness.c -o /tmp/sbc_w2/sbc_parity
           /tmp/sbc_w2/sbc_parity
           rm -rf /tmp/shulni /tmp/sbc_probe /tmp/sbc_w2
+
+  rust-workspace:
+    name: rust-${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Check formatting
+        run: cargo fmt --all -- --check
+
+      - name: Run Clippy
+        run: cargo clippy --workspace --all-targets -- -D warnings
+
+      - name: Run debug tests
+        run: cargo test --workspace
+
+      - name: Run release tests
+        run: cargo test --release --workspace
+
+  supply-chain:
+    name: cargo-deny
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Run cargo-deny
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check

@@ -1,0 +1,22 @@
+//! Pure-Rust low-memory SBC blitter, palette quantizer, and Wave 2 ABI parity crate.
+
+#![forbid(unsafe_code)]
+
+pub mod abi;
+pub mod blitter;
+pub mod color;
+
+pub use abi::{
+    Breakpoint, DamageRect, DirtyRowSpan, FrameSwapState, GuiBackend, LayoutMetricsPod,
+    MAX_BLITTER_HEIGHT, MAX_BLITTER_PIXELS, MAX_BLITTER_WIDTH, PlaneCaps, RiskTier,
+    SRX_ABI_VERSION, SWAP_SLOT_NONE, SafetyBadgePod, SbcFormat, Slice, SwapchainSpec,
+    WorkspaceKind, sbc_blitter_within_1080p_cap, sbc_breakpoint_from_width, sbc_coalesce_row_span,
+    sbc_compute_swapchain, sbc_flush_row_rect, sbc_frame_budget_us, sbc_idle_timer_count,
+    sbc_layout_metrics, sbc_min_touch_target_pt, sbc_pack_rgb565, sbc_pane_visible,
+    sbc_safety_badge, sbc_select_format, sbc_select_gui_backend, sbc_swap_acquire_back,
+    sbc_swap_can_write_slot, sbc_swap_init, sbc_swap_present, sbc_swap_release,
+};
+pub use blitter::{BlitError, GLYPH_HEIGHT, GLYPH_WIDTH, PixelColor, SbcFramebuffer};
+pub use color::{
+    BG_CANVAS_SLOT, C8Palette, MAX_PALETTE_ENTRIES, PaletteError, pack_rgb565, unpack_rgb565,
+};
