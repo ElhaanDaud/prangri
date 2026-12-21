@@ -28,6 +28,7 @@
 | Path | Purpose |
 | :--- | :--- |
 | `brand/assets/` | Official Prangri hero, emblem, app icon, vector marks, and Trinity banners. |
+| `brand/social/` | Platform-sized social media kits for X, YouTube, Instagram, Threads, and LinkedIn. |
 | `brand/themes/prangri.toml` | Canonical `prangri-dark` and `prangri-light` OKLCH theme definitions. |
 | `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
 | `design/` | Toolkit architecture briefs, layout studies, and competitive audits. |
