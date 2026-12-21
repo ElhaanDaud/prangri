@@ -147,9 +147,9 @@ fn workbench_safety_modal_occludes_webview_and_blocks_global_shortcuts()
 }
 
 #[test]
-fn run_all_gates_passes_all_12_prangri_gates_and_emits_valid_json() {
+fn run_all_gates_passes_all_14_prangri_gates_and_emits_valid_json() {
     let report = run_all_gates();
-    assert_eq!(report.gates.len(), 12);
+    assert_eq!(report.gates.len(), 14);
     assert!(report.tier0_pass);
     assert!(!report.hard_fail_breached);
     assert!(report.all_passed, "failed gates: {:?}", report.gates);
@@ -160,6 +160,8 @@ fn run_all_gates_passes_all_12_prangri_gates_and_emits_valid_json() {
     assert!(json.contains("\"hard_fail_breached\":false"));
     assert!(json.contains("\"all_passed\":true"));
     assert!(json.contains("\"W1-dormant-0hz\""));
+    assert!(json.contains("\"G12-layout-signals-cycle\""));
+    assert!(json.contains("\"VER-SURF-36-text-offsets\""));
     assert!(json.contains("\"VER-SURF-50-tv-scc\""));
 }
 

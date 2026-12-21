@@ -1,8 +1,12 @@
-//! Unified 12-gate Prangri verification suite emitting machine-readable JSON verdicts.
+//! Unified 14-gate Prangri verification suite emitting machine-readable JSON verdicts.
 
 use pg_core::{
     A11yCoalescer, A11yRole, NormalizedTileGrid, OverlayDispatcher, OverlayEntry, OverlayLayer,
     Rect, RingTelemetrySink, TileSlot, oled_shift_px,
+};
+use pg_layout::{
+    ByteOffset, FlexDirection, HeightIndex, LineRenderPath, OwnerId, SignalError, SignalGraph,
+    Utf16UnitOffset, byte_to_utf16_offset, classify_line, split_pane_rects, utf16_to_byte_offset,
 };
 use pg_platform::{
     ClipboardPayload, KeyChord, KeyContext, KeybindingResolver, UI_STATE_SCHEMA_VERSION,
@@ -61,7 +65,7 @@ impl GateSuiteReport {
     }
 }
 
-/// Executes all 12 real verification gates across every Prangri crate.
+/// Executes all 14 real verification gates across every Prangri crate.
 #[must_use]
 pub fn run_all_gates() -> GateSuiteReport {
     let gates = vec![
@@ -71,11 +75,13 @@ pub fn run_all_gates() -> GateSuiteReport {
         gate_w4_morph_50_zero_leak(),
         gate_w5_webgpu_failover(),
         gate_g11_intent_reentrancy(),
+        gate_g12_layout_signals_cycle(),
         gate_g13_theme_44_state(),
         gate_g14_sbc_workloads(),
         gate_inv_gui_02_clipboard(),
         gate_inv_gui_08_occlusion(),
         gate_ver_surf_29_ui_state(),
+        gate_ver_surf_36_text_offsets(),
         gate_ver_surf_50_tv_scc(),
     ];
     let all_passed = gates.iter().all(|g| g.passed);
@@ -435,5 +441,52 @@ fn gate_ver_surf_50_tv_scc() -> GateResult {
         id: "VER-SURF-50-tv-scc",
         passed,
         detail: "Tarjan SCC=1 and OLED shift clamped to +-6px".to_owned(),
+    }
+}
+
+fn gate_g12_layout_signals_cycle() -> GateResult {
+    let splits = split_pane_rects(
+        Rect::new(0, 0, 1000, 600),
+        FlexDirection::Row,
+        &[0.2, 0.5, 0.3],
+        4,
+    );
+    let split_ok = splits.len() == 3 && splits.iter().map(|r| r.width).sum::<u32>() + 8 == 1000;
+
+    let mut graph = SignalGraph::new();
+    let owner = OwnerId(1);
+    let (Ok(s1), Ok(d1)) = (graph.create_signal(owner, 1), graph.create_signal(owner, 2)) else {
+        return GateResult {
+            id: "G12-layout-signals-cycle",
+            passed: false,
+            detail: "signal creation failed".to_owned(),
+        };
+    };
+    let linked = graph.add_dependency(d1, s1).is_ok();
+    let cycle_rejected = graph.add_dependency(s1, d1) == Err(SignalError::CycleDetected);
+    let disposed = graph.dispose_owner(owner) == 2 && graph.is_empty();
+
+    GateResult {
+        id: "G12-layout-signals-cycle",
+        passed: split_ok && linked && cycle_rejected && disposed,
+        detail: "split remainder exact, signal cycle rejected, owner disposed".to_owned(),
+    }
+}
+
+fn gate_ver_surf_36_text_offsets() -> GateResult {
+    let sample = "a😀中";
+    let roundtrip = byte_to_utf16_offset(sample, ByteOffset(5)) == Some(Utf16UnitOffset(3))
+        && utf16_to_byte_offset(sample, Utf16UnitOffset(3)) == Some(ByteOffset(5))
+        && utf16_to_byte_offset(sample, Utf16UnitOffset(2)).is_none();
+    let classify_ok = classify_line("ascii") == LineRenderPath::MonospaceGlyphGrid
+        && classify_line("日本語") == LineRenderPath::ShapedComplex
+        && classify_line("👩‍💻") == LineRenderPath::ShapedComplex;
+    let hi = HeightIndex::from_line_heights(&[16, 32, 16]);
+    let hi_ok = hi.line_at_y(20) == Some((1, 4)) && hi.total_height_px() == 64;
+
+    GateResult {
+        id: "VER-SURF-36-text-offsets",
+        passed: roundtrip && classify_ok && hi_ok,
+        detail: "UTF-16 surrogate guard, complex promotion, and HeightIndex verified".to_owned(),
     }
 }

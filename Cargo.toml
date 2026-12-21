@@ -2,6 +2,7 @@
 resolver = "3"
 members = [
     "crates/pg-core",
+    "crates/pg-layout",
     "crates/pg-platform",
     "crates/pg-render",
     "crates/pg-sbc",

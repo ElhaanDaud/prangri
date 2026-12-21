@@ -65,5 +65,11 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 ## 8. Integrated Workbench and Verification CLI (`crates/pg-shell`)
 
 * `src/workbench.rs`: `PrangriWorkbench` uniting `pg-core`, `pg-platform`, `pg-render`, `pg-sbc`, and `pg-seam` with strict dirty-pane damage isolation.
-* `src/gates.rs`: unified 12-gate suite (`W1`–`W5`, `G11`, `G13`, `G14`, `INV-GUI-02`, `INV-GUI-08`, `VER-SURF-29`, `VER-SURF-50`) emitting JSON verdicts.
+* `src/gates.rs`: unified 14-gate suite (`W1`–`W5`, `G11`–`G14`, `INV-GUI-02`, `INV-GUI-08`, `VER-SURF-29`, `VER-SURF-36`, `VER-SURF-50`) emitting JSON verdicts.
 * `src/bin/srx-gui.rs`: zero-dependency `srx-gui` CLI (`gates --json` and `preview-ppm`).
+
+## 9. Layout, Signals, and Text Engine (`crates/pg-layout`)
+
+* `src/tree.rs`: integer Flex/Split `LayoutTree` (`MAX_LAYOUT_NODES = 10_000`) and clamped `split_pane_rects`.
+* `src/signals.rs`: owner-scoped reactive `SignalGraph` rejecting cycles fail-closed and disposing owners with zero leaks.
+* `src/text.rs`: typed `ByteOffset`/`CharOffset`/`Utf16UnitOffset` conversions, CJK/ZWJ/BiDi line promotion, cell wrapping, and `O(log N)` `HeightIndex`.

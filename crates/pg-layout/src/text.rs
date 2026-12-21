@@ -1,0 +1,227 @@
+//! Typed text offsets, complex-script line promotion, cell wrapping, and `O(log N)` [`HeightIndex`].
+
+use core::ops::Range;
+
+/// UTF-8 byte offset within a string slice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct ByteOffset(pub usize);
+
+/// Unicode scalar value (`char`) offset within a string slice.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct CharOffset(pub usize);
+
+/// UTF-16 code-unit offset for `AccessKit` / platform IME bridges.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
+pub struct Utf16UnitOffset(pub usize);
+
+/// Converts a UTF-8 byte boundary offset into a [`CharOffset`].
+#[must_use]
+pub fn byte_to_char_offset(text: &str, byte: ByteOffset) -> Option<CharOffset> {
+    if !text.is_char_boundary(byte.0) {
+        return None;
+    }
+    Some(CharOffset(text[..byte.0].chars().count()))
+}
+
+/// Converts a [`CharOffset`] into a UTF-8 [`ByteOffset`].
+#[must_use]
+pub fn char_to_byte_offset(text: &str, ch: CharOffset) -> Option<ByteOffset> {
+    if ch.0 == 0 {
+        return Some(ByteOffset(0));
+    }
+    let mut count = 0usize;
+    for (idx, _) in text.char_indices() {
+        if count == ch.0 {
+            return Some(ByteOffset(idx));
+        }
+        count += 1;
+    }
+    if count == ch.0 {
+        Some(ByteOffset(text.len()))
+    } else {
+        None
+    }
+}
+
+/// Converts a UTF-8 byte boundary offset into a [`Utf16UnitOffset`].
+#[must_use]
+pub fn byte_to_utf16_offset(text: &str, byte: ByteOffset) -> Option<Utf16UnitOffset> {
+    if !text.is_char_boundary(byte.0) {
+        return None;
+    }
+    let units = text[..byte.0].chars().map(char::len_utf16).sum();
+    Some(Utf16UnitOffset(units))
+}
+
+/// Converts a [`Utf16UnitOffset`] into a [`ByteOffset`], rejecting mid-surrogate positions.
+#[must_use]
+pub fn utf16_to_byte_offset(text: &str, u16_off: Utf16UnitOffset) -> Option<ByteOffset> {
+    let mut units = 0usize;
+    for (idx, ch) in text.char_indices() {
+        if units == u16_off.0 {
+            return Some(ByteOffset(idx));
+        }
+        units = units.saturating_add(ch.len_utf16());
+        if units > u16_off.0 {
+            return None;
+        }
+    }
+    if units == u16_off.0 {
+        Some(ByteOffset(text.len()))
+    } else {
+        None
+    }
+}
+
+/// Rendering path chosen per line (`design/renderer.md`).
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum LineRenderPath {
+    /// Fast instanced monospace `GlyphGrid`.
+    MonospaceGlyphGrid,
+    /// Memoized complex shaping path for BiDi, CJK, combining marks, or ZWJ emoji.
+    ShapedComplex,
+}
+
+/// Classifies a line into fast monospace grid or complex shaped layout.
+#[must_use]
+pub fn classify_line(line: &str) -> LineRenderPath {
+    for ch in line.chars() {
+        let code = ch as u32;
+        let is_complex = matches!(
+            code,
+            0x0300..=0x036F // Combining diacritical marks
+            | 0x0590..=0x08FF // Hebrew, Arabic, Syriac, Thaana, etc. (BiDi RTL)
+            | 0x200D // Zero-width joiner (ZWJ)
+            | 0x2E80..=0x9FFF // CJK radicals, Kana, Han
+            | 0xAC00..=0xD7AF // Hangul syllables
+            | 0xF900..=0xFAFF // CJK compatibility ideographs
+            | 0xFB1D..=0xFEFF // Presentation forms / RTL
+            | 0xFF01..=0xFF60 // Fullwidth forms
+        ) || code >= 0x1F000; // Supplementary emoji/symbols
+        if is_complex {
+            return LineRenderPath::ShapedComplex;
+        }
+    }
+    LineRenderPath::MonospaceGlyphGrid
+}
+
+/// Computes terminal cell advance width (`0`, `1`, or `2`) for one Unicode scalar value.
+#[must_use]
+pub fn display_cell_width(ch: char) -> u32 {
+    let code = ch as u32;
+    if ch.is_control() || code == 0x200D || (0x0300..=0x036F).contains(&code) {
+        0
+    } else if matches!(
+        code,
+        0x2E80..=0x9FFF | 0xAC00..=0xD7AF | 0xF900..=0xFAFF | 0xFF01..=0xFF60
+    ) || code >= 0x1F000
+    {
+        2
+    } else {
+        1
+    }
+}
+
+/// Wraps `line` into non-overlapping UTF-8 `(start_byte, end_byte)` spans within `max_cols`.
+#[must_use]
+pub fn wrap_line_cells(line: &str, max_cols: u32) -> Vec<(usize, usize)> {
+    if line.is_empty() {
+        return vec![(0, 0)];
+    }
+    let cap = max_cols.max(1);
+    let mut out = Vec::new();
+    let mut start = 0usize;
+    let mut col = 0u32;
+
+    for (idx, ch) in line.char_indices() {
+        let w = display_cell_width(ch);
+        if col > 0 && col.saturating_add(w) > cap {
+            out.push((start, idx));
+            start = idx;
+            col = 0;
+        }
+        col = col.saturating_add(w);
+    }
+    out.push((start, line.len()));
+    out
+}
+
+/// Prefix-sum line height index supporting `O(log N)` scroll-to-line lookup.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct HeightIndex {
+    prefix: Vec<u32>,
+}
+
+impl HeightIndex {
+    /// Builds a prefix-sum index from per-line pixel heights.
+    #[must_use]
+    pub fn from_line_heights(heights: &[u32]) -> Self {
+        let mut prefix = Vec::with_capacity(heights.len().saturating_add(1));
+        prefix.push(0);
+        let mut sum = 0u32;
+        for &h in heights {
+            sum = sum.saturating_add(h);
+            prefix.push(sum);
+        }
+        Self { prefix }
+    }
+
+    /// Returns total indexed line count.
+    #[must_use]
+    pub fn line_count(&self) -> usize {
+        self.prefix.len().saturating_sub(1)
+    }
+
+    /// Returns total virtual document height in pixels.
+    #[must_use]
+    pub fn total_height_px(&self) -> u32 {
+        self.prefix.last().copied().unwrap_or(0)
+    }
+
+    /// Returns the starting pixel `y` offset of `line`.
+    #[must_use]
+    pub fn y_of_line(&self, line: usize) -> Option<u32> {
+        if line >= self.line_count() {
+            return None;
+        }
+        self.prefix.get(line).copied()
+    }
+
+    /// Finds `(line_idx, offset_within_line)` at pixel `y_px` in `O(log N)` time.
+    #[must_use]
+    pub fn line_at_y(&self, y_px: u32) -> Option<(usize, u32)> {
+        let n = self.line_count();
+        if n == 0 || y_px >= self.total_height_px() {
+            return None;
+        }
+        let mut lo = 0usize;
+        let mut hi = n;
+        while lo + 1 < hi {
+            let mid = lo + (hi - lo) / 2;
+            if self.prefix[mid] <= y_px {
+                lo = mid;
+            } else {
+                hi = mid;
+            }
+        }
+        while lo < n && self.prefix[lo + 1] <= y_px {
+            lo += 1;
+        }
+        Some((lo, y_px.saturating_sub(self.prefix[lo])))
+    }
+
+    /// Computes the half-open range of lines overlapping `[scroll_y_px, scroll_y_px + viewport_h_px)`.
+    #[must_use]
+    pub fn visible_range(&self, scroll_y_px: u32, viewport_h_px: u32) -> Range<usize> {
+        let n = self.line_count();
+        if n == 0 || viewport_h_px == 0 || scroll_y_px >= self.total_height_px() {
+            return 0..0;
+        }
+        let start = self.line_at_y(scroll_y_px).map_or(n, |(idx, _)| idx);
+        let end_y = scroll_y_px.saturating_add(viewport_h_px).saturating_sub(1);
+        let end = self
+            .line_at_y(end_y)
+            .map_or(n, |(idx, _)| idx.saturating_add(1).min(n));
+        start..end
+    }
+}
