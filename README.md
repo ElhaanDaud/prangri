@@ -10,7 +10,7 @@
 * **Standard:** ASD-STE100 Issue 9
 
 > [!NOTE]
-> **Release status (`VERSION 0.0.1`):** This public repository holds the initial scaffold, brand assets, theme tokens, and architecture index for **Prangri (`pg`)**. Renderer, widget, accessibility, and shell crates land in subsequent milestones.
+> **Release status (`VERSION 0.0.1`):** This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, and theme tokens for **Prangri (`pg`)**. The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni).
 
 **Prangri (`pg`)** is the pure-Rust GPU GUI toolkit in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`sr` / `srx`)** and **Shulni (`sn` / `.sn`)**.
 
@@ -31,11 +31,11 @@
 | `brand/social/` | Platform-sized social media kits for X, YouTube, Instagram, Threads, and LinkedIn. |
 | `brand/themes/prangri.toml` | Canonical `prangri-dark` and `prangri-light` OKLCH theme definitions. |
 | `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
-| `design/` | Toolkit architecture briefs, layout studies, and competitive audits (`gui.md`, `renderer.md`). |
-| `specs/` | Normative scene-graph, GPU compositor, input, and accessibility specifications (`renderer.md`). |
-| `adr/` | Architecture Decision Records (`0001-toolkit.md`). |
-| `probes/sbc/` | Wave 0 low-memory SBC display probe (`main.sn`, `main.c`). |
-| `wave2/sbc/` | Wave 2 `srx-sbc` KMS/DRM parity core and tracked `abi/sbc.h` seam. |
+| `design/` | Toolkit architecture briefs, layout studies, and competitive audits (`gui.md`, `renderer.md`, `sbc.md`). |
+| `specs/` | Normative scene-graph, GPU compositor, input, accessibility, and SBC specifications (`renderer.md`, `sbc.md`). |
+| `adr/` | Architecture Decision Records (`0001-toolkit.md`, `0002-sbc-architecture.md`). |
+| `probes/sbc/` | Wave 0 throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`). |
+| `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
 | `crates/` | Planned pure-Rust GPU GUI toolkit crates. |
 
 ## Why the Name Prangri?

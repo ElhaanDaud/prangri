@@ -10,3 +10,4 @@ This directory stores sequential Architecture Decision Records named `NNNN-<slug
 | ADR | Title | Status | Scope |
 | :--- | :--- | :--- | :--- |
 | [ADR-0001](./0001-toolkit.md) | Prangri GPU GUI Toolkit Evolution and StranglerSeam | **Accepted** | `StranglerSeam`, `srx-gui` contingency, `srx-sbc` wing, `K-INV-15` |
+| [ADR-0002](./0002-sbc-architecture.md) | Prangri `srx-sbc` Core and `StranglerSeam` | **Accepted** | `probes/sbc`, `wave2/sbc`, `G13`/`G14` |

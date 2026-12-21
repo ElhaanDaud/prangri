@@ -1,0 +1,55 @@
+name: ci
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  sbc-parity:
+    name: ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Check probes/sbc/main.c budget and run standalone C11 smoke test
+        shell: bash
+        run: |
+          set -euo pipefail
+          LOC="$(wc -l < probes/sbc/main.c)"
+          echo "probes/sbc/main.c LOC: $LOC"
+          test "$LOC" -le 300
+          cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -DSRX_SBC_STANDALONE probes/sbc/main.c -o /tmp/sbc_smoke
+          /tmp/sbc_smoke
+          rm -f /tmp/sbc_smoke
+
+      - name: Build srx-sn from SharbhDev/shulni and verify SBC ABI and UBSan parity
+        shell: bash
+        run: |
+          set -euo pipefail
+          git clone --depth 1 https://github.com/SharbhDev/shulni.git /tmp/shulni
+          cargo build --manifest-path /tmp/shulni/Cargo.toml
+          SN_BIN="/tmp/shulni/target/debug/srx-sn"
+          "$SN_BIN" fmt --check probes/sbc/main.sn
+          "$SN_BIN" check probes/sbc/main.sn
+          "$SN_BIN" emit-c11 --out-dir /tmp/sbc_probe/out --abi-dir /tmp/sbc_probe/abi probes/sbc/main.sn
+          cc -std=c11 -pedantic-errors -Werror -ffp-contract=off -I /tmp/sbc_probe/abi -c /tmp/sbc_probe/out/main.c -o /tmp/sbc_probe/out/main.o
+          "$SN_BIN" fmt --check wave2/sbc/sbc.sn
+          "$SN_BIN" check wave2/sbc/sbc.sn
+          "$SN_BIN" emit-c11 --out-dir /tmp/sbc_w2/out --abi-dir /tmp/sbc_w2/abi wave2/sbc/sbc.sn
+          diff -u wave2/sbc/abi/sbc.h /tmp/sbc_w2/abi/sbc.h
+          cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/sbc_w2/abi /tmp/sbc_w2/out/sbc.c wave2/sbc/sbc_harness.c -o /tmp/sbc_w2/sbc_parity
+          /tmp/sbc_w2/sbc_parity
+          rm -rf /tmp/shulni /tmp/sbc_probe /tmp/sbc_w2

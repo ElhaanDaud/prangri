@@ -10,3 +10,4 @@ This directory stores normative specifications for the scene graph, GPU composit
 | Specification | Status | Contents |
 | :--- | :--- | :--- |
 | [renderer.md](./renderer.md) | Normative | `StranglerSeam` boundary, `W1`–`W5` gates, and `srx-sbc` display seam. |
+| [sbc.md](./sbc.md) | Normative | `probes/sbc` budget, `wave2/sbc/abi/sbc.h` layout, `RGB565`/`C8` rules, and swapchain contract. |

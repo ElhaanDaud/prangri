@@ -13,6 +13,7 @@ pub struct SbcSurface {
 }
 
 extern fn drm_present_rect(x: U32, y: U32, width: U32, height: U32) -> Unit ! {Io}
+
 extern fn drm_probe_plane() -> U32 ! {Io}
 
 pub fn sbc_select_format() -> U32 ! {Io} {
