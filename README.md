@@ -1,5 +1,5 @@
 <p align="left">
-  <img src="./brand/assets/mark.svg" alt="Prangri geometric mark: left lion-aegis crest spine, upright crescent moon, and right flame-gold wing blades" width="76" />
+  <img src="./brand/assets/mark.svg" alt="Prangri geometric mark: left aegis-spear spine, upright crescent moon, and right cosmic sapphire wing blades" width="76" />
 </p>
 
 # Prangri
