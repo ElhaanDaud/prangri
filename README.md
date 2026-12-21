@@ -10,9 +10,9 @@
 * **Standard:** ASD-STE100 Issue 9
 
 > [!NOTE]
-> **Release status (`VERSION 0.0.1`):** This private repository holds the initial scaffold, brand assets, theme tokens, and architecture index for **Prangri (`prx`)**. Renderer, widget, accessibility, and shell crates land in subsequent milestones.
+> **Release status (`VERSION 0.0.1`):** This private repository holds the initial scaffold, brand assets, theme tokens, and architecture index for **Prangri (`pg`)**. Renderer, widget, accessibility, and shell crates land in subsequent milestones.
 
-**Prangri (`prx`)** is the pure-Rust GPU GUI toolkit in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`srx`)** and **Shulni (`.sn`)**.
+**Prangri (`pg`)** is the pure-Rust GPU GUI toolkit in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`sr` / `srx`)** and **Shulni (`sn` / `.sn`)**.
 
 ---
 
@@ -53,7 +53,7 @@ In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the 
 | :--- | :--- |
 | [AGENTS.md](./AGENTS.md) | Clean-room rules, license allowlist, naming, and ASD-STE100 standard. |
 | [design/README.md](./design/README.md) | Design documents and toolkit architecture index. |
-| [specs/README.md](./specs/README.md) | Normative `prx` toolkit specification index. |
+| [specs/README.md](./specs/README.md) | Normative `pg` toolkit specification index. |
 | [adr/README.md](./adr/README.md) | Architecture Decision Records index. |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Contribution workflow, commit signing, and review rules. |
 | [SECURITY.md](./SECURITY.md) | Vulnerability reporting process and security scope. |

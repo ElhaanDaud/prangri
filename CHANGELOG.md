@@ -6,6 +6,6 @@ All notable changes to Prangri are documented in this file. This project follows
 
 ### Added
 
-* Initialized private repository scaffold for Prangri (`prx`), the pure-Rust GPU GUI toolkit of the Sharbh Trinity.
+* Initialized private repository scaffold for Prangri (`pg`), the pure-Rust GPU GUI toolkit of the Sharbh Trinity.
 * Added `brand/assets/` artwork, `brand/themes/prangri.toml` OKLCH theme definitions, and archived `brand/drafts/`.
 * Added `README.md`, `AGENTS.md`, `LICENSE`, `NOTICE`, community policies, and index docs (`design/`, `specs/`, `adr/`).

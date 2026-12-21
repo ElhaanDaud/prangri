@@ -5,4 +5,4 @@
 * **Status:** Active Scaffold
 * **Standard:** ASD-STE100 Issue 9
 
-This directory stores architecture briefs, competitive audits, and concept notes for Prangri (`prx`).
+This directory stores architecture briefs, competitive audits, and concept notes for Prangri (`pg`).
