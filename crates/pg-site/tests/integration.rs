@@ -1,0 +1,202 @@
+use pg_site::build_site;
+use pg_site::core::mermaid::{compile_mermaid_layout, rects_overlap};
+use pg_site::core::png::PNG_SIGNATURE;
+use pg_site::prangri::cli::BuildOptions;
+use std::collections::BTreeMap;
+use std::error::Error;
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::time::{SystemTime, UNIX_EPOCH};
+
+fn temp_out(label: &str) -> PathBuf {
+    let nanos = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_nanos())
+        .unwrap_or(0);
+    std::env::temp_dir().join(format!("pg-site-it-{label}-{}-{nanos}", std::process::id()))
+}
+
+fn repo_root() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .to_path_buf()
+}
+
+fn collect_all_files(
+    root: &Path,
+    dir: &Path,
+    out: &mut BTreeMap<String, Vec<u8>>,
+) -> Result<(), Box<dyn Error>> {
+    let mut entries: Vec<_> = fs::read_dir(dir)?.filter_map(Result::ok).collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let path = entry.path();
+        if path.is_dir() {
+            collect_all_files(root, &path, out)?;
+        } else if path.is_file() {
+            let rel = path
+                .strip_prefix(root)?
+                .to_string_lossy()
+                .replace('\\', "/");
+            out.insert(rel, fs::read(&path)?);
+        }
+    }
+    Ok(())
+}
+
+#[test]
+fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>> {
+    let out = temp_out("full");
+    let opts = BuildOptions {
+        repo: repo_root(),
+        out: out.clone(),
+        origin: "https://prangri.sharbh.dev".to_owned(),
+        base_path: "/".to_owned(),
+    };
+    let manifest = build_site(&opts)?;
+    assert_eq!(manifest.js_file_count, 0);
+    assert_eq!(manifest.wasm_file_count, 0);
+    assert_eq!(manifest.broken_link_count, 0);
+    assert!(manifest.route_count >= 16);
+
+    for rel in [
+        "index.html",
+        "proofs/index.html",
+        "crates/index.html",
+        "docs/index.html",
+        "docs/design/renderer/index.html",
+        "docs/design/gui/index.html",
+        "docs/design/portal/index.html",
+        "docs/specs/sbc/index.html",
+        "docs/adr/0001-toolkit/index.html",
+        "brand/index.html",
+        "glossary/index.html",
+        "404.html",
+        "_headers",
+        "_redirects",
+        "sitemap.xml",
+        "robots.txt",
+        "llms.txt",
+        "llms-full.txt",
+        "rss.xml",
+        "build-manifest.json",
+    ] {
+        assert!(out.join(rel).is_file(), "missing expected output {rel}");
+    }
+
+    // Superseded design/gui.md carries noindex and banner.
+    let gui_html = fs::read_to_string(out.join("docs/design/gui/index.html"))?;
+    assert!(gui_html.contains("content=\"noindex, follow\""));
+    assert!(gui_html.contains("Superseded Document"));
+
+    // All 6 dogfooded proof PNGs exist and have valid PNG signatures.
+    for png in [
+        "sbc-w2-c8-dark.png",
+        "sbc-w2-c8-cvd.png",
+        "sbc-w2-c8-light.png",
+        "sbc-w2-rgb565-dark.png",
+        "workbench-rgba-dark.png",
+        "workbench-rgba-overlay.png",
+    ] {
+        let bytes = fs::read(out.join("assets/proofs").join(png))?;
+        assert!(
+            bytes.starts_with(PNG_SIGNATURE),
+            "invalid PNG signature for {png}"
+        );
+        assert!(bytes.len() > 200, "unexpectedly tiny PNG {png}");
+    }
+
+    // Brand archive directories must never leak.
+    assert!(!out.join("assets/brand/drafts").exists());
+    assert!(!out.join("assets/brand/social").exists());
+
+    // Email protection markers wrap author emails in rendered design docs.
+    let renderer_html = fs::read_to_string(out.join("docs/design/renderer/index.html"))?;
+    assert!(renderer_html.contains("<!--email_off-->"));
+    assert!(renderer_html.contains("mmd-svg"));
+
+    // Sitemap excludes noindex superseded archive.
+    let sitemap = fs::read_to_string(out.join("sitemap.xml"))?;
+    assert!(!sitemap.contains("/docs/design/gui/"));
+
+    let _ = fs::remove_dir_all(&out);
+    Ok(())
+}
+
+#[test]
+fn build_is_bit_for_bit_deterministic() -> Result<(), Box<dyn Error>> {
+    let out_a = temp_out("det-a");
+    let out_b = temp_out("det-b");
+    let repo = repo_root();
+
+    build_site(&BuildOptions {
+        repo: repo.clone(),
+        out: out_a.clone(),
+        origin: "https://prangri.sharbh.dev".to_owned(),
+        base_path: "/".to_owned(),
+    })?;
+    build_site(&BuildOptions {
+        repo,
+        out: out_b.clone(),
+        origin: "https://prangri.sharbh.dev".to_owned(),
+        base_path: "/".to_owned(),
+    })?;
+
+    let mut files_a = BTreeMap::new();
+    let mut files_b = BTreeMap::new();
+    collect_all_files(&out_a, &out_a, &mut files_a)?;
+    collect_all_files(&out_b, &out_b, &mut files_b)?;
+
+    assert_eq!(files_a.len(), files_b.len());
+    for (rel, bytes_a) in &files_a {
+        let bytes_b = files_b
+            .get(rel)
+            .ok_or_else(|| format!("missing {rel} in build B"))?;
+        assert_eq!(bytes_a, bytes_b, "non-deterministic output in {rel}");
+    }
+
+    let _ = fs::remove_dir_all(&out_a);
+    let _ = fs::remove_dir_all(&out_b);
+    Ok(())
+}
+
+#[test]
+fn origin_override_removes_default_hostname() -> Result<(), Box<dyn Error>> {
+    let out = temp_out("origin");
+    build_site(&BuildOptions {
+        repo: repo_root(),
+        out: out.clone(),
+        origin: "https://prangri.example".to_owned(),
+        base_path: "/".to_owned(),
+    })?;
+
+    let index = fs::read_to_string(out.join("index.html"))?;
+    let sitemap = fs::read_to_string(out.join("sitemap.xml"))?;
+    let robots = fs::read_to_string(out.join("robots.txt"))?;
+    assert!(index.contains("https://prangri.example/"));
+    assert!(sitemap.contains("https://prangri.example/"));
+    assert!(robots.contains("https://prangri.example/sitemap.xml"));
+    // Canonical, OG, sitemap, and robots must follow --origin.
+    assert!(!sitemap.contains("prangri.sharbh.dev"));
+    assert!(!robots.contains("prangri.sharbh.dev"));
+
+    let _ = fs::remove_dir_all(&out);
+    Ok(())
+}
+
+#[test]
+fn mermaid_compiler_handles_flowcharts_without_overlap() -> Result<(), Box<dyn Error>> {
+    let sample = "flowchart TD\nA[\"srx-kit\"] --> B[\"pg-seam\"]\nB --> C[\"pg-sbc\"]\nB --> D[\"pg-render\"]\n";
+    let (rects, svg) = compile_mermaid_layout(sample).ok_or("mermaid compile returned None")?;
+    assert_eq!(rects.len(), 4);
+    assert!(svg.contains("<svg class=\"mmd-svg\""));
+    for i in 0..rects.len() {
+        for j in (i + 1)..rects.len() {
+            assert!(
+                !rects_overlap(rects[i], rects[j]),
+                "nodes {i} and {j} overlap"
+            );
+        }
+    }
+    Ok(())
+}

@@ -1,0 +1,636 @@
+use crate::core::highlight::{highlight_code, parse_info_string};
+use crate::core::mermaid::render_mermaid_flowchart_svg;
+use crate::core::png::probe_image_dimensions;
+use pulldown_cmark::{CodeBlockKind, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
+use std::collections::BTreeMap;
+use std::path::Path;
+
+#[derive(Debug, Clone)]
+pub struct TocItem {
+    pub level: u8,
+    pub slug: String,
+    pub text: String,
+}
+
+#[derive(Debug, Clone)]
+pub struct RenderedDoc {
+    pub html: String,
+    pub toc: Vec<TocItem>,
+    pub read_minutes: usize,
+}
+
+pub struct MarkdownContext<'a> {
+    pub repo_root: &'a Path,
+    pub repo_blob_base: &'a str,
+    pub repo_tree_base: &'a str,
+    pub source_dir: Option<&'a str>,
+    pub base_path: &'a str,
+    pub route_map: &'a BTreeMap<String, String>,
+    pub asset_versions: &'a BTreeMap<String, String>,
+    pub brand_assets_dir: &'a Path,
+    pub icon_fn: &'a dyn Fn(&str) -> &'static str,
+}
+
+pub fn html_escape(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    for ch in input.chars() {
+        match ch {
+            '&' => out.push_str("&amp;"),
+            '<' => out.push_str("&lt;"),
+            '>' => out.push_str("&gt;"),
+            '"' => out.push_str("&quot;"),
+            '\'' => out.push_str("&#39;"),
+            _ => out.push(ch),
+        }
+    }
+    out
+}
+
+/// Wraps any string containing `@` in Cloudflare `<!--email_off-->` markers so
+/// Scrape Shield never injects `email-decode.min.js` under `script-src 'none'`.
+pub fn protect_emails(escaped: &str) -> String {
+    if !escaped.contains('@') {
+        return escaped.to_owned();
+    }
+    format!("<!--email_off-->{escaped}<!--/email_off-->")
+}
+
+pub fn slugify(text: &str) -> String {
+    let mut out = String::new();
+    let mut prev_dash = false;
+    for ch in text.chars() {
+        if ch.is_ascii_alphanumeric() {
+            out.push(ch.to_ascii_lowercase());
+            prev_dash = false;
+        } else if (ch.is_whitespace() || ch == '-' || ch == '_') && !prev_dash && !out.is_empty() {
+            out.push('-');
+            prev_dash = true;
+        }
+    }
+    out.trim_end_matches('-').to_owned()
+}
+
+pub fn strip_internal_review_sections(md: &str) -> String {
+    let mut out = String::with_capacity(md.len());
+    let mut skip_section = false;
+    for line in md.lines() {
+        let trimmed = line.trim();
+        if trimmed == "## Reviewer Status" {
+            skip_section = true;
+            continue;
+        }
+        if skip_section {
+            if trimmed.starts_with("## ") || trimmed == "---" {
+                skip_section = false;
+                if trimmed == "---" {
+                    continue;
+                }
+            } else {
+                continue;
+            }
+        }
+        if trimmed.contains("Reviewed via EGM") {
+            let cleaned = trimmed
+                .replace(" (Reviewed via EGM Stages 5–9)", "")
+                .replace(" (Reviewed via EGM Stages 5-9)", "");
+            out.push_str(&cleaned);
+            out.push('\n');
+            continue;
+        }
+        // Normalize internal review labels before dropping reviewer ledger bullets.
+        let sanitized_line = line
+            .replace(" and Goldfish Synthesis", " and Review Synthesis")
+            .replace("`/egm-draft`", "`ADR-0001`")
+            .replace("/egm-draft", "ADR-0001");
+        let lower = sanitized_line.trim().to_ascii_lowercase();
+        if lower.contains("goldfish")
+            || lower.contains("egm-zoom-out")
+            || lower.contains("egm-synthesizer")
+        {
+            continue;
+        }
+        out.push_str(&sanitized_line);
+        out.push('\n');
+    }
+    out
+}
+
+pub fn render_markdown_doc(md: &str, ctx: &MarkdownContext<'_>) -> RenderedDoc {
+    let cleaned_md = strip_internal_review_sections(md);
+    let mut opts = Options::empty();
+    opts.insert(Options::ENABLE_TABLES);
+    opts.insert(Options::ENABLE_STRIKETHROUGH);
+    opts.insert(Options::ENABLE_TASKLISTS);
+
+    let parser = Parser::new_ext(&cleaned_md, opts);
+    let mut out = String::with_capacity(cleaned_md.len().saturating_mul(2));
+    let mut slug_counts: BTreeMap<String, usize> = BTreeMap::new();
+    let mut toc: Vec<TocItem> = Vec::new();
+    let mut word_count = 0usize;
+
+    let mut in_heading: Option<HeadingLevel> = None;
+    let mut heading_text = String::new();
+    let mut heading_html = String::new();
+    let mut in_table_head = false;
+    let mut in_image = false;
+    let mut img_url = String::new();
+    let mut img_alt = String::new();
+    let mut pending_blockquote = false;
+    let mut blockquote_open = false;
+    let mut in_link = false;
+    let mut in_code_block = false;
+    let mut code_info = String::new();
+    let mut code_buf = String::new();
+
+    for event in parser {
+        match event {
+            Event::Start(Tag::Heading { level, .. }) => {
+                in_heading = Some(level);
+                heading_text.clear();
+                heading_html.clear();
+            }
+            Event::End(TagEnd::Heading(level)) => {
+                let tag = match level {
+                    HeadingLevel::H1 => "h1",
+                    HeadingLevel::H2 => "h2",
+                    HeadingLevel::H3 => "h3",
+                    HeadingLevel::H4 => "h4",
+                    HeadingLevel::H5 => "h5",
+                    HeadingLevel::H6 => "h6",
+                };
+                let base_slug = slugify(&heading_text);
+                let count = slug_counts.entry(base_slug.clone()).or_insert(0);
+                let final_slug = if *count == 0 {
+                    base_slug
+                } else {
+                    format!("{base_slug}-{}", *count)
+                };
+                *count += 1;
+                if matches!(level, HeadingLevel::H2 | HeadingLevel::H3) && !heading_text.is_empty()
+                {
+                    toc.push(TocItem {
+                        level: if level == HeadingLevel::H2 { 2 } else { 3 },
+                        slug: final_slug.clone(),
+                        text: heading_text.trim().to_owned(),
+                    });
+                }
+                let anchor_link = if matches!(
+                    level,
+                    HeadingLevel::H2 | HeadingLevel::H3 | HeadingLevel::H4
+                ) {
+                    format!(
+                        " <a class=\"h-anchor\" href=\"#{}\" aria-label=\"Permalink\">#</a>",
+                        html_escape(&final_slug)
+                    )
+                } else {
+                    String::new()
+                };
+                out.push_str(&format!(
+                    "<{tag} id=\"{}\">{}{anchor_link}</{tag}>\n",
+                    html_escape(&final_slug),
+                    heading_html
+                ));
+                in_heading = None;
+            }
+            Event::Start(Tag::Table(_)) => {
+                out.push_str("<div class=\"table-scroll\" tabindex=\"0\"><table>\n");
+            }
+            Event::End(TagEnd::Table) => out.push_str("</table></div>\n"),
+            Event::Start(Tag::TableHead) => {
+                in_table_head = true;
+                out.push_str("<thead><tr>");
+            }
+            Event::End(TagEnd::TableHead) => {
+                in_table_head = false;
+                out.push_str("</tr></thead>\n");
+            }
+            Event::Start(Tag::TableRow) => out.push_str("<tr>"),
+            Event::End(TagEnd::TableRow) => out.push_str("</tr>\n"),
+            Event::Start(Tag::TableCell) => {
+                out.push_str(if in_table_head { "<th>" } else { "<td>" })
+            }
+            Event::End(TagEnd::TableCell) => {
+                out.push_str(if in_table_head { "</th>" } else { "</td>" })
+            }
+            Event::Start(Tag::BlockQuote(_)) => {
+                pending_blockquote = true;
+                blockquote_open = false;
+            }
+            Event::End(TagEnd::BlockQuote(_)) => {
+                if pending_blockquote {
+                    out.push_str("<blockquote></blockquote>\n");
+                    pending_blockquote = false;
+                } else if blockquote_open {
+                    out.push_str("</div>\n");
+                    blockquote_open = false;
+                } else {
+                    out.push_str("</blockquote>\n");
+                }
+            }
+            Event::Start(Tag::Paragraph) => {
+                if !pending_blockquote {
+                    out.push_str("<p>");
+                }
+            }
+            Event::End(TagEnd::Paragraph) => {
+                if pending_blockquote {
+                    pending_blockquote = false;
+                    out.push_str("<blockquote><p></p>");
+                } else {
+                    out.push_str("</p>\n");
+                }
+            }
+            Event::Start(Tag::List(Some(start))) => {
+                out.push_str(&format!("<ol start=\"{start}\">\n"))
+            }
+            Event::Start(Tag::List(None)) => out.push_str("<ul>\n"),
+            Event::End(TagEnd::List(true)) => out.push_str("</ol>\n"),
+            Event::End(TagEnd::List(false)) => out.push_str("</ul>\n"),
+            Event::Start(Tag::Item) => out.push_str("<li>"),
+            Event::End(TagEnd::Item) => out.push_str("</li>\n"),
+            Event::Start(Tag::Strong) => {
+                push_target(&mut out, &mut heading_html, in_heading, "<strong>")
+            }
+            Event::End(TagEnd::Strong) => {
+                push_target(&mut out, &mut heading_html, in_heading, "</strong>")
+            }
+            Event::Start(Tag::Emphasis) => {
+                push_target(&mut out, &mut heading_html, in_heading, "<em>")
+            }
+            Event::End(TagEnd::Emphasis) => {
+                push_target(&mut out, &mut heading_html, in_heading, "</em>")
+            }
+            Event::Start(Tag::Strikethrough) => {
+                push_target(&mut out, &mut heading_html, in_heading, "<del>")
+            }
+            Event::End(TagEnd::Strikethrough) => {
+                push_target(&mut out, &mut heading_html, in_heading, "</del>")
+            }
+            Event::Start(Tag::CodeBlock(kind)) => {
+                in_code_block = true;
+                code_buf.clear();
+                code_info = match kind {
+                    CodeBlockKind::Fenced(info) => info.to_string(),
+                    CodeBlockKind::Indented => String::new(),
+                };
+            }
+            Event::End(TagEnd::CodeBlock) => {
+                in_code_block = false;
+                let (lang, _) = parse_info_string(&code_info);
+                if lang.eq_ignore_ascii_case("mermaid") {
+                    if let Some(svg) = render_mermaid_flowchart_svg(&code_buf) {
+                        out.push_str(&format!(
+                            "<div class=\"diagram-wrap mermaid-svg\">{svg}</div>\n"
+                        ));
+                    } else {
+                        out.push_str(&format!(
+                            "<details class=\"mermaid-block\"><summary>{} Diagram Source</summary><pre><code>{}</code></pre></details>\n",
+                            (ctx.icon_fn)("layers"),
+                            protect_emails(&html_escape(&code_buf))
+                        ));
+                    }
+                } else {
+                    out.push_str(&highlight_code(&code_info, &code_buf));
+                }
+                code_info.clear();
+                code_buf.clear();
+            }
+            Event::Start(Tag::Link { dest_url, .. }) => {
+                in_link = true;
+                let safe = sanitize_href(&dest_url, ctx);
+                let is_ext = safe.starts_with("http://") || safe.starts_with("https://");
+                let rel_attr = if is_ext {
+                    " rel=\"noopener noreferrer\""
+                } else {
+                    ""
+                };
+                let cls_attr = if safe.contains("github.com/SharbhDev/sharbh") {
+                    " class=\"ext-repo-link ext-repo--sharbh\""
+                } else if safe.contains("github.com/SharbhDev/shulni") {
+                    " class=\"ext-repo-link ext-repo--shulni\""
+                } else {
+                    ""
+                };
+                let chunk = format!("<a{cls_attr} href=\"{}\"{rel_attr}>", html_escape(&safe));
+                push_target(&mut out, &mut heading_html, in_heading, &chunk);
+            }
+            Event::End(TagEnd::Link) => {
+                in_link = false;
+                push_target(&mut out, &mut heading_html, in_heading, "</a>")
+            }
+            Event::Start(Tag::Image { dest_url, .. }) => {
+                in_image = true;
+                img_url = dest_url.to_string();
+                img_alt.clear();
+            }
+            Event::End(TagEnd::Image) => {
+                in_image = false;
+                let rendered = render_image(&img_url, &img_alt, ctx);
+                push_target(&mut out, &mut heading_html, in_heading, &rendered);
+            }
+            Event::Code(code) => {
+                if in_image {
+                    img_alt.push_str(&code);
+                } else {
+                    if in_heading.is_some() {
+                        heading_text.push_str(&code);
+                    }
+                    let chunk = if in_heading.is_none() && !in_link {
+                        render_inline_code_or_chip(&code)
+                    } else {
+                        format!("<code>{}</code>", protect_emails(&html_escape(&code)))
+                    };
+                    push_target(&mut out, &mut heading_html, in_heading, &chunk);
+                }
+            }
+            Event::Text(text) => {
+                if in_code_block {
+                    code_buf.push_str(&text);
+                    continue;
+                }
+                if in_image {
+                    img_alt.push_str(&text);
+                    continue;
+                }
+                if pending_blockquote {
+                    pending_blockquote = false;
+                    if let Some((cls, label, ic_name, rest)) = parse_gfm_alert(&text) {
+                        blockquote_open = true;
+                        out.push_str(&format!(
+                            "<div class=\"alert alert-{cls}\"><span class=\"alert-head\">{} <strong>{label}:</strong></span> {}",
+                            (ctx.icon_fn)(ic_name),
+                            protect_emails(&html_escape(rest))
+                        ));
+                        continue;
+                    }
+                    out.push_str("<blockquote><p>");
+                }
+                if in_heading.is_some() {
+                    heading_text.push_str(&text);
+                }
+                word_count += text.split_whitespace().count();
+                let esc = protect_emails(&html_escape(&text));
+                push_target(&mut out, &mut heading_html, in_heading, &esc);
+            }
+            Event::Html(raw) | Event::InlineHtml(raw) => {
+                let sanitized = sanitize_raw_html(&raw, ctx);
+                push_target(&mut out, &mut heading_html, in_heading, &sanitized);
+            }
+            Event::SoftBreak => push_target(&mut out, &mut heading_html, in_heading, "\n"),
+            Event::HardBreak => push_target(&mut out, &mut heading_html, in_heading, "<br>"),
+            Event::Rule => out.push_str("<hr>\n"),
+            Event::TaskListMarker(checked) => {
+                out.push_str(if checked { "[x] " } else { "[ ] " });
+            }
+            _ => {}
+        }
+    }
+
+    RenderedDoc {
+        html: out,
+        toc,
+        read_minutes: (word_count / 220).max(1),
+    }
+}
+
+fn push_target(
+    out: &mut String,
+    heading_html: &mut String,
+    in_heading: Option<HeadingLevel>,
+    s: &str,
+) {
+    if in_heading.is_some() {
+        heading_html.push_str(s);
+    } else {
+        out.push_str(s);
+    }
+}
+
+fn render_inline_code_or_chip(code: &str) -> String {
+    let trimmed = code.trim();
+    // Do NOT auto-link bare ADR-NNNN because design/gui.md and renderer.md reference Sharbh ADRs.
+    if let Some(rest) = trimmed.strip_prefix("ADR-")
+        && rest.len() == 4
+        && rest.chars().all(|c| c.is_ascii_digit())
+    {
+        return format!(
+            "<span class=\"sem-chip chip--adr\">{}</span>",
+            html_escape(trimmed)
+        );
+    }
+    if trimmed.starts_with("INV-")
+        && (8..=20).contains(&trimmed.len())
+        && trimmed
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-')
+    {
+        return format!(
+            "<span class=\"sem-chip chip--inv\">{}</span>",
+            html_escape(trimmed)
+        );
+    }
+    if trimmed.starts_with("VER-")
+        && (8..=20).contains(&trimmed.len())
+        && trimmed
+            .chars()
+            .all(|c| c.is_ascii_uppercase() || c.is_ascii_digit() || c == '-')
+    {
+        return format!(
+            "<span class=\"sem-chip chip--ver\">{}</span>",
+            html_escape(trimmed)
+        );
+    }
+    if matches!(trimmed, "G4" | "G11" | "G13" | "G14" | "G16") {
+        return format!(
+            "<span class=\"sem-chip chip--gate\">{}</span>",
+            html_escape(trimmed)
+        );
+    }
+    format!("<code>{}</code>", protect_emails(&html_escape(code)))
+}
+
+fn parse_gfm_alert(text: &str) -> Option<(&'static str, &'static str, &'static str, &str)> {
+    let trimmed = text.trim_start();
+    for (marker, cls, label, ic) in [
+        ("[!NOTE]", "note", "Note", "sparkles"),
+        ("[!TIP]", "tip", "Tip", "check"),
+        ("[!IMPORTANT]", "important", "Important", "zap"),
+        ("[!WARNING]", "warning", "Warning", "shield-alert"),
+        ("[!CAUTION]", "caution", "Caution", "shield-alert"),
+    ] {
+        if let Some(rest) = trimmed.strip_prefix(marker) {
+            return Some((cls, label, ic, rest.trim_start()));
+        }
+    }
+    None
+}
+
+pub fn sanitize_href(raw: &str, ctx: &MarkdownContext<'_>) -> String {
+    let stripped: String = raw
+        .chars()
+        .filter(|&c| c > '\u{0020}' && c != '\u{007f}')
+        .collect();
+    let lower = stripped.to_ascii_lowercase();
+    if lower.starts_with("javascript:")
+        || lower.starts_with("data:")
+        || lower.starts_with("vbscript:")
+        || lower.starts_with("file:")
+        || lower.starts_with("blob:")
+        || stripped.starts_with("//")
+    {
+        return "#".to_owned();
+    }
+    if lower.starts_with("http://")
+        || lower.starts_with("https://")
+        || lower.starts_with("mailto:")
+        || stripped.starts_with('#')
+    {
+        return stripped;
+    }
+    if let Some(dir) = ctx.source_dir {
+        let (path_part, frag) = match stripped.split_once('#') {
+            Some((p, f)) => (p, Some(f)),
+            None => (stripped.as_str(), None),
+        };
+        let mut segments: Vec<&str> = dir
+            .split('/')
+            .filter(|s| !s.is_empty() && *s != ".")
+            .collect();
+        for seg in path_part.split('/') {
+            match seg {
+                "" | "." => {}
+                ".." => {
+                    if segments.pop().is_none() {
+                        return "#".to_owned();
+                    }
+                }
+                other => segments.push(other),
+            }
+        }
+        let resolved = segments.join("/");
+        if let Some(local_route) = ctx.route_map.get(&resolved) {
+            let bp = ctx.base_path.trim_end_matches('/');
+            let mut url = if bp.is_empty() {
+                local_route.clone()
+            } else {
+                format!("{bp}{local_route}")
+            };
+            if let Some(f) = frag {
+                url.push('#');
+                url.push_str(f);
+            }
+            return url;
+        }
+        let fs_path = ctx.repo_root.join(&resolved);
+        let base = if fs_path.is_dir() {
+            ctx.repo_tree_base
+        } else {
+            ctx.repo_blob_base
+        };
+        let mut url = format!("{}/{}", base.trim_end_matches('/'), resolved);
+        if let Some(f) = frag {
+            url.push('#');
+            url.push_str(f);
+        }
+        return url;
+    }
+    if stripped.contains(':') {
+        return "#".to_owned();
+    }
+    stripped
+}
+
+fn rewrite_brand_asset(raw: &str, ctx: &MarkdownContext<'_>) -> Option<(String, String)> {
+    let clean = raw
+        .trim()
+        .trim_start_matches("./")
+        .trim_start_matches("../");
+    let file = clean
+        .strip_prefix("brand/assets/")
+        .or_else(|| clean.strip_prefix("assets/"))?;
+    if file.contains("..") || file.starts_with('/') || file.is_empty() {
+        return None;
+    }
+    let ext_ok = [".svg", ".png", ".jpg", ".jpeg", ".webp"]
+        .iter()
+        .any(|ext| file.to_ascii_lowercase().ends_with(ext));
+    if !ext_ok {
+        return None;
+    }
+    let bp = ctx.base_path.trim_end_matches('/');
+    let mut url = if bp.is_empty() {
+        format!("/assets/brand/{file}")
+    } else {
+        format!("{bp}/assets/brand/{file}")
+    };
+    let key = format!("brand/{file}");
+    if let Some(ver) = ctx.asset_versions.get(&key) {
+        url.push_str("?v=");
+        url.push_str(ver);
+    }
+    Some((file.to_owned(), url))
+}
+
+fn render_image(url: &str, alt: &str, ctx: &MarkdownContext<'_>) -> String {
+    let lower = url.to_ascii_lowercase();
+    if lower.starts_with("http://") || lower.starts_with("https://") {
+        return format!("<span class=\"badge-pill\">{}</span>", html_escape(alt));
+    }
+    if let Some((file, local)) = rewrite_brand_asset(url, ctx) {
+        let src_path = ctx.brand_assets_dir.join(&file);
+        let (w, h) = probe_image_dimensions(&src_path).unwrap_or((1280, 720));
+        return format!(
+            "<img src=\"{}\" alt=\"{}\" width=\"{w}\" height=\"{h}\" loading=\"lazy\">",
+            html_escape(&local),
+            html_escape(alt)
+        );
+    }
+    format!("<span class=\"muted\">{}</span>", html_escape(alt))
+}
+
+fn sanitize_raw_html(raw: &str, ctx: &MarkdownContext<'_>) -> String {
+    let trimmed = raw.trim();
+    if trimmed.starts_with("<!--") && trimmed.ends_with("-->") {
+        return String::new();
+    }
+    let lower = trimmed.to_ascii_lowercase();
+    if lower == "<p align=\"center\">" || lower == "<p align=\"left\">" {
+        return "<div class=\"md-figure\">".to_owned();
+    }
+    if lower == "</p>" {
+        return "</div>".to_owned();
+    }
+    match lower.as_str() {
+        "<picture>" | "</picture>" | "<details>" | "</details>" | "<summary>" | "</summary>"
+        | "<sub>" | "</sub>" => return lower,
+        _ => {}
+    }
+    if lower.starts_with("<source ") && lower.ends_with('>') {
+        if let Some(srcset) = extract_attr(trimmed, "srcset")
+            && let Some((_, local)) = rewrite_brand_asset(&srcset, ctx)
+        {
+            let media = extract_attr(trimmed, "media")
+                .map(|m| format!(" media=\"{}\"", html_escape(&m)))
+                .unwrap_or_default();
+            return format!("<source{media} srcset=\"{}\">", html_escape(&local));
+        }
+        return String::new();
+    }
+    if lower.starts_with("<img ") && lower.ends_with('>') {
+        if let Some(src) = extract_attr(trimmed, "src") {
+            let alt = extract_attr(trimmed, "alt").unwrap_or_default();
+            return render_image(&src, &alt, ctx);
+        }
+        return String::new();
+    }
+    protect_emails(&html_escape(raw))
+}
+
+fn extract_attr(tag: &str, attr: &str) -> Option<String> {
+    let needle = format!("{attr}=\"");
+    let lower = tag.to_ascii_lowercase();
+    let start = lower.find(&needle)? + needle.len();
+    let rest = &tag[start..];
+    let end = rest.find('"')?;
+    Some(rest[..end].to_owned())
+}

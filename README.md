@@ -10,7 +10,7 @@
 * **Standard:** ASD-STE100 Issue 9
 
 > [!NOTE]
-> **Release status (`VERSION 0.0.1`):** This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, and theme tokens for **Prangri (`pg`)**. The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni).
+> **Release status (`VERSION 0.0.1`):** This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, seven pure-Rust runtime crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)) for **Prangri (`pg`)**. The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni).
 
 **Prangri (`pg`)** is the pure-Rust GPU GUI toolkit in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`sr` / `srx`)** and **Shulni (`sn` / `.sn`)**.
 
@@ -31,12 +31,12 @@
 | `brand/social/` | Platform-sized social media kits for X, YouTube, Instagram, Threads, and LinkedIn. |
 | `brand/themes/prangri.toml` | Canonical `prangri-dark` and `prangri-light` OKLCH theme definitions. |
 | `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
-| `design/` | Toolkit architecture briefs, layout studies, and competitive audits (`gui.md`, `renderer.md`, `sbc.md`). |
+| `design/` | Toolkit architecture briefs, layout studies, website design, and competitive audits (`gui.md`, `portal.md`, `renderer.md`, `sbc.md`). |
 | `specs/` | Normative scene-graph, GPU compositor, input, accessibility, and SBC specifications (`renderer.md`, `sbc.md`). |
 | `adr/` | Architecture Decision Records (`0001-toolkit.md`, `0002-sbc-architecture.md`). |
 | `probes/sbc/` | Wave 0 throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`). |
 | `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
-| `crates/` | Pure-Rust toolkit crates (`pg-core` display list IR, overlay stack, TV tile focus grid, `AccessKit` coalescer, telemetry sink; `pg-layout` integer Flex/Split tree, reactive `SignalGraph`, typed text offsets, `HeightIndex`; `pg-platform` clipboard quarantine, SHM seqlock, `UiStateStore`, CUJ 2 GPU recovery, `KeybindingResolver`, `GlyphRasterizer`; `pg-render` 3-band software compositor, LRU vector tile cache, frame pacer, `WebGPU` failover; `pg-sbc` blitter, font ROM, dirty-row grid, `W2` 4-pane scene, `G13` 44-state theme audit, `DisplaySurface`, `W1`–`W4`/`G14` gates, hostile input sanitizer, `FocusRing`, `SbcHost`, PPM export, `srx-sbc` CLI, Wave 2 ABI parity; `pg-seam` `StranglerSeam`, retained arenas, `AtlasSlab`, `SeamHost`; and `pg-shell` integrated `PrangriWorkbench`, 14-gate suite, and `srx-gui` CLI). |
+| `crates/` | Pure-Rust toolkit crates (`pg-core` display list IR, overlay stack, TV tile focus grid, `AccessKit` coalescer, telemetry sink; `pg-layout` integer Flex/Split tree, reactive `SignalGraph`, typed text offsets, `HeightIndex`; `pg-platform` clipboard quarantine, SHM seqlock, `UiStateStore`, CUJ 2 GPU recovery, `KeybindingResolver`, `GlyphRasterizer`; `pg-render` 3-band software compositor, LRU vector tile cache, frame pacer, `WebGPU` failover; `pg-sbc` blitter, font ROM, dirty-row grid, `W2` 4-pane scene, `G13` 44-state theme audit, `DisplaySurface`, `W1`–`W4`/`G14` gates, hostile input sanitizer, `FocusRing`, `SbcHost`, PPM export, `srx-sbc` CLI, Wave 2 ABI parity; `pg-seam` `StranglerSeam`, retained arenas, `AtlasSlab`, `SeamHost`; and `pg-shell` integrated `PrangriWorkbench`, 14-gate suite, and `srx-gui` CLI), plus the isolated static site generator `pg-site` (`exclude = ["crates/pg-site"]`). |
 
 ## Why the Name Prangri?
 

@@ -9,6 +9,7 @@ members = [
     "crates/pg-seam",
     "crates/pg-shell",
 ]
+exclude = ["crates/pg-site"]
 
 [workspace.package]
 version = "0.0.1"

@@ -4,10 +4,11 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
 
 jobs:
   sbc-parity:
@@ -70,6 +71,9 @@ jobs:
         with:
           components: rustfmt, clippy
 
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+
       - name: Check formatting
         run: cargo fmt --all -- --check
 
@@ -85,7 +89,7 @@ jobs:
       - name: Run SBC workloads gate
         run: cargo run --bin srx-sbc -- workloads --json
 
-      - name: Run integrated Prangri 12-gate suite
+      - name: Run integrated Prangri gate suite
         run: cargo run --bin srx-gui -- gates --json
 
   supply-chain:
@@ -99,3 +103,136 @@ jobs:
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
+
+  site-check:
+    name: pg-site
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - name: Cache Rust build artifacts
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: crates/pg-site
+
+      - name: Check pg-site formatting
+        run: cargo fmt --manifest-path crates/pg-site/Cargo.toml -- --check
+
+      - name: Run pg-site Clippy
+        run: cargo clippy --manifest-path crates/pg-site/Cargo.toml --all-targets -- -D warnings
+
+      - name: Run pg-site release tests
+        run: cargo test --release --manifest-path crates/pg-site/Cargo.toml
+
+      - name: Run pg-site full build verification
+        run: cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
+
+      - name: Run cargo-deny on pg-site
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --manifest-path crates/pg-site/Cargo.toml
+
+      - name: Build Prangri website artifact (prangri.sharbh.dev)
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+        env:
+          PG_GIT_SHA: ${{ github.sha }}
+        run: |
+          cargo run --release --manifest-path crates/pg-site/Cargo.toml -- build \
+            --repo . \
+            --out dist/website \
+            --origin https://prangri.sharbh.dev \
+            --base-path /
+          test -f dist/website/_headers
+          test -f dist/website/_redirects
+          test -f dist/website/build-manifest.json
+
+      - name: Upload website artifact
+        if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: prangri-website
+          path: dist/website
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 7
+
+  website-deploy:
+    name: deploy-website
+    needs: [sbc-parity, rust-workspace, supply-chain, site-check]
+    if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment:
+      name: website
+      url: https://prangri.sharbh.dev/
+    permissions:
+      contents: read
+    steps:
+      - name: Download website artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: prangri-website
+          path: dist/website
+
+      - name: Verify emitted edge config files
+        run: |
+          test -f dist/website/_headers
+          test -f dist/website/_redirects
+          test -f dist/website/build-manifest.json
+
+      - name: Require Cloudflare credentials on main
+        env:
+          CF_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+        run: |
+          if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
+            echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not configured for SharbhDev/prangri."
+            exit 1
+          fi
+
+      - name: Deploy to Cloudflare Pages (prangri-web)
+        uses: cloudflare/wrangler-action@v4
+        with:
+          apiToken: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          command: pages deploy dist/website --project-name=prangri-web --branch=main
+
+      - name: Verify live prangri.sharbh.dev routes, CSP headers, and git_sha
+        run: |
+          set -euo pipefail
+          base="https://prangri.sharbh.dev"
+          for path in "/" "/proofs/" "/crates/" "/docs/" "/brand/" "/glossary/" "/llms.txt" "/rss.xml"; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" "${base}${path}")
+            echo "${base}${path} -> HTTP ${code}"
+            test "$code" -eq 200
+          done
+          headers=$(curl -sSI "${base}/")
+          echo "$headers" | grep -iq "content-security-policy:.*script-src 'none'"
+          echo "$headers" | grep -iq "frame-ancestors 'none'"
+          echo "$headers" | grep -iq "x-frame-options: DENY"
+          for check_path in "/" "/docs/design/renderer/"; do
+            html=$(curl -fsSL "${base}${check_path}")
+            if echo "$html" | grep -qE 'cdn-cgi/l/email-protection|\[email protected\]|email-decode\.min\.js|cloudflareinsights\.com|rocket-loader'; then
+              echo "ERROR: Cloudflare script injection detected on ${check_path}"
+              exit 1
+            fi
+          done
+          for attempt in 1 2 3 4 5 6; do
+            manifest=$(curl -fsSL "${base}/build-manifest.json")
+            if echo "$manifest" | grep -q "\"git_sha\": \"${GITHUB_SHA}\""; then
+              echo "Verified git_sha=${GITHUB_SHA} on attempt ${attempt}"
+              exit 0
+            fi
+            echo "Attempt ${attempt}: waiting for Cloudflare edge propagation..."
+            sleep 5
+          done
+          echo "ERROR: build-manifest.json did not match git_sha=${GITHUB_SHA}"
+          exit 1
