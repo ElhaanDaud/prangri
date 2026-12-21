@@ -31,9 +31,11 @@
 | `brand/social/` | Platform-sized social media kits for X, YouTube, Instagram, Threads, and LinkedIn. |
 | `brand/themes/prangri.toml` | Canonical `prangri-dark` and `prangri-light` OKLCH theme definitions. |
 | `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
-| `design/` | Toolkit architecture briefs, layout studies, and competitive audits. |
-| `specs/` | Normative scene-graph, GPU compositor, input, and accessibility specifications. |
-| `adr/` | Architecture Decision Records (`NNNN-<slug>.md`). |
+| `design/` | Toolkit architecture briefs, layout studies, and competitive audits (`gui.md`, `renderer.md`). |
+| `specs/` | Normative scene-graph, GPU compositor, input, and accessibility specifications (`renderer.md`). |
+| `adr/` | Architecture Decision Records (`0001-toolkit.md`). |
+| `probes/sbc/` | Wave 0 low-memory SBC display probe (`main.sn`, `main.c`). |
+| `wave2/sbc/` | Wave 2 `srx-sbc` KMS/DRM parity core and tracked `abi/sbc.h` seam. |
 | `crates/` | Planned pure-Rust GPU GUI toolkit crates. |
 
 ## Why the Name Prangri?

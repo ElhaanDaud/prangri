@@ -1,0 +1,27 @@
+pub struct DirtyRect {
+    x: U32,
+    y: U32,
+    width: U32,
+    height: U32,
+}
+
+pub struct SbcSurface {
+    width: U32,
+    height: U32,
+    stride_bytes: U32,
+    format_code: U32,
+}
+
+extern fn drm_present_rect(x: U32, y: U32, width: U32, height: U32) -> Unit ! {Io}
+extern fn drm_probe_plane() -> U32 ! {Io}
+
+pub fn sbc_select_format() -> U32 ! {Io} {
+    let probed = drm_probe_plane()
+    probed
+}
+
+pub fn sbc_step(frame_seq: U32, dirty_cells: U32) -> U32 ! {Io} {
+    let width = dirty_cells * 8
+    drm_present_rect(0, 0, width, 16)
+    frame_seq + 1
+}
