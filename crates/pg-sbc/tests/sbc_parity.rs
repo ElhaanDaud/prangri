@@ -4,10 +4,11 @@
 use core::mem::{offset_of, size_of};
 
 use pg_sbc::{
-    BG_CANVAS_SLOT, BlitError, Breakpoint, C8Palette, DamageRect, DirtyRowSpan, FrameSwapState,
-    GLYPH_HEIGHT, GuiBackend, LayoutMetricsPod, MAX_PALETTE_ENTRIES, PaletteError, PixelColor,
-    PlaneCaps, SRX_ABI_VERSION, SWAP_SLOT_NONE, SafetyBadgePod, SbcFormat, SbcFramebuffer, Slice,
-    SwapchainSpec, WorkspaceKind, pack_rgb565, sbc_blitter_within_1080p_cap, sbc_coalesce_row_span,
+    BG_CANVAS_SLOT, BlitError, Breakpoint, C8Palette, Cell, DamageRect, DirtyGrid, DirtyRowSpan,
+    FALLBACK_GLYPH, FrameSwapState, GLYPH_HEIGHT, GuiBackend, LayoutMetricsPod,
+    MAX_PALETTE_ENTRIES, PaletteError, PaneId, PixelColor, PlaneCaps, RiskTier, SRX_ABI_VERSION,
+    SWAP_SLOT_NONE, SafetyBadgePod, SbcFormat, SbcFramebuffer, SbcScene, Slice, SwapchainSpec,
+    WorkspaceKind, glyph_8x16, pack_rgb565, sbc_blitter_within_1080p_cap, sbc_coalesce_row_span,
     sbc_compute_swapchain, sbc_flush_row_rect, sbc_frame_budget_us, sbc_idle_timer_count,
     sbc_layout_metrics, sbc_pack_rgb565, sbc_pane_visible, sbc_safety_badge, sbc_select_format,
     sbc_select_gui_backend, sbc_swap_acquire_back, sbc_swap_can_write_slot, sbc_swap_init,
@@ -404,5 +405,293 @@ fn framebuffer_fill_glyph_scroll_and_fail_closed_guards() -> Result<(), BlitErro
     let offset = (32 + 1) * 2;
     assert_eq!(&fb565.front_bytes()[offset..offset + 2], &px.to_le_bytes());
 
+    Ok(())
+}
+
+#[test]
+fn font_rom_printable_ascii_distinct_and_box_drawing_connectors() {
+    assert_eq!(glyph_8x16(' '), [0u8; GLYPH_HEIGHT]);
+    let mut seen: Vec<[u8; GLYPH_HEIGHT]> = Vec::new();
+    for code in 0x21u8..=0x7Eu8 {
+        let ch = char::from(code);
+        let bmp = glyph_8x16(ch);
+        assert_ne!(bmp, [0u8; GLYPH_HEIGHT], "empty glyph for {ch:?}");
+        assert!(!seen.contains(&bmp), "duplicate bitmap for {ch:?}");
+        seen.push(bmp);
+    }
+    assert_eq!(seen.len(), 94);
+
+    // Horizontal and vertical connectors meet exact cell boundaries.
+    let hline = glyph_8x16('─');
+    assert_ne!(hline[7] & 0x80, 0);
+    assert_ne!(hline[7] & 0x01, 0);
+    assert_eq!(hline[0], 0);
+    assert_eq!(hline[15], 0);
+
+    let vline = glyph_8x16('│');
+    assert_ne!(vline[0] & 0x18, 0);
+    assert_ne!(vline[15] & 0x18, 0);
+    assert_eq!(vline[7] & 0x80, 0);
+    assert_eq!(vline[7] & 0x01, 0);
+
+    let cross = glyph_8x16('┼');
+    assert_ne!(cross[0] & 0x18, 0);
+    assert_ne!(cross[15] & 0x18, 0);
+    assert_ne!(cross[7] & 0x80, 0);
+    assert_ne!(cross[7] & 0x01, 0);
+
+    assert_eq!(glyph_8x16('█'), [0xFF; GLYPH_HEIGHT]);
+    assert_eq!(glyph_8x16('\n'), FALLBACK_GLYPH);
+    assert_eq!(glyph_8x16('☃'), FALLBACK_GLYPH);
+}
+
+#[test]
+fn dirty_grid_coalesces_flushes_minimal_damage_and_preserves_state_on_busy_slot()
+-> Result<(), BlitError> {
+    let fg = PixelColor::Indexed(15);
+    let bg = PixelColor::Indexed(0);
+    let mut fb = SbcFramebuffer::new(128, 64, PlaneCaps::new(true, true))?;
+    let mut grid = DirtyGrid::new(0, 0, 16, 4, Cell::new(' ', fg, bg))?;
+
+    // Busy/front slot must reject and preserve all dirty state intact.
+    let dirty_before = grid.dirty_row_count();
+    assert!(matches!(
+        grid.flush_into(&mut fb, 0),
+        Err(BlitError::SlotBusyOrFront { slot: 0 })
+    ));
+    assert_eq!(grid.dirty_row_count(), dirty_before);
+    assert_eq!(fb.swap_state().busy_write_rejects, 1);
+
+    // Sync both swapchain slots.
+    let back1 = fb.acquire_back()?;
+    let (_, painted1) = grid.flush_into(&mut fb, back1)?;
+    assert_eq!(painted1, 64);
+    fb.present_back(back1)?;
+    fb.release_slot(0)?;
+
+    let back2 = fb.acquire_back()?;
+    let (_, painted2) = grid.flush_into(&mut fb, back2)?;
+    assert_eq!(painted2, 64);
+    fb.present_back(back2)?;
+    fb.release_slot(1)?;
+    assert!(!grid.has_pending_damage());
+
+    // Writing an identical cell produces zero dirty rows.
+    assert!(!grid.set_cell(2, 1, Cell::new(' ', fg, bg))?);
+    assert_eq!(grid.dirty_row_count(), 0);
+
+    // Coalesce two cells on row 1, flush only that row span, and sync the other slot once.
+    assert!(grid.set_cell(2, 1, Cell::new('A', fg, bg))?);
+    assert!(grid.set_cell(4, 1, Cell::new('B', fg, bg))?);
+    assert_eq!(grid.dirty_row_count(), 1);
+
+    let slot_a = fb.acquire_back()?;
+    let (dmg_a, painted_a) = grid.flush_into(&mut fb, slot_a)?;
+    assert_eq!(painted_a, 3);
+    assert_eq!(
+        dmg_a,
+        vec![DamageRect {
+            x: 16,
+            y: 16,
+            width: 24,
+            height: 16,
+        }]
+    );
+    fb.present_back(slot_a)?;
+    fb.release_slot(1 - slot_a)?;
+
+    let slot_b = fb.acquire_back()?;
+    let (_, painted_b) = grid.flush_into(&mut fb, slot_b)?;
+    assert_eq!(painted_b, 3);
+    fb.present_back(slot_b)?;
+    fb.release_slot(1 - slot_b)?;
+
+    let slot_c = fb.acquire_back()?;
+    let (dmg_c, painted_c) = grid.flush_into(&mut fb, slot_c)?;
+    assert_eq!(painted_c, 0);
+    assert!(dmg_c.is_empty());
+
+    // Scroll shifts text upward and marks grid dirty.
+    grid.scroll_up_lines(1, Cell::new(' ', fg, bg));
+    assert_eq!(grid.cell(2, 0).map(|c| c.ch), Some('A'));
+    assert_eq!(grid.cell(4, 0).map(|c| c.ch), Some('B'));
+    assert_eq!(grid.dirty_row_count(), 4);
+    Ok(())
+}
+
+#[test]
+fn scene_w2_four_pane_500_keystroke_isolation_and_sealed_badge() -> Result<(), BlitError> {
+    let mut palette = C8Palette::new(0xFF0A_0B0Eu32);
+    for idx in 1..32u32 {
+        let color = 0xFF00_0000 | (idx * 7) << 16 | (idx * 5) << 8 | (idx * 3);
+        let _ = palette.push(color);
+    }
+
+    for (caps, fg, bg) in [
+        (
+            PlaneCaps::new(true, true),
+            PixelColor::Indexed(15),
+            PixelColor::Indexed(0),
+        ),
+        (
+            PlaneCaps::new(false, false),
+            PixelColor::Rgb565(pack_rgb565(220, 224, 230)),
+            PixelColor::Rgb565(pack_rgb565(10, 11, 14)),
+        ),
+    ] {
+        let width = 800u32;
+        let height = 240u32;
+        let mut fb = SbcFramebuffer::new(width, height, caps)?;
+        let mut scene = SbcScene::new(
+            width,
+            height,
+            WorkspaceKind::IdeFull,
+            RiskTier::Medium,
+            false,
+            fg,
+            bg,
+        )?;
+        assert_eq!(scene.metrics().breakpoint, Breakpoint::Medium as u32);
+        assert_eq!(scene.metrics().left_rail_open, 1);
+        assert_eq!(scene.safety_badge().sealed, 1);
+        assert!(scene.pane(PaneId::Rail).is_some());
+        assert!(scene.pane(PaneId::Editor).is_some());
+        assert!(scene.pane(PaneId::Diff).is_some());
+        assert!(scene.pane(PaneId::Terminal).is_some());
+
+        // Populate initial text in all four panes.
+        if let Some(rail) = scene.pane_mut(PaneId::Rail) {
+            rail.write_str(0, 0, "RAIL", fg, bg)?;
+        }
+        if let Some(diff) = scene.pane_mut(PaneId::Diff) {
+            diff.write_str(0, 0, "DIFF", fg, bg)?;
+        }
+        if let Some(term) = scene.pane_mut(PaneId::Terminal) {
+            term.write_str(0, 0, "TERM", fg, bg)?;
+        }
+
+        // Initial 2-frame double-buffer sync.
+        for _ in 0..2 {
+            let prev = fb.swap_state().front_slot;
+            let back = fb.acquire_back()?;
+            let (_, stats) = scene.render_dirty(&mut fb, back, &palette)?;
+            assert!(stats.badge_repainted);
+            assert_eq!(stats.idle_timers, 0);
+            fb.present_back(back)?;
+            fb.release_slot(prev)?;
+        }
+
+        let bpp = if fb.format() == SbcFormat::C8 { 1 } else { 2 };
+        let stride = fb.spec().stride_bytes as usize;
+        let rail_bounds = scene.pane(PaneId::Rail).map(|g| {
+            (
+                g.origin_x() as usize,
+                g.origin_y() as usize,
+                g.cols() as usize * 8,
+                g.rows() as usize * 16,
+            )
+        });
+        let diff_bounds = scene.pane(PaneId::Diff).map(|g| {
+            (
+                g.origin_x() as usize,
+                g.origin_y() as usize,
+                g.cols() as usize * 8,
+                g.rows() as usize * 16,
+            )
+        });
+        let term_bounds = scene.pane(PaneId::Terminal).map(|g| {
+            (
+                g.origin_x() as usize,
+                g.origin_y() as usize,
+                g.cols() as usize * 8,
+                g.rows() as usize * 16,
+            )
+        });
+        let snap = |buf: &[u8], bounds: Option<(usize, usize, usize, usize)>| -> Vec<u8> {
+            let Some((ox, oy, w, h)) = bounds else {
+                return Vec::new();
+            };
+            let mut out = Vec::with_capacity(w * h * bpp);
+            for y in oy..oy + h {
+                let s = y * stride + ox * bpp;
+                out.extend_from_slice(&buf[s..s + w * bpp]);
+            }
+            out
+        };
+        let rail_before = snap(fb.front_bytes(), rail_bounds);
+        let diff_before = snap(fb.front_bytes(), diff_bounds);
+        let term_before = snap(fb.front_bytes(), term_bounds);
+
+        // 500 keystrokes in Editor only: untouched panes never repaint.
+        for k in 0u32..500 {
+            if let Some(editor) = scene.pane_mut(PaneId::Editor) {
+                let col = k % editor.cols();
+                let row = (k / 13) % editor.rows();
+                let base_ch = char::from(b'a' + (k % 26) as u8);
+                let alt_ch = char::from(b'A' + (k % 26) as u8);
+                let next_ch = if editor.cell(col, row).map(|c| c.ch) == Some(base_ch) {
+                    alt_ch
+                } else {
+                    base_ch
+                };
+                assert!(editor.set_cell(col, row, Cell::new(next_ch, fg, bg))?);
+            }
+            let prev = fb.swap_state().front_slot;
+            let back = fb.acquire_back()?;
+            let (_, stats) = scene.render_dirty(&mut fb, back, &palette)?;
+            assert_eq!(stats.panes_repainted, 1, "expected 1 pane at frame {k}");
+            assert!(!stats.badge_repainted);
+            assert_eq!(stats.idle_timers, 0);
+            fb.present_back(back)?;
+            fb.release_slot(prev)?;
+        }
+
+        assert_eq!(snap(fb.front_bytes(), rail_bounds), rail_before);
+        assert_eq!(snap(fb.front_bytes(), diff_bounds), diff_before);
+        assert_eq!(snap(fb.front_bytes(), term_bounds), term_before);
+        assert_eq!(fb.swap_state().busy_write_rejects, 0);
+
+        // Flush one idle sync frame so both swapchain slots carry keystroke 499.
+        let prev = fb.swap_state().front_slot;
+        let back = fb.acquire_back()?;
+        let (_, sync_stats) = scene.render_dirty(&mut fb, back, &palette)?;
+        assert_eq!(sync_stats.panes_repainted, 1);
+        assert!(!sync_stats.badge_repainted);
+        fb.present_back(back)?;
+        fb.release_slot(prev)?;
+
+        // Switching to cvd_safe badge triggers sealed header repaint with zero pane repaints.
+        let normal_bg = scene.safety_badge().bg_lut_idx;
+        scene.set_safety_badge(RiskTier::High, true);
+        assert_eq!(scene.safety_badge().sealed, 1);
+        assert_ne!(scene.safety_badge().bg_lut_idx, normal_bg);
+        let back = fb.acquire_back()?;
+        let (_, stats) = scene.render_dirty(&mut fb, back, &palette)?;
+        assert!(stats.badge_repainted);
+        assert_eq!(stats.panes_repainted, 0);
+    }
+    Ok(())
+}
+
+#[test]
+fn scene_compact_breakpoint_collapses_rail_and_folds_breadcrumb() -> Result<(), BlitError> {
+    let fg = PixelColor::Indexed(15);
+    let bg = PixelColor::Indexed(0);
+    let scene = SbcScene::new(
+        320,
+        160,
+        WorkspaceKind::ThreadFirst,
+        RiskTier::Low,
+        false,
+        fg,
+        bg,
+    )?;
+    assert_eq!(scene.metrics().breakpoint, Breakpoint::Compact as u32);
+    assert_eq!(scene.metrics().left_rail_open, 0);
+    assert_eq!(scene.metrics().fold_breadcrumb, 1);
+    assert!(scene.pane(PaneId::Rail).is_none());
+    assert!(scene.pane(PaneId::Diff).is_none());
+    assert!(scene.pane(PaneId::Editor).is_some());
+    assert!(scene.pane(PaneId::Terminal).is_some());
     Ok(())
 }

@@ -39,7 +39,15 @@ This document defines the normative ABI, quantization, and swapchain contract fo
 * `sn_sbc_pack_rgb565` uses hardware bit shifts (`r >> 3`, `g >> 2`, `b >> 3`).
 * `sn_sbc_idle_timer_count` returns `0u` to enforce tickless dormant idle.
 
-## 4. Verification
+## 4. Retained Surface Renderer (`crates/pg-sbc`)
+
+* `src/font.rs` supplies clean-room `8 x 16` monochrome bitmaps for `95` printable ASCII characters plus edge-connecting box-drawing glyphs (`MIT`).
+* `src/grid.rs` (`DirtyGrid`) coalesces row spans via `sbc_coalesce_row_span` and tracks age-2 damage across ping-pong swapchain slots.
+* `src/scene.rs` (`SbcScene`) composes the sealed `SafetyBadgePod` header bar and responsive panes (`Rail`, `Editor`, `Diff`, `Terminal`).
+* Untouched panes never repaint during `500` consecutive keystroke cycles (`W2`).
+* Busy or front swapchain rejections keep dirty-row state intact and fail closed.
+
+## 5. Verification
 
 * Compile `sbc.c` and `wave2/sbc/sbc_harness.c` with `-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined`.
 * Run the resulting binary and confirm exit code `0`.

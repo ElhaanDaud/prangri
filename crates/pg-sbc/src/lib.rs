@@ -5,6 +5,9 @@
 pub mod abi;
 pub mod blitter;
 pub mod color;
+pub mod font;
+pub mod grid;
+pub mod scene;
 
 pub use abi::{
     Breakpoint, DamageRect, DirtyRowSpan, FrameSwapState, GuiBackend, LayoutMetricsPod,
@@ -20,3 +23,6 @@ pub use blitter::{BlitError, GLYPH_HEIGHT, GLYPH_WIDTH, PixelColor, SbcFramebuff
 pub use color::{
     BG_CANVAS_SLOT, C8Palette, MAX_PALETTE_ENTRIES, PaletteError, pack_rgb565, unpack_rgb565,
 };
+pub use font::{FALLBACK_GLYPH, glyph_8x16};
+pub use grid::{Cell, DirtyGrid};
+pub use scene::{FrameStats, PaneId, SbcScene};
