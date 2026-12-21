@@ -32,3 +32,9 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `wave2/sbc/` holds the Wave 2 KMS/DRM parity core (`sbc.sn`, `abi/sbc.h`, `sbc_harness.c`).
 * At startup, `srx-sbc` probes `DRM_FORMAT_C8` plus `GAMMA_LUT` and falls back to double-buffered `RGB565`.
 * `abi/sbc.h` freezes the `ModuleSeam` C11 header with zero `cbindgen` usage.
+
+## 4. Headless `StranglerSeam` Host (`crates/pg-seam`)
+
+* `src/intent.rs`: bounded `IntentQueue` (`MAX_INTENT_QUEUE = 256`) rejecting re-entrant drains (`G11`).
+* `src/arena.rs`: `FrameArena` (reset to `0` per frame), `PaneEpochArena` (`0` leaked observers across `50` morphs), and bounded LRU `AtlasSlab` (`W4`).
+* `src/host.rs`: `RenderGuard` (`BufferRev` freeze during IME preedit, `0` periodic idle timers) and `SeamHost`.

@@ -36,7 +36,7 @@
 | `adr/` | Architecture Decision Records (`0001-toolkit.md`, `0002-sbc-architecture.md`). |
 | `probes/sbc/` | Wave 0 throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`). |
 | `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
-| `crates/` | Pure-Rust toolkit crates (`pg-sbc` blitter, font ROM, dirty-row grid, `W2` 4-pane scene, `G13` 44-state theme audit, `DisplaySurface`, `W1`–`W4`/`G14` gates, and Wave 2 ABI parity). |
+| `crates/` | Pure-Rust toolkit crates (`pg-sbc` blitter, font ROM, dirty-row grid, `W2` 4-pane scene, `G13` 44-state theme audit, `DisplaySurface`, `W1`–`W4`/`G14` gates, Wave 2 ABI parity; and `pg-seam` `StranglerSeam`, retained arenas, `AtlasSlab`, and `SeamHost`). |
 
 ## Why the Name Prangri?
 

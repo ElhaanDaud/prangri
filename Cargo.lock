@@ -5,3 +5,10 @@ version = 4
 [[package]]
 name = "pg-sbc"
 version = "0.0.1"
+
+[[package]]
+name = "pg-seam"
+version = "0.0.1"
+dependencies = [
+ "pg-sbc",
+]
