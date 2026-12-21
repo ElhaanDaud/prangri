@@ -19,7 +19,7 @@
 [![License MIT](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)](./LICENSE)
 [![Standard ASD-STE100](https://img.shields.io/badge/Docs-ASD--STE100-0F766E?style=flat-square)](./AGENTS.md)
 
-[Problem Statement](#problem-statement) · [Architecture](#architecture) · [Crate Architecture](#crate-architecture) · [Performance and Gate Budgets](#performance-and-gate-budgets) · [Quick Start](#quick-start) · [Roadmap](#roadmap) · [Why the Name Prangri](#why-the-name-prangri)
+[Problem Statement](#problem-statement) · [Architecture](#architecture) · [Crate Architecture](#crate-architecture) · [Performance and Gate Budgets](#performance-and-gate-budgets) · [Security Model](#security-model) · [Quick Start](#quick-start) · [Roadmap](#roadmap) · [Why the Name Prangri](#why-the-name-prangri)
 
 > [!NOTE]
 > **Release status (`VERSION 0.0.1`):** This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, nine pure-Rust runtime crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)) for **Prangri (`pg`)**. The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
@@ -37,6 +37,16 @@ Current GUI stacks for developer tools and code agents create five failures acro
 3. **Oversized browser GPU bundles:** Compiling full GPU shader stacks to `wasm32` yields roughly `23 MB` compressed payloads and breaks native `Cmd+F`, IME, clipboard, and ARIA support.
 4. **Hostile OS input surfaces:** Unfiltered clipboard bytes, malformed font tables, untrusted control sequences, and occluded risk badges expose security boundaries to spoofing and crashes.
 5. **Incompatible transitive licenses:** Copyleft and excluded dependencies (`MPL-2.0`, `LGPL`, and bundled `OFL-1.1` fonts) violate the clean-room `MIT` license boundary.
+
+### How Prangri Compares
+
+| Dimension | Prangri (`pg`) | Electron / Chromium | Monolithic Rust GPU Toolkits | Full `wgpu` WASM Stacks |
+| :--- | :--- | :--- | :--- | :--- |
+| **Idle memory** | `<= 32 MiB` SBC; `<= 180 MiB` desktop PSS | `741`-`2,397 MiB` RAM | High GPU/driver footprint | Browser tab plus GPU runtime |
+| **Web gzip bundle** | `<= 2.0 MiB` (`pg-web`, zero `wgpu`) | Not applicable | Large or unsupported | Roughly `23 MB` compressed |
+| **Backend portability** | `StranglerSeam` (`gpui` or `srx-sbc`) | Locked to Chromium | Tied to one widget graph | Tied to shader translation |
+| **Hostile input defense** | Clipboard quarantine and locked capsules | Shared web/DOM surface | App-level responsibility | Breaks native ARIA and IME |
+| **License boundary** | Clean-room `MIT` (`forbid(unsafe_code)`) | Mixed/large dep tree | Often pulls `MPL-2.0` or `LGPL` | Transitive shader deps |
 
 ---
 
@@ -118,6 +128,18 @@ All `18` automated gates run via `cargo run --bin srx-gui -- gates --json`, and 
 | **SBC** | `G14` probe C11 source budget | `<= 300 LOC` | `> 300 LOC` |
 | **SBC** | `G13` blitter cap and swapchain | `1080p` max, `1,000` tear-free frames | Any busy-slot write |
 | **SBC** | `G13` palette and accessibility parity | `44` theme/`CVD` states pass `WCAG 2.1` | Any contrast or `CVD` failure |
+
+---
+
+## Security Model
+
+Prangri treats every OS event, clipboard byte, font table, and embedded view as untrusted input:
+
+* **Hostile OS input quarantine (`INV-GUI-02`):** `pg-platform` and `pg-sbc` sanitize clipboard payloads, reject malformed fonts, and strip untrusted control sequences.
+* **Unoccludable Safety Capsules (`INV-GUI-08`):** `pg-sbc` enforces non-occlusion and locks `44` theme and `CVD` states to `WCAG 2.1` contrast rules.
+* **Web CSP airlock (`VER-SURF-67`):** `pg-web` enforces strict CSP isolation and links zero `wgpu` or `naga` code.
+* **Read-only shared memory framing:** `pg-platform` maps viewport frames read-only (`PROT_READ`) with bounded seqlock retries.
+* **Pure-Rust workspace boundary:** All `9` runtime crates enforce `#![forbid(unsafe_code)]`, `unwrap_used = "deny"`, and `expect_used = "deny"`.
 
 ---
 
