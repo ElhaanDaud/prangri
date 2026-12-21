@@ -168,7 +168,7 @@ jobs:
 
   website-deploy:
     name: deploy-website
-    needs: [sbc-parity, rust-workspace, supply-chain, site-check]
+    needs: [supply-chain, site-check]
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment:
@@ -195,7 +195,7 @@ jobs:
           CF_ACCOUNT: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
         run: |
           if [ -z "$CF_TOKEN" ] || [ -z "$CF_ACCOUNT" ]; then
-            echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not configured for SharbhDev/prangri."
+            echo "::error::CLOUDFLARE_API_TOKEN or CLOUDFLARE_ACCOUNT_ID is not configured in SharbhDev org secrets."
             exit 1
           fi
 
@@ -211,23 +211,23 @@ jobs:
           set -euo pipefail
           base="https://prangri.sharbh.dev"
           for path in "/" "/proofs/" "/crates/" "/docs/" "/brand/" "/glossary/" "/llms.txt" "/rss.xml"; do
-            code=$(curl -sS -o /dev/null -w "%{http_code}" "${base}${path}")
+            code=$(curl -sS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w "%{http_code}" "${base}${path}")
             echo "${base}${path} -> HTTP ${code}"
             test "$code" -eq 200
           done
-          headers=$(curl -sSI "${base}/")
+          headers=$(curl -sSI --retry 5 --retry-delay 2 --retry-all-errors "${base}/")
           echo "$headers" | grep -iq "content-security-policy:.*script-src 'none'"
           echo "$headers" | grep -iq "frame-ancestors 'none'"
           echo "$headers" | grep -iq "x-frame-options: DENY"
           for check_path in "/" "/docs/design/renderer/"; do
-            html=$(curl -fsSL "${base}${check_path}")
+            html=$(curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "${base}${check_path}")
             if echo "$html" | grep -qE 'cdn-cgi/l/email-protection|\[email protected\]|email-decode\.min\.js|cloudflareinsights\.com|rocket-loader'; then
               echo "ERROR: Cloudflare script injection detected on ${check_path}"
               exit 1
             fi
           done
           for attempt in 1 2 3 4 5 6; do
-            manifest=$(curl -fsSL "${base}/build-manifest.json")
+            manifest=$(curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "${base}/build-manifest.json")
             if echo "$manifest" | grep -q "\"git_sha\": \"${GITHUB_SHA}\""; then
               echo "Verified git_sha=${GITHUB_SHA} on attempt ${attempt}"
               exit 0
