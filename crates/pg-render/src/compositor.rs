@@ -1,0 +1,620 @@
+//! Three-band pure-Rust software [`RenderBackend`] compositor for [`SrxDisplayList`].
+
+use pg_core::{DisplayOp, Rect, RenderBackend, RenderBand, RenderError, SrxDisplayList};
+use pg_sbc::{GLYPH_HEIGHT, GLYPH_WIDTH, glyph_8x16};
+
+use crate::surface::{RgbaAtlas, RgbaSurface, VectorTileCache};
+
+/// Default LRU vector tile cache entry cap.
+const DEFAULT_TILE_CACHE_ENTRIES: usize = 64;
+
+/// Default LRU vector tile cache byte cap (`4 MiB`).
+const DEFAULT_TILE_CACHE_BYTES: usize = 4 * 1024 * 1024;
+
+/// Telemetry counters recorded by [`SoftwareCompositor`].
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub struct CompositorStats {
+    pub frames_submitted: u64,
+    pub ops_executed: usize,
+    pub pixels_written: u64,
+    pub tile_hits: u64,
+    pub tile_misses: u64,
+    pub band_ops: [usize; 3],
+}
+
+/// Three-band (`Chrome`, `GlyphGrid`, `Overlay`) software rasterizer with damage scissoring.
+#[derive(Clone, Debug)]
+pub struct SoftwareCompositor {
+    surface: RgbaSurface,
+    clear_argb: u32,
+    glyph_text: String,
+    shaped_runs: Vec<(u64, String)>,
+    atlases: Vec<RgbaAtlas>,
+    tile_cache: VectorTileCache,
+    stats: CompositorStats,
+}
+
+impl SoftwareCompositor {
+    /// Creates a new software compositor initialized with `clear_argb`.
+    pub fn new(width: u32, height: u32, clear_argb: u32) -> Result<Self, RenderError> {
+        let mut surface = RgbaSurface::new(width, height)?;
+        surface.clear(clear_argb);
+        Ok(Self {
+            surface,
+            clear_argb,
+            glyph_text: String::new(),
+            shaped_runs: Vec::new(),
+            atlases: Vec::new(),
+            tile_cache: VectorTileCache::new(DEFAULT_TILE_CACHE_ENTRIES, DEFAULT_TILE_CACHE_BYTES),
+            stats: CompositorStats::default(),
+        })
+    }
+
+    /// Borrows the rendered `RGBA8` surface.
+    #[must_use]
+    pub const fn surface(&self) -> &RgbaSurface {
+        &self.surface
+    }
+
+    /// Mutably borrows the rendered `RGBA8` surface.
+    pub fn surface_mut(&mut self) -> &mut RgbaSurface {
+        &mut self.surface
+    }
+
+    /// Returns cumulative compositor statistics.
+    #[must_use]
+    pub const fn stats(&self) -> CompositorStats {
+        self.stats
+    }
+
+    /// Borrows the vector tile cache.
+    #[must_use]
+    pub const fn tile_cache(&self) -> &VectorTileCache {
+        &self.tile_cache
+    }
+
+    /// Mutably borrows the vector tile cache.
+    pub fn tile_cache_mut(&mut self) -> &mut VectorTileCache {
+        &mut self.tile_cache
+    }
+
+    /// Replaces the text buffer referenced by `GlyphSlab` primitives.
+    pub fn set_glyph_buffer(&mut self, text: impl Into<String>) {
+        self.glyph_text = text.into();
+    }
+
+    /// Registers or updates a `ShapedRun` text payload by ID.
+    pub fn register_shaped_run(&mut self, run_id: u64, text: impl Into<String>) {
+        let owned = text.into();
+        if let Some(entry) = self.shaped_runs.iter_mut().find(|(id, _)| *id == run_id) {
+            entry.1 = owned;
+        } else {
+            self.shaped_runs.push((run_id, owned));
+        }
+    }
+
+    /// Registers or replaces an `RGBA8` atlas by ID.
+    pub fn register_atlas(&mut self, atlas: RgbaAtlas) {
+        if let Some(entry) = self.atlases.iter_mut().find(|a| a.id() == atlas.id()) {
+            *entry = atlas;
+        } else {
+            self.atlases.push(atlas);
+        }
+    }
+
+    /// Clears the full surface back to the configured clear color.
+    pub fn clear_surface(&mut self) {
+        self.surface.clear(self.clear_argb);
+    }
+
+    fn execute_band(
+        &mut self,
+        list: &SrxDisplayList,
+        band: RenderBand,
+        damage: &[Rect],
+        viewport: Rect,
+    ) -> usize {
+        let mut clip_stack = vec![viewport];
+        let mut executed = 0usize;
+
+        for tagged in list.ops() {
+            if tagged.band != band {
+                continue;
+            }
+            executed = executed.saturating_add(1);
+            let active_clip = clip_stack.last().copied().unwrap_or(viewport);
+
+            match tagged.op {
+                DisplayOp::ClipPush { rect, .. } => {
+                    clip_stack.push(intersect_rect(active_clip, rect));
+                }
+                DisplayOp::ClipPop => {
+                    if clip_stack.len() > 1 {
+                        let _ = clip_stack.pop();
+                    }
+                }
+                DisplayOp::FillRect {
+                    rect,
+                    color_argb,
+                    radius_px,
+                } => {
+                    self.draw_fill_rect(rect, color_argb, radius_px, active_clip, damage);
+                }
+                DisplayOp::ShadowRect {
+                    rect,
+                    spread_px,
+                    blur_px,
+                    color_argb,
+                } => {
+                    self.draw_shadow_rect(
+                        rect,
+                        spread_px,
+                        blur_px,
+                        color_argb,
+                        active_clip,
+                        damage,
+                    );
+                }
+                DisplayOp::HairlineRule {
+                    x0,
+                    y0,
+                    x1,
+                    y1,
+                    color_argb,
+                } => {
+                    self.draw_line(x0, y0, x1, y1, color_argb, active_clip, damage);
+                }
+                DisplayOp::GlyphSlab {
+                    rect,
+                    cols,
+                    rows,
+                    cell_w,
+                    cell_h,
+                    fg_argb,
+                    bg_argb,
+                    glyph_offset,
+                    glyph_len,
+                } => {
+                    self.draw_glyph_slab(
+                        rect,
+                        cols,
+                        rows,
+                        cell_w,
+                        cell_h,
+                        fg_argb,
+                        bg_argb,
+                        glyph_offset,
+                        glyph_len,
+                        active_clip,
+                        damage,
+                    );
+                }
+                DisplayOp::ShapedRun {
+                    rect,
+                    fg_argb,
+                    run_id,
+                } => {
+                    self.draw_shaped_run(rect, fg_argb, run_id, active_clip, damage);
+                }
+                DisplayOp::ImeUnderline {
+                    x,
+                    y,
+                    width,
+                    color_argb,
+                    dashed,
+                } => {
+                    self.draw_ime_underline(x, y, width, color_argb, dashed, active_clip, damage);
+                }
+                DisplayOp::AtlasQuad {
+                    dst,
+                    src,
+                    atlas_id,
+                    tint_argb,
+                } => {
+                    self.draw_atlas_quad(dst, src, atlas_id, tint_argb, active_clip, damage);
+                }
+                DisplayOp::CachedVectorTile { rect, tile_hash } => {
+                    self.draw_cached_tile(rect, tile_hash, active_clip, damage);
+                }
+            }
+        }
+        executed
+    }
+
+    fn write_pixel(&mut self, x: i32, y: i32, argb: u32, clip: Rect, damage: &[Rect]) {
+        if !point_in_rect(x, y, clip) {
+            return;
+        }
+        if !damage.is_empty() && !damage.iter().any(|d| point_in_rect(x, y, *d)) {
+            return;
+        }
+        if self.surface.blend_pixel(x, y, argb) {
+            self.stats.pixels_written = self.stats.pixels_written.saturating_add(1);
+        }
+    }
+
+    fn draw_fill_rect(
+        &mut self,
+        rect: Rect,
+        argb: u32,
+        radius_px: u16,
+        clip: Rect,
+        damage: &[Rect],
+    ) {
+        let clipped = intersect_rect(rect, clip);
+        if clipped.width == 0 || clipped.height == 0 {
+            return;
+        }
+        let r = i32::from(radius_px)
+            .min((rect.width / 2) as i32)
+            .min((rect.height / 2) as i32);
+        let x0 = clipped.x;
+        let y0 = clipped.y;
+        let x1 = clipped.x.saturating_add(clipped.width as i32);
+        let y1 = clipped.y.saturating_add(clipped.height as i32);
+        for y in y0..y1 {
+            for x in x0..x1 {
+                if r > 0 && !point_in_rounded_rect(x, y, rect, r) {
+                    continue;
+                }
+                self.write_pixel(x, y, argb, clip, damage);
+            }
+        }
+    }
+
+    fn draw_shadow_rect(
+        &mut self,
+        rect: Rect,
+        spread_px: u16,
+        blur_px: u16,
+        argb: u32,
+        clip: Rect,
+        damage: &[Rect],
+    ) {
+        let grow = i32::from(spread_px).saturating_add(i32::from(blur_px));
+        let outer = Rect::new(
+            rect.x.saturating_sub(grow),
+            rect.y.saturating_sub(grow),
+            rect.width.saturating_add((grow.max(0) as u32) * 2),
+            rect.height.saturating_add((grow.max(0) as u32) * 2),
+        );
+        let clipped = intersect_rect(outer, clip);
+        let base_a = (argb >> 24) & 0xFF;
+        let rgb = argb & 0x00FF_FFFF;
+        let denom = grow.max(1);
+        for y in clipped.y..clipped.y.saturating_add(clipped.height as i32) {
+            for x in clipped.x..clipped.x.saturating_add(clipped.width as i32) {
+                if point_in_rect(x, y, rect) {
+                    continue;
+                }
+                let dx = rect_distance_axis(x, rect.x, rect.x.saturating_add(rect.width as i32));
+                let dy = rect_distance_axis(y, rect.y, rect.y.saturating_add(rect.height as i32));
+                let dist = dx.max(dy);
+                if dist <= grow {
+                    let alpha = (base_a * ((grow + 1 - dist).max(0) as u32)) / ((denom + 1) as u32);
+                    if alpha > 0 {
+                        self.write_pixel(x, y, (alpha << 24) | rgb, clip, damage);
+                    }
+                }
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_line(
+        &mut self,
+        mut x0: i32,
+        mut y0: i32,
+        x1: i32,
+        y1: i32,
+        argb: u32,
+        clip: Rect,
+        damage: &[Rect],
+    ) {
+        let dx = (x1 - x0).abs();
+        let sx = if x0 < x1 { 1 } else { -1 };
+        let dy = -(y1 - y0).abs();
+        let sy = if y0 < y1 { 1 } else { -1 };
+        let mut err = dx + dy;
+        let max_steps = (dx.saturating_sub(dy)).saturating_add(1).min(16_384);
+        for _ in 0..max_steps {
+            self.write_pixel(x0, y0, argb, clip, damage);
+            if x0 == x1 && y0 == y1 {
+                break;
+            }
+            let e2 = err.saturating_mul(2);
+            if e2 >= dy {
+                err += dy;
+                x0 += sx;
+            }
+            if e2 <= dx {
+                err += dx;
+                y0 += sy;
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_glyph_slab(
+        &mut self,
+        rect: Rect,
+        cols: u16,
+        rows: u16,
+        cell_w: u16,
+        cell_h: u16,
+        fg_argb: u32,
+        bg_argb: u32,
+        glyph_offset: u32,
+        glyph_len: u32,
+        clip: Rect,
+        damage: &[Rect],
+    ) {
+        self.draw_fill_rect(rect, bg_argb, 0, clip, damage);
+        if cols == 0 || rows == 0 || cell_w == 0 || cell_h == 0 {
+            return;
+        }
+        let chars: Vec<char> = self
+            .glyph_text
+            .chars()
+            .skip(glyph_offset as usize)
+            .take(glyph_len as usize)
+            .collect();
+        let mut col = 0u16;
+        let mut row = 0u16;
+        for ch in chars {
+            if ch == '\n' {
+                col = 0;
+                row = row.saturating_add(1);
+                if row >= rows {
+                    break;
+                }
+                continue;
+            }
+            if col >= cols {
+                col = 0;
+                row = row.saturating_add(1);
+                if row >= rows {
+                    break;
+                }
+            }
+            let gx = rect.x.saturating_add(i32::from(col) * i32::from(cell_w));
+            let gy = rect.y.saturating_add(i32::from(row) * i32::from(cell_h));
+            self.blit_glyph(ch, gx, gy, fg_argb, clip, damage);
+            col = col.saturating_add(1);
+        }
+    }
+
+    fn draw_shaped_run(
+        &mut self,
+        rect: Rect,
+        fg_argb: u32,
+        run_id: u64,
+        clip: Rect,
+        damage: &[Rect],
+    ) {
+        let Some(text) = self
+            .shaped_runs
+            .iter()
+            .find(|(id, _)| *id == run_id)
+            .map(|(_, s)| s.clone())
+        else {
+            return;
+        };
+        let mut gx = rect.x;
+        let limit_x = rect.x.saturating_add(rect.width as i32);
+        for ch in text.chars() {
+            if gx >= limit_x {
+                break;
+            }
+            self.blit_glyph(ch, gx, rect.y, fg_argb, clip, damage);
+            gx = gx.saturating_add(GLYPH_WIDTH as i32);
+        }
+    }
+
+    fn blit_glyph(
+        &mut self,
+        ch: char,
+        ox: i32,
+        oy: i32,
+        fg_argb: u32,
+        clip: Rect,
+        damage: &[Rect],
+    ) {
+        let bitmap = glyph_8x16(ch);
+        for (ry, &bits) in bitmap.iter().enumerate().take(GLYPH_HEIGHT) {
+            if bits == 0 {
+                continue;
+            }
+            for rx in 0..GLYPH_WIDTH {
+                if (bits & (0x80u8 >> rx)) != 0 {
+                    self.write_pixel(ox + rx as i32, oy + ry as i32, fg_argb, clip, damage);
+                }
+            }
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    fn draw_ime_underline(
+        &mut self,
+        x: i32,
+        y: i32,
+        width: u32,
+        argb: u32,
+        dashed: bool,
+        clip: Rect,
+        damage: &[Rect],
+    ) {
+        for dx in 0..width {
+            if dashed && (dx / 4) % 2 == 1 {
+                continue;
+            }
+            let px = x.saturating_add(dx as i32);
+            self.write_pixel(px, y, argb, clip, damage);
+            self.write_pixel(px, y.saturating_add(1), argb, clip, damage);
+        }
+    }
+
+    fn draw_atlas_quad(
+        &mut self,
+        dst: Rect,
+        src: Rect,
+        atlas_id: u32,
+        tint_argb: u32,
+        clip: Rect,
+        damage: &[Rect],
+    ) {
+        if dst.width == 0 || dst.height == 0 || src.width == 0 || src.height == 0 {
+            return;
+        }
+        let Some(atlas_idx) = self.atlases.iter().position(|a| a.id() == atlas_id) else {
+            return;
+        };
+        let ta = (tint_argb >> 24) & 0xFF;
+        let tr = (tint_argb >> 16) & 0xFF;
+        let tg = (tint_argb >> 8) & 0xFF;
+        let tb = tint_argb & 0xFF;
+
+        for dy in 0..dst.height {
+            let sy = src.y.saturating_add(
+                ((u64::from(dy) * u64::from(src.height)) / u64::from(dst.height)) as i32,
+            );
+            if sy < 0 {
+                continue;
+            }
+            for dx in 0..dst.width {
+                let sx = src.x.saturating_add(
+                    ((u64::from(dx) * u64::from(src.width)) / u64::from(dst.width)) as i32,
+                );
+                if sx < 0 {
+                    continue;
+                }
+                let Some(texel) = self.atlases[atlas_idx].sample(sx as u32, sy as u32) else {
+                    continue;
+                };
+                let r = (u32::from(texel[0]) * tr + 127) / 255;
+                let g = (u32::from(texel[1]) * tg + 127) / 255;
+                let b = (u32::from(texel[2]) * tb + 127) / 255;
+                let a = (u32::from(texel[3]) * ta + 127) / 255;
+                let argb = (a << 24) | (r << 16) | (g << 8) | b;
+                self.write_pixel(
+                    dst.x.saturating_add(dx as i32),
+                    dst.y.saturating_add(dy as i32),
+                    argb,
+                    clip,
+                    damage,
+                );
+            }
+        }
+    }
+
+    fn draw_cached_tile(&mut self, rect: Rect, tile_hash: u64, clip: Rect, damage: &[Rect]) {
+        let Some(tile) = self.tile_cache.get(tile_hash).cloned() else {
+            self.stats.tile_misses = self.stats.tile_misses.saturating_add(1);
+            return;
+        };
+        self.stats.tile_hits = self.stats.tile_hits.saturating_add(1);
+        let draw_w = rect.width.min(tile.width);
+        let draw_h = rect.height.min(tile.height);
+        for dy in 0..draw_h {
+            for dx in 0..draw_w {
+                let idx = ((dy as usize) * (tile.width as usize) + (dx as usize)) * 4;
+                if idx + 3 >= tile.pixels.len() {
+                    continue;
+                }
+                let r = u32::from(tile.pixels[idx]);
+                let g = u32::from(tile.pixels[idx + 1]);
+                let b = u32::from(tile.pixels[idx + 2]);
+                let a = u32::from(tile.pixels[idx + 3]);
+                let argb = (a << 24) | (r << 16) | (g << 8) | b;
+                self.write_pixel(
+                    rect.x.saturating_add(dx as i32),
+                    rect.y.saturating_add(dy as i32),
+                    argb,
+                    clip,
+                    damage,
+                );
+            }
+        }
+    }
+}
+
+impl RenderBackend for SoftwareCompositor {
+    fn submit_frame(&mut self, list: &SrxDisplayList, damage: &[Rect]) -> Result<(), RenderError> {
+        list.finalize()?;
+        let viewport = Rect::new(0, 0, self.surface.width(), self.surface.height());
+        let mut frame_ops = 0usize;
+
+        for band in [
+            RenderBand::Chrome,
+            RenderBand::GlyphGrid,
+            RenderBand::Overlay,
+        ] {
+            let count = self.execute_band(list, band, damage, viewport);
+            self.stats.band_ops[band as usize] =
+                self.stats.band_ops[band as usize].saturating_add(count);
+            frame_ops = frame_ops.saturating_add(count);
+        }
+
+        self.stats.ops_executed = self.stats.ops_executed.saturating_add(frame_ops);
+        self.stats.frames_submitted = self.stats.frames_submitted.saturating_add(1);
+        Ok(())
+    }
+}
+
+fn point_in_rect(x: i32, y: i32, rect: Rect) -> bool {
+    x >= rect.x
+        && y >= rect.y
+        && x < rect.x.saturating_add(rect.width as i32)
+        && y < rect.y.saturating_add(rect.height as i32)
+}
+
+fn intersect_rect(a: Rect, b: Rect) -> Rect {
+    let x0 = a.x.max(b.x);
+    let y0 = a.y.max(b.y);
+    let x1 =
+        a.x.saturating_add(a.width as i32)
+            .min(b.x.saturating_add(b.width as i32));
+    let y1 =
+        a.y.saturating_add(a.height as i32)
+            .min(b.y.saturating_add(b.height as i32));
+    if x1 <= x0 || y1 <= y0 {
+        Rect::new(x0, y0, 0, 0)
+    } else {
+        Rect::new(x0, y0, (x1 - x0) as u32, (y1 - y0) as u32)
+    }
+}
+
+fn point_in_rounded_rect(x: i32, y: i32, rect: Rect, radius: i32) -> bool {
+    let x1 = rect.x.saturating_add(rect.width as i32) - 1;
+    let y1 = rect.y.saturating_add(rect.height as i32) - 1;
+    let left_c = rect.x + radius;
+    let right_c = x1 - radius;
+    let top_c = rect.y + radius;
+    let bot_c = y1 - radius;
+
+    let (cx, cy) = if x < left_c && y < top_c {
+        (left_c, top_c)
+    } else if x > right_c && y < top_c {
+        (right_c, top_c)
+    } else if x < left_c && y > bot_c {
+        (left_c, bot_c)
+    } else if x > right_c && y > bot_c {
+        (right_c, bot_c)
+    } else {
+        return true;
+    };
+    let dx = i64::from(x - cx);
+    let dy = i64::from(y - cy);
+    let r = i64::from(radius);
+    dx * dx + dy * dy <= r * r
+}
+
+fn rect_distance_axis(v: i32, start: i32, end_excl: i32) -> i32 {
+    if v < start {
+        start - v
+    } else if v >= end_excl {
+        v - end_excl + 1
+    } else {
+        0
+    }
+}

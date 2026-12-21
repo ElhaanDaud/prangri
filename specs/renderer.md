@@ -46,3 +46,10 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/tv.rs`: `NormalizedTileGrid` with Tarjan SCC reachability (`VER-SURF-50`), `(row, col)` spanning tie-break, `60 s` stale retention (`VER-SURF-49`), and clamped OLED pixel shift.
 * `src/a11y.rs`: `A11yNodeSpec` checks and `A11yCoalescer` (`0 ms` input flush, `<= 15 Hz` stream cap, and `BufferRev` CAS guard, `VER-SURF-06`).
 * `src/telemetry.rs`: `UiTelemetrySink` and `RingTelemetrySink` with `K-INV-12` secret scrubbing, pinned startup records, and `1/s` device-lost throttling.
+
+## 6. Software Compositor and Failover (`crates/pg-render`)
+
+* `src/surface.rs`: bounded `RgbaSurface` (`3840 x 2160` max, integer source-over blending, `P6` PPM export), `RgbaAtlas`, and LRU `VectorTileCache`.
+* `src/compositor.rs`: three-band `SoftwareCompositor` implementing `pg_core::RenderBackend` with strict clip stacks and damage-rectangle scissoring.
+* `src/pacer.rs`: demand-driven `FramePacer` (`120 Hz`, `15 Hz`, `2 Hz`, and `0 Hz` dormant with zero timers).
+* `src/failover.rs`: `WebGpuFailoverMachine` (`<= 500 ms` reinit, `<= 1,500 ms` `Canvas2D` latch, `VER-SURF-44`).
