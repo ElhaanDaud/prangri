@@ -344,13 +344,21 @@ fn render_capsule_page(arcade_enabled: bool, resolver: &UrlResolver) -> String {
         html_escape(&resolver.href("/crates/")),
     );
 
+    let trinity_arcades = "<section class=\"trinity-arcades\">\n\
+<div class=\"section-head\"><div><div class=\"eyebrow\">SHARBH TRINITY ARCADES</div><h2>Play Across All Three Repositories</h2></div></div>\n\
+<div class=\"grid grid-2\">\n\
+<a class=\"card-link\" href=\"https://sharbh.dev/learn/play/cedar/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHARBH ADE &middot; sr / srx</div><h3>CEDAR: BREACH</h3><p class=\"muted\">Defend an agent sandbox against secret leaks, DNS-rebind SSRF, and voice traps across 3 lanes.</p></div><span class=\"card-foot\">sharbh.dev/learn/play/cedar/</span></a>\n\
+<a class=\"card-link\" href=\"https://shulni.sharbh.dev/learn/effects/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHULNI COMPILER &middot; sn / .sn</div><h3>EFFECT: BREAKER</h3><p class=\"muted\">Triage sorted effect rows, RP2350 SRAM ceilings, affine Secret handles, and RCT/APT entropy drift.</p></div><span class=\"card-foot\">shulni.sharbh.dev/learn/effects/</span></a>\n\
+</div>\n\
+</section>\n";
+
     if !arcade_enabled {
         return format!(
             "<!--email_off-->\n<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / Play / CAPSULE: OCCLUDE</p>\n\
 <div class=\"eyebrow\">PRANGRI ARCADE &middot; 0 B JS &middot; 0 B WASM</div>\n\
 <h1>CAPSULE: OCCLUDE</h1>\n\
 <p class=\"lead\">Static pure-HTML/CSS safety invariant drill for <code>pg-platform</code>, <code>pg-layout</code>, <code>pg-widgets</code>, and <code>pg-sbc</code>.</p>\n\
-{classic}<!--/email_off-->\n",
+{classic}{trinity_arcades}<!--/email_off-->\n",
             html_escape(&resolver.href("/")),
         );
     }
@@ -395,7 +403,7 @@ fn render_capsule_page(arcade_enabled: bool, resolver: &UrlResolver) -> String {
 <div class=\"arcade-classic-wrap\">\n\
 {classic}\n\
 </div>\n\
-</div>\n<!--/email_off-->\n",
+</div>\n{trinity_arcades}<!--/email_off-->\n",
         html_escape(&resolver.href("/")),
     )
 }
@@ -426,6 +434,7 @@ fn page_shell(
         ("/proofs/", "Proofs"),
         ("/crates/", "Crates"),
         ("/docs/", "Docs"),
+        ("/play/capsule/", "Play"),
         ("/brand/", "Brand"),
         ("/glossary/", "Glossary"),
     ];
@@ -473,6 +482,7 @@ fn page_shell(
 <li><a href=\"{}\">Overview</a></li>\
 <li><a href=\"{}\">Visual Proofs</a></li>\
 <li><a href=\"{}\">Crates &amp; ABI</a></li>\
+<li><a href=\"{}\">CAPSULE: OCCLUDE</a></li>\
 <li><a href=\"{}\">Glossary</a></li>\
 </ul></div>\
 <div class=\"footer-col\"><h4>Documentation</h4><ul>\
@@ -501,6 +511,7 @@ fn page_shell(
         html_escape(&resolver.href("/")),
         html_escape(&resolver.href("/proofs/")),
         html_escape(&resolver.href("/crates/")),
+        html_escape(&resolver.href("/play/capsule/")),
         html_escape(&resolver.href("/glossary/")),
         html_escape(&resolver.href("/docs/")),
         html_escape(&resolver.href("/docs/design/")),
@@ -685,6 +696,7 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 <div class=\"btn-row\">\
 <a class=\"btn btn-primary\" href=\"{}\">{} Inspect Live Proofs {}</a>\
 <a class=\"btn\" href=\"{}\">{} Explore {} Crates</a>\
+<a class=\"btn\" href=\"{}\">{} Play CAPSULE: OCCLUDE</a>\
 <a class=\"btn\" href=\"{}\">Read Docs ({active_docs})</a>\
 </div>\n\
 <div class=\"apple-hero-stage forge-beam\"><div class=\"ade-stage\">\
@@ -774,6 +786,8 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
         html_escape(&resolver.href("/crates/")),
         icon("cpu"),
         data.crates.len(),
+        html_escape(&resolver.href("/play/capsule/")),
+        icon("zap"),
         html_escape(&resolver.href("/docs/")),
         render_strangler_seam_svg(),
         proofs.g13_audit.states_checked,

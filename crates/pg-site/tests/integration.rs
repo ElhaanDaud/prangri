@@ -129,6 +129,20 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
 
     // Bidirectional Trinity cross-links on homepage and llms.txt.
     let index_html = fs::read_to_string(out.join("index.html"))?;
+    assert!(
+        index_html.contains("/play/capsule/"),
+        "index.html missing /play/capsule/ link"
+    );
+    let cap_slim_html = fs::read_to_string(out.join("play/capsule/index.html"))?;
+    for url in [
+        "https://sharbh.dev/learn/play/cedar/",
+        "https://shulni.sharbh.dev/learn/effects/",
+    ] {
+        assert!(
+            cap_slim_html.contains(url),
+            "play/capsule/index.html missing sibling arcade link {url}"
+        );
+    }
     let llms_txt = fs::read_to_string(out.join("llms.txt"))?;
     for url in ["https://sharbh.dev/", "https://shulni.sharbh.dev/"] {
         assert!(index_html.contains(url), "index.html missing {url}");
