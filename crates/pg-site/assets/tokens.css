@@ -335,7 +335,12 @@ a:hover { color: var(--pg-link-hover); }
 :root:has(#dc-design:focus-visible) label[for="dc-design"],
 :root:has(#dc-specs:focus-visible) label[for="dc-specs"],
 :root:has(#dc-adr:focus-visible) label[for="dc-adr"],
-:root:has(#dc-guides:focus-visible) label[for="dc-guides"] {
+:root:has(#dc-guides:focus-visible) label[for="dc-guides"],
+:root:has(#dc-principles:focus-visible) label[for="dc-principles"],
+:root:has(#dc-features:focus-visible) label[for="dc-features"],
+:root:has(#dc-brand:focus-visible) label[for="dc-brand"],
+:root:has(#dc-dossiers:focus-visible) label[for="dc-dossiers"],
+:root:has(#dc-plan:focus-visible) label[for="dc-plan"] {
   outline: 2px solid var(--pg-focus); outline-offset: 2px;
 }
 
@@ -448,7 +453,12 @@ p { margin: 0 0 1rem; color: var(--pg-prose); }
 #dc-design:checked ~ .filter-bar label[for="dc-design"],
 #dc-specs:checked ~ .filter-bar label[for="dc-specs"],
 #dc-adr:checked ~ .filter-bar label[for="dc-adr"],
-#dc-guides:checked ~ .filter-bar label[for="dc-guides"] {
+#dc-guides:checked ~ .filter-bar label[for="dc-guides"],
+#dc-principles:checked ~ .filter-bar label[for="dc-principles"],
+#dc-features:checked ~ .filter-bar label[for="dc-features"],
+#dc-brand:checked ~ .filter-bar label[for="dc-brand"],
+#dc-dossiers:checked ~ .filter-bar label[for="dc-dossiers"],
+#dc-plan:checked ~ .filter-bar label[for="dc-plan"] {
   background: var(--pg-accent); color: var(--pg-accent-ink); border-color: transparent;
 }
 .ade-pane, .pf-pane { display: none; }
@@ -471,7 +481,12 @@ p { margin: 0 0 1rem; color: var(--pg-prose); }
 #dc-design:checked ~ .docs-grid [data-cat]:not([data-cat="design"]),
 #dc-specs:checked ~ .docs-grid [data-cat]:not([data-cat="specs"]),
 #dc-adr:checked ~ .docs-grid [data-cat]:not([data-cat="adr"]),
-#dc-guides:checked ~ .docs-grid [data-cat]:not([data-cat="guides"]) { display: none; }
+#dc-guides:checked ~ .docs-grid [data-cat]:not([data-cat="guides"]),
+#dc-principles:checked ~ .docs-grid [data-cat]:not([data-cat="principles"]),
+#dc-features:checked ~ .docs-grid [data-cat]:not([data-cat="features"]),
+#dc-brand:checked ~ .docs-grid [data-cat]:not([data-cat="brand"]),
+#dc-dossiers:checked ~ .docs-grid [data-cat]:not([data-cat="dossiers"]),
+#dc-plan:checked ~ .docs-grid [data-cat]:not([data-cat="plan"]) { display: none; }
 
 /* Telemetry Rail */
 .telemetry-rail { border: 1px solid var(--pg-border); border-radius: 16px; overflow: hidden; background: var(--pg-border); margin: 1.75rem 0 2.5rem; }

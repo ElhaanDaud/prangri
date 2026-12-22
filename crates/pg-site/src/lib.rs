@@ -6,7 +6,10 @@ pub mod prangri;
 use crate::core::edge::{BuildManifest, ManifestVal, SiteTarget, resolve_git_sha, sha256_sri};
 use crate::core::error::SiteError;
 use crate::core::url::{UrlResolver, compute_asset_versions};
-use crate::core::verify::{deterministic_gzip_len, verify_site_for_target};
+use crate::core::verify::{
+    deterministic_gzip_len, verify_brand_token_parity, verify_doc_headers, verify_plan_dag,
+    verify_site_for_target,
+};
 use crate::prangri::cli::{BuildOptions, CheckOptions};
 use crate::prangri::ingest::ingest_repo;
 use crate::prangri::proofs::generate_proofs;
@@ -53,6 +56,15 @@ pub fn build_site(opts: &BuildOptions) -> Result<BuildManifest, SiteError> {
         ));
     }
     let data = ingest_repo(&opts.repo)?;
+    verify_plan_dag(&data.plan_nodes)?;
+    verify_doc_headers(&data.principle_docs)?;
+    verify_doc_headers(&data.design_docs)?;
+    verify_doc_headers(&data.spec_docs)?;
+    verify_doc_headers(&data.adr_docs)?;
+    verify_doc_headers(&data.feature_docs)?;
+    verify_doc_headers(&data.brand_docs)?;
+    verify_doc_headers(&data.dossier_docs)?;
+    verify_brand_token_parity(&opts.repo, &data.themes)?;
 
     if opts.out.exists() {
         fs::remove_dir_all(&opts.out)?;

@@ -17,6 +17,15 @@ pub struct DocPage {
 }
 
 #[derive(Debug, Clone)]
+pub struct PlanMeta {
+    pub key: String,
+    pub kind: String,
+    pub epic: Option<String>,
+    pub depends_on: Vec<String>,
+    pub rel_path: String,
+}
+
+#[derive(Debug, Clone)]
 pub struct CrateInfo {
     pub name: String,
     pub description: String,
@@ -39,6 +48,12 @@ pub struct SiteData {
     pub design_docs: Vec<DocPage>,
     pub spec_docs: Vec<DocPage>,
     pub adr_docs: Vec<DocPage>,
+    pub principle_docs: Vec<DocPage>,
+    pub plan_docs: Vec<DocPage>,
+    pub feature_docs: Vec<DocPage>,
+    pub brand_docs: Vec<DocPage>,
+    pub dossier_docs: Vec<DocPage>,
+    pub plan_nodes: Vec<PlanMeta>,
 }
 
 pub fn ingest_repo(repo_root: &Path) -> Result<SiteData, SiteError> {
@@ -86,6 +101,11 @@ pub fn ingest_repo(repo_root: &Path) -> Result<SiteData, SiteError> {
     let design_docs = ingest_dir_docs(repo_root, "design")?;
     let spec_docs = ingest_dir_docs(repo_root, "specs")?;
     let adr_docs = ingest_dir_docs(repo_root, "adr")?;
+    let principle_docs = ingest_dir_docs(repo_root, "principles")?;
+    let feature_docs = ingest_dir_docs(repo_root, "features")?;
+    let brand_docs = ingest_brand_docs(repo_root)?;
+    let dossier_docs = ingest_dossiers(repo_root)?;
+    let (plan_docs, plan_nodes) = ingest_plan_docs(repo_root)?;
 
     Ok(SiteData {
         repo_root: repo_root.to_path_buf(),
@@ -100,6 +120,12 @@ pub fn ingest_repo(repo_root: &Path) -> Result<SiteData, SiteError> {
         design_docs,
         spec_docs,
         adr_docs,
+        principle_docs,
+        plan_docs,
+        feature_docs,
+        brand_docs,
+        dossier_docs,
+        plan_nodes,
     })
 }
 
@@ -202,15 +228,133 @@ fn ingest_dir_docs(repo_root: &Path, dir_rel: &str) -> Result<Vec<DocPage>, Site
     Ok(out)
 }
 
+fn ingest_brand_docs(repo_root: &Path) -> Result<Vec<DocPage>, SiteError> {
+    let mut out = Vec::new();
+    for (rel, slug) in [
+        ("brand/DESIGN.md", "design-system"),
+        ("brand/ICONOGRAPHY.md", "iconography"),
+    ] {
+        if repo_root.join(rel).is_file() {
+            out.push(parse_doc(repo_root, rel, slug)?);
+        }
+    }
+    Ok(out)
+}
+
+fn ingest_dossiers(repo_root: &Path) -> Result<Vec<DocPage>, SiteError> {
+    let dir = repo_root.join("dossiers");
+    if !dir.is_dir() {
+        return Ok(Vec::new());
+    }
+    let mut entries: Vec<_> = fs::read_dir(&dir)?.filter_map(Result::ok).collect();
+    entries.sort_by_key(|e| e.file_name());
+
+    let mut out = Vec::new();
+    for entry in entries {
+        let path = entry.path();
+        let Some(name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        if path.is_dir() {
+            let readme = path.join("README.md");
+            if readme.is_file() {
+                let rel = format!("dossiers/{name}/README.md");
+                out.push(parse_doc(repo_root, &rel, &name)?);
+            }
+        } else if name == "sources.md" {
+            out.push(parse_doc(repo_root, "dossiers/sources.md", "sources")?);
+        }
+    }
+    Ok(out)
+}
+
+fn ingest_plan_docs(repo_root: &Path) -> Result<(Vec<DocPage>, Vec<PlanMeta>), SiteError> {
+    let mut docs = Vec::new();
+    let mut nodes = Vec::new();
+
+    for (subdir, prefix) in [("plan/epics", "epic"), ("plan/tasks", "task")] {
+        let dir = repo_root.join(subdir);
+        if !dir.is_dir() {
+            continue;
+        }
+        let mut entries: Vec<_> = fs::read_dir(&dir)?.filter_map(Result::ok).collect();
+        entries.sort_by_key(|e| e.file_name());
+        for entry in entries {
+            let path = entry.path();
+            if !path.is_file() {
+                continue;
+            }
+            let Some(fname) = entry.file_name().to_str().map(str::to_owned) else {
+                continue;
+            };
+            if !fname.ends_with(".md") {
+                continue;
+            }
+            let stem = fname.trim_end_matches(".md");
+            let rel = format!("{subdir}/{fname}");
+            let slug = format!("{prefix}-{stem}");
+            let page = parse_doc(repo_root, &rel, &slug)?;
+            if let Some(meta) = parse_plan_meta(&page.body_md, &rel) {
+                nodes.push(meta);
+            }
+            docs.push(page);
+        }
+    }
+    Ok((docs, nodes))
+}
+
+fn parse_plan_meta(md: &str, rel_path: &str) -> Option<PlanMeta> {
+    let after_marker = md.trim_start().strip_prefix("<!-- srx:plan:meta -->")?;
+    let after_fence = after_marker.trim_start().strip_prefix("```toml")?;
+    let end_idx = after_fence.find("\n```")?;
+    let block = &after_fence[..end_idx];
+
+    let mut key = None;
+    let mut kind = None;
+    let mut epic = None;
+    let mut depends_on = Vec::new();
+
+    for line in block.lines() {
+        let t = line.trim();
+        if t.starts_with('[') {
+            break;
+        }
+        if let Some(v) = t.strip_prefix("key =") {
+            key = Some(v.trim().trim_matches('"').to_owned());
+        } else if let Some(v) = t.strip_prefix("kind =") {
+            kind = Some(v.trim().trim_matches('"').to_owned());
+        } else if let Some(v) = t.strip_prefix("epic =") {
+            epic = Some(v.trim().trim_matches('"').to_owned());
+        } else if let Some(v) = t.strip_prefix("depends_on =") {
+            let inner = v.trim().trim_start_matches('[').trim_end_matches(']');
+            for item in inner.split(',') {
+                let dep = item.trim().trim_matches('"');
+                if !dep.is_empty() {
+                    depends_on.push(dep.to_owned());
+                }
+            }
+        }
+    }
+
+    Some(PlanMeta {
+        key: key?,
+        kind: kind?,
+        epic,
+        depends_on,
+        rel_path: rel_path.to_owned(),
+    })
+}
+
 fn parse_doc(repo_root: &Path, rel_path: &str, slug: &str) -> Result<DocPage, SiteError> {
     let md = fs::read_to_string(repo_root.join(rel_path))?;
-    let title = md
+    let stripped = crate::core::markdown::strip_leading_metadata(&md);
+    let title = stripped
         .lines()
         .find_map(|l| l.strip_prefix("# ").map(|t| t.trim().to_owned()))
         .unwrap_or_else(|| slug.to_owned())
         .replace('`', "");
 
-    let status = md
+    let status = stripped
         .lines()
         .take(24)
         .find_map(|l| {

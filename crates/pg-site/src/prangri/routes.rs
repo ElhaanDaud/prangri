@@ -181,6 +181,86 @@ pub fn emit_site(
             ),
         ),
     );
+    pages.insert(
+        "/docs/principles/".to_owned(),
+        page_shell(
+            &ctx,
+            "/docs/principles/",
+            "Core Principles",
+            "Ten normative principles governing Prangri security, proofs, Shulni evolution, and ergonomics.",
+            false,
+            &render_doc_index(
+                "Core Principles",
+                "/docs/principles",
+                &data.principle_docs,
+                resolver,
+            ),
+        ),
+    );
+    pages.insert(
+        "/docs/features/".to_owned(),
+        page_shell(
+            &ctx,
+            "/docs/features/",
+            "Feature Specifications",
+            "Six-surface capability matrix, sensible defaults, and pre-v0.1.0 feature freeze.",
+            false,
+            &render_doc_index(
+                "Feature Specifications",
+                "/docs/features",
+                &data.feature_docs,
+                resolver,
+            ),
+        ),
+    );
+    pages.insert(
+        "/docs/brand/".to_owned(),
+        page_shell(
+            &ctx,
+            "/docs/brand/",
+            "Brand & Iconography Docs",
+            "Visual design system, quantized palettes, and iconography specifications.",
+            false,
+            &render_doc_index(
+                "Brand & Iconography Docs",
+                "/docs/brand",
+                &data.brand_docs,
+                resolver,
+            ),
+        ),
+    );
+    pages.insert(
+        "/docs/dossiers/".to_owned(),
+        page_shell(
+            &ctx,
+            "/docs/dossiers/",
+            "Contemporary GUI Toolkit Dossiers",
+            "Sixteen contemporary GUI toolkit dossiers across language, IDE, and Misery-Floor lineages.",
+            false,
+            &render_doc_index(
+                "Contemporary GUI Toolkit Dossiers",
+                "/docs/dossiers",
+                &data.dossier_docs,
+                resolver,
+            ),
+        ),
+    );
+    pages.insert(
+        "/docs/plan/".to_owned(),
+        page_shell(
+            &ctx,
+            "/docs/plan/",
+            "Feature Backlog & Plan DAG",
+            "Git-native epics and acyclic task backlog validated by pg-site.",
+            false,
+            &render_doc_index(
+                "Feature Backlog & Plan DAG",
+                "/docs/plan",
+                &data.plan_docs,
+                resolver,
+            ),
+        ),
+    );
 
     emit_doc_section(
         &ctx,
@@ -212,6 +292,46 @@ pub fn emit_site(
         "Guides",
         "/docs/guides",
         &data.guide_docs,
+        &mut pages,
+    );
+    emit_doc_section(
+        &ctx,
+        &route_map,
+        "Principles",
+        "/docs/principles",
+        &data.principle_docs,
+        &mut pages,
+    );
+    emit_doc_section(
+        &ctx,
+        &route_map,
+        "Features",
+        "/docs/features",
+        &data.feature_docs,
+        &mut pages,
+    );
+    emit_doc_section(
+        &ctx,
+        &route_map,
+        "Brand",
+        "/docs/brand",
+        &data.brand_docs,
+        &mut pages,
+    );
+    emit_doc_section(
+        &ctx,
+        &route_map,
+        "Dossiers",
+        "/docs/dossiers",
+        &data.dossier_docs,
+        &mut pages,
+    );
+    emit_doc_section(
+        &ctx,
+        &route_map,
+        "Plan",
+        "/docs/plan",
+        &data.plan_docs,
         &mut pages,
     );
 
@@ -1007,8 +1127,15 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
         .iter()
         .filter(|d| d.is_superseded)
         .collect();
-    let total =
-        active_design.len() + data.spec_docs.len() + data.adr_docs.len() + data.guide_docs.len();
+    let total = active_design.len()
+        + data.spec_docs.len()
+        + data.adr_docs.len()
+        + data.guide_docs.len()
+        + data.principle_docs.len()
+        + data.feature_docs.len()
+        + data.brand_docs.len()
+        + data.dossier_docs.len()
+        + data.plan_docs.len();
 
     let mut cards = String::new();
     let emit_card = |out: &mut String, badge: &str, cat: &str, base: &str, d: &DocPage| {
@@ -1022,6 +1149,9 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
         ));
     };
 
+    for d in &data.principle_docs {
+        emit_card(&mut cards, "PRINCIPLE", "principles", "/docs/principles", d);
+    }
     for d in &active_design {
         emit_card(&mut cards, "DESIGN", "design", "/docs/design", d);
     }
@@ -1030,6 +1160,18 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
     }
     for d in &data.adr_docs {
         emit_card(&mut cards, "ADR", "adr", "/docs/adr", d);
+    }
+    for d in &data.feature_docs {
+        emit_card(&mut cards, "FEATURE", "features", "/docs/features", d);
+    }
+    for d in &data.brand_docs {
+        emit_card(&mut cards, "BRAND", "brand", "/docs/brand", d);
+    }
+    for d in &data.dossier_docs {
+        emit_card(&mut cards, "DOSSIER", "dossiers", "/docs/dossiers", d);
+    }
+    for d in &data.plan_docs {
+        emit_card(&mut cards, "PLAN", "plan", "/docs/plan", d);
     }
     for d in &data.guide_docs {
         emit_card(&mut cards, "GUIDE", "guides", "/docs/guides", d);
@@ -1055,18 +1197,28 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
         "<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / Docs</p>\n\
 <div class=\"eyebrow\">{} FULL IN-SITE DOCUMENTATION &middot; {total} ACTIVE PAGES</div>\n\
 <h1>Prangri Documentation Hub</h1>\n\
-<p class=\"lead\">Every guide, design doc, specification, and ADR renders in-site with compiled inline SVG flowcharts, syntax highlighting, and table-of-contents navigation. Links to <code>SharbhDev/sharbh</code> and <code>SharbhDev/shulni</code> open directly on GitHub.</p>\n\
+<p class=\"lead\">Every guide, principle, design doc, specification, ADR, feature ledger, brand spec, toolkit dossier, and plan item renders in-site with compiled inline SVG flowcharts, syntax highlighting, and table-of-contents navigation. Links to <code>SharbhDev/sharbh</code> and <code>SharbhDev/shulni</code> open directly on GitHub.</p>\n\
 <div class=\"docs-filter-wrap\">\
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-all\" checked>\
+<input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-principles\">\
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-design\">\
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-specs\">\
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-adr\">\
+<input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-features\">\
+<input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-brand\">\
+<input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-dossiers\">\
+<input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-plan\">\
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-guides\">\
 <div class=\"filter-bar\">\
 <label class=\"filter-pill\" for=\"dc-all\">All ({total})</label>\
+<label class=\"filter-pill\" for=\"dc-principles\">Principles ({})</label>\
 <label class=\"filter-pill\" for=\"dc-design\">Design ({})</label>\
 <label class=\"filter-pill\" for=\"dc-specs\">Specs ({})</label>\
 <label class=\"filter-pill\" for=\"dc-adr\">ADRs ({})</label>\
+<label class=\"filter-pill\" for=\"dc-features\">Features ({})</label>\
+<label class=\"filter-pill\" for=\"dc-brand\">Brand ({})</label>\
+<label class=\"filter-pill\" for=\"dc-dossiers\">Dossiers ({})</label>\
+<label class=\"filter-pill\" for=\"dc-plan\">Plan ({})</label>\
 <label class=\"filter-pill\" for=\"dc-guides\">Guides ({})</label>\
 </div>\n\
 <div class=\"grid grid-3 docs-grid\">\n{cards}</div>\n\
@@ -1074,9 +1226,14 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
 {archived_html}",
         html_escape(&resolver.href("/")),
         icon("book-open"),
+        data.principle_docs.len(),
         active_design.len(),
         data.spec_docs.len(),
         data.adr_docs.len(),
+        data.feature_docs.len(),
+        data.brand_docs.len(),
+        data.dossier_docs.len(),
+        data.plan_docs.len(),
         data.guide_docs.len(),
     )
 }
@@ -1222,9 +1379,14 @@ fn emit_doc_section(
 fn render_doc_sidebar(data: &SiteData, resolver: &UrlResolver, active_route: &str) -> String {
     let mut s = String::from("<aside class=\"doc-sidebar\" aria-label=\"Documentation\">\n");
     let groups: &[(&str, &str, &[DocPage])] = &[
+        ("Principles", "/docs/principles", &data.principle_docs),
         ("Design", "/docs/design", &data.design_docs),
         ("Specs", "/docs/specs", &data.spec_docs),
         ("ADRs", "/docs/adr", &data.adr_docs),
+        ("Features", "/docs/features", &data.feature_docs),
+        ("Brand", "/docs/brand", &data.brand_docs),
+        ("Dossiers", "/docs/dossiers", &data.dossier_docs),
+        ("Plan", "/docs/plan", &data.plan_docs),
         ("Guides", "/docs/guides", &data.guide_docs),
     ];
     for (heading, base, docs) in groups {
@@ -1460,9 +1622,37 @@ fn build_route_map(data: &SiteData) -> BTreeMap<String, String> {
     for d in &data.guide_docs {
         map.insert(d.rel_path.clone(), format!("/docs/guides/{}/", d.slug));
     }
+    for d in &data.principle_docs {
+        map.insert(d.rel_path.clone(), format!("/docs/principles/{}/", d.slug));
+    }
+    for d in &data.feature_docs {
+        map.insert(d.rel_path.clone(), format!("/docs/features/{}/", d.slug));
+    }
+    for d in &data.brand_docs {
+        map.insert(d.rel_path.clone(), format!("/docs/brand/{}/", d.slug));
+    }
+    for d in &data.dossier_docs {
+        map.insert(d.rel_path.clone(), format!("/docs/dossiers/{}/", d.slug));
+    }
+    for d in &data.plan_docs {
+        map.insert(d.rel_path.clone(), format!("/docs/plan/{}/", d.slug));
+    }
     map.insert("design/README.md".to_owned(), "/docs/design/".to_owned());
     map.insert("specs/README.md".to_owned(), "/docs/specs/".to_owned());
     map.insert("adr/README.md".to_owned(), "/docs/adr/".to_owned());
+    map.insert(
+        "principles/README.md".to_owned(),
+        "/docs/principles/".to_owned(),
+    );
+    map.insert(
+        "features/README.md".to_owned(),
+        "/docs/features/".to_owned(),
+    );
+    map.insert(
+        "dossiers/README.md".to_owned(),
+        "/docs/dossiers/".to_owned(),
+    );
+    map.insert("plan/README.md".to_owned(), "/docs/plan/".to_owned());
     map
 }
 
@@ -1478,6 +1668,12 @@ fn build_llms_txt(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver)
         ("/proofs/", "Visual Proofs & Live Verification Gates"),
         ("/crates/", "Workspace Crates & SBC ABI"),
         ("/docs/", "Documentation Hub"),
+        ("/docs/principles/", "Core Principles (P-01 to P-10)"),
+        (
+            "/docs/dossiers/",
+            "Sixteen Contemporary GUI Toolkit Dossiers",
+        ),
+        ("/docs/plan/", "Feature Backlog & Plan DAG"),
         ("/brand/", "Brand & Theme Studio"),
         ("/glossary/", "Glossary & Gate Index"),
     ] {
@@ -1511,13 +1707,13 @@ fn build_llms_txt(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver)
 
 fn build_llms_full_txt(data: &SiteData) -> String {
     let mut out = format!(
-        "# Prangri Normative Corpus (v{})\n\n> Active design documents, normative specifications, and accepted ADRs.\n",
+        "# Prangri Normative Corpus (v{})\n\n> Active principles, design documents, normative specifications, and accepted ADRs.\n",
         data.version
     );
     for d in data
-        .design_docs
+        .principle_docs
         .iter()
-        .filter(|d| !d.is_superseded)
+        .chain(data.design_docs.iter().filter(|d| !d.is_superseded))
         .chain(data.spec_docs.iter())
         .chain(data.adr_docs.iter())
     {

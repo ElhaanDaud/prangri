@@ -70,10 +70,31 @@ pub fn slugify(text: &str) -> String {
     out.trim_end_matches('-').to_owned()
 }
 
+pub fn strip_leading_metadata(md: &str) -> String {
+    let mut rest = md;
+    // Strip leading <!-- srx:plan:meta --> followed by a fenced ```toml ... ``` block.
+    if let Some(after_marker) = rest.trim_start().strip_prefix("<!-- srx:plan:meta -->") {
+        let after_ws = after_marker.trim_start();
+        if let Some(after_fence) = after_ws.strip_prefix("```toml")
+            && let Some(end_idx) = after_fence.find("\n```")
+        {
+            rest = after_fence[end_idx + 4..].trim_start_matches(['\r', '\n']);
+        }
+    }
+    // Strip leading YAML frontmatter delimited by --- lines.
+    if let Some(after_open) = rest.strip_prefix("---\n")
+        && let Some(end_idx) = after_open.find("\n---\n")
+    {
+        rest = after_open[end_idx + 5..].trim_start_matches(['\r', '\n']);
+    }
+    rest.to_owned()
+}
+
 pub fn strip_internal_review_sections(md: &str) -> String {
-    let mut out = String::with_capacity(md.len());
+    let body = strip_leading_metadata(md);
+    let mut out = String::with_capacity(body.len());
     let mut skip_section = false;
-    for line in md.lines() {
+    for line in body.lines() {
         let trimmed = line.trim();
         if trimmed == "## Reviewer Status" {
             skip_section = true;

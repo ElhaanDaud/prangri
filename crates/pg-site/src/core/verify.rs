@@ -801,3 +801,153 @@ fn contains_word_token(haystack: &str, token: &str) -> bool {
     }
     false
 }
+
+pub fn verify_plan_dag(nodes: &[crate::prangri::ingest::PlanMeta]) -> Result<(), SiteError> {
+    use std::collections::{BTreeMap, VecDeque};
+
+    let mut epics = BTreeSet::new();
+    let mut keys = BTreeSet::new();
+    for node in nodes {
+        if !keys.insert(node.key.as_str()) {
+            return Err(SiteError::InvalidInput(format!(
+                "Duplicate plan key '{}' in {}.",
+                node.key, node.rel_path
+            )));
+        }
+        if node.kind == "epic" {
+            epics.insert(node.key.as_str());
+        }
+    }
+
+    let mut indegree: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut adj: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for node in nodes {
+        indegree.entry(node.key.as_str()).or_insert(0);
+        if node.kind == "task"
+            && let Some(epic) = node.epic.as_deref()
+            && !epics.contains(epic)
+        {
+            return Err(SiteError::InvalidInput(format!(
+                "Plan task '{}' references unknown epic '{epic}'.",
+                node.key
+            )));
+        }
+        for dep in &node.depends_on {
+            if !keys.contains(dep.as_str()) {
+                return Err(SiteError::InvalidInput(format!(
+                    "Plan node '{}' depends on unknown key '{dep}'.",
+                    node.key
+                )));
+            }
+            adj.entry(dep.as_str()).or_default().push(node.key.as_str());
+            *indegree.entry(node.key.as_str()).or_insert(0) += 1;
+        }
+    }
+
+    let mut queue: VecDeque<&str> = indegree
+        .iter()
+        .filter_map(|(&k, &deg)| if deg == 0 { Some(k) } else { None })
+        .collect();
+    let mut visited = 0usize;
+    while let Some(cur) = queue.pop_front() {
+        visited += 1;
+        if let Some(nexts) = adj.get(cur) {
+            for &nxt in nexts {
+                if let Some(deg) = indegree.get_mut(nxt) {
+                    *deg -= 1;
+                    if *deg == 0 {
+                        queue.push_back(nxt);
+                    }
+                }
+            }
+        }
+    }
+
+    if visited != indegree.len() {
+        return Err(SiteError::InvalidInput(
+            "Cycle detected in plan/ dependency DAG.".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+pub fn verify_doc_headers(docs: &[crate::prangri::ingest::DocPage]) -> Result<(), SiteError> {
+    for doc in docs {
+        let stripped = crate::core::markdown::strip_leading_metadata(&doc.body_md);
+        let head: String = stripped.lines().take(28).collect::<Vec<_>>().join("\n");
+        for required in [
+            "* **Author:**",
+            "* **Version:**",
+            "* **Status:**",
+            "* **Standard:** ASD-STE100",
+        ] {
+            if !head.contains(required) {
+                return Err(SiteError::InvalidInput(format!(
+                    "{}: missing required ASD-STE100 header '{required}'.",
+                    doc.rel_path
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn verify_brand_token_parity(
+    repo_root: &Path,
+    themes: &std::collections::BTreeMap<String, crate::core::theme_toml::ParsedTheme>,
+) -> Result<(), SiteError> {
+    let tokens_path = repo_root.join("brand/tokens.toml");
+    let raw = fs::read_to_string(&tokens_path).map_err(|_| {
+        SiteError::InvalidInput("Missing canonical brand/tokens.toml manifest.".to_owned())
+    })?;
+
+    let mut current_theme: Option<&str> = None;
+    let mut checked = 0usize;
+    for line in raw.lines() {
+        let t = line.trim();
+        if t.is_empty() || t.starts_with('#') {
+            continue;
+        }
+        if t == "[anchors.prangri-dark]" {
+            current_theme = Some("prangri-dark");
+            continue;
+        } else if t == "[anchors.prangri-light]" {
+            current_theme = Some("prangri-light");
+            continue;
+        } else if t.starts_with('[') {
+            current_theme = None;
+            continue;
+        }
+        if let Some(theme_key) = current_theme
+            && let Some((k, v)) = t.split_once('=')
+        {
+            let key = k.trim();
+            let val = v.trim().trim_matches('"');
+            let expected = themes
+                .get(theme_key)
+                .and_then(|th| th.chrome.get(key))
+                .map(String::as_str);
+            match expected {
+                Some(exp) if exp.eq_ignore_ascii_case(val) => {
+                    checked += 1;
+                }
+                Some(exp) => {
+                    return Err(SiteError::InvalidInput(format!(
+                        "brand/tokens.toml drift for {theme_key}.{key}: got '{val}', expected '{exp}' (brand/themes/prangri.toml)."
+                    )));
+                }
+                None => {
+                    return Err(SiteError::InvalidInput(format!(
+                        "brand/tokens.toml references unknown key {theme_key}.{key}."
+                    )));
+                }
+            }
+        }
+    }
+    if checked < 16 {
+        return Err(SiteError::InvalidInput(format!(
+            "brand/tokens.toml parity check verified only {checked} anchors; expected at least 16."
+        )));
+    }
+    Ok(())
+}
