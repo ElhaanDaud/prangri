@@ -65,8 +65,8 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 ## 8. Integrated Workbench and Verification CLI (`crates/pg-shell`)
 
 * `src/workbench.rs`: `PrangriWorkbench` uniting `pg-core`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, and `pg-seam` with strict dirty-pane damage isolation.
-* `src/gates.rs`: unified 18-gate suite (`W1`–`W5`, `G11`–`G14`, `INV-GUI-02`, `INV-GUI-08`, `VER-SURF-06`, `VER-SURF-29`, `VER-SURF-36`, `VER-SURF-50`, `VER-SURF-67`) emitting JSON verdicts.
-* `src/bin/srx-gui.rs`: zero-dependency `srx-gui` CLI (`gates --json` and `preview-ppm`).
+* `src/gates.rs`: unified 20-gate suite (`W1`–`W5`, `G11`–`G14`, `INV-GUI-02`, `INV-GUI-08`, `VER-SURF-06`, `VER-SURF-29`, `VER-SURF-36`, `VER-SURF-50`, `VER-SURF-66`, `VER-SURF-67`) emitting JSON verdicts.
+* `src/bin/srx-gui.rs`: zero-dependency `srx-gui` CLI (`gates --json`, `preview-ppm`, `diff-ppm`, and `swatch-sheet`).
 
 ## 9. Layout, Signals, and Text Engine (`crates/pg-layout`)
 
@@ -89,3 +89,9 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/diff.rs`: `UnifiedDiffWidget` computing summaries and painting non-color CVD sigils (`+`, `-`, `@`).
 * `src/palette.rs`: deterministic fuzzy-ranked `CommandPaletteWidget` with wrapping roving selection and `Overlay` emission.
 * `src/safety.rs`: sealed `SafetyCapsuleCard` (`[LOW]`/`[MED]`/`[HIGH]`/`[BLKD]`) and `10-foot` TV `TileWallboardWidget` enforcing `5%` overscan inset and OLED pixel shift.
+
+## 12. Visual Regression and Swatch Sheets (`crates/pg-diff`)
+
+* `src/ppm.rs`: fail-closed binary `P6` PPM decoder (`maxval = 255`, `3840 x 2160` cap, comment skipping).
+* `src/pixeldiff.rs`: deterministic `diff_surfaces` comparator with tight bounding boxes, JSON reports, and `render_diff_heatmap`.
+* `src/swatch.rs`: `render_theme_swatch_sheet` and `audit_all_swatch_sheets` rendering all `44` `(theme, cvd_safe)` states with six core swatches and four sealed `SafetyCapsule` cards.

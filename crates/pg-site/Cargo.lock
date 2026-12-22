@@ -60,6 +60,15 @@ name = "pg-core"
 version = "0.0.1"
 
 [[package]]
+name = "pg-diff"
+version = "0.0.1"
+dependencies = [
+ "pg-core",
+ "pg-render",
+ "pg-sbc",
+]
+
+[[package]]
 name = "pg-layout"
 version = "0.0.1"
 dependencies = [
@@ -98,6 +107,7 @@ name = "pg-shell"
 version = "0.0.1"
 dependencies = [
  "pg-core",
+ "pg-diff",
  "pg-layout",
  "pg-platform",
  "pg-render",

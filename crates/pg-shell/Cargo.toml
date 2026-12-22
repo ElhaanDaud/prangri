@@ -1,6 +1,6 @@
 [package]
 name = "pg-shell"
-description = "Pure-Rust Prangri integrated workbench shell, 18-gate verification harness, and srx-gui CLI."
+description = "Pure-Rust Prangri integrated workbench shell, 20-gate verification harness, and srx-gui CLI."
 version.workspace = true
 edition.workspace = true
 rust-version.workspace = true
@@ -9,6 +9,7 @@ repository.workspace = true
 
 [dependencies]
 pg-core = { path = "../pg-core", version = "0.0.1" }
+pg-diff = { path = "../pg-diff", version = "0.0.1" }
 pg-layout = { path = "../pg-layout", version = "0.0.1" }
 pg-platform = { path = "../pg-platform", version = "0.0.1" }
 pg-render = { path = "../pg-render", version = "0.0.1" }

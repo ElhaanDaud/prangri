@@ -7,6 +7,9 @@ use std::fs;
 use std::process::ExitCode;
 
 use pg_core::{OverlayEntry, OverlayLayer, Rect};
+use pg_diff::{
+    PixelDiffConfig, decode_ppm, diff_surfaces, render_diff_heatmap, render_theme_swatch_sheet,
+};
 use pg_sbc::{PaneId, RiskTier, SbcThemeId, WorkspaceKind};
 use pg_shell::{PrangriWorkbench, run_all_gates};
 
@@ -28,6 +31,8 @@ fn main() -> ExitCode {
         }
         "gates" => cmd_gates(&args[1..]),
         "preview-ppm" => cmd_preview_ppm(&args[1..]),
+        "diff-ppm" => cmd_diff_ppm(&args[1..]),
+        "swatch-sheet" => cmd_swatch_sheet(&args[1..]),
         other => {
             eprintln!("ERR unknown command: {other}");
             print_help();
@@ -43,6 +48,8 @@ fn print_help() {
          USAGE:\n\
          \tsrx-gui gates [--json]\n\
          \tsrx-gui preview-ppm --out PATH [--width W] [--height H] [--theme SLUG] [--cvd] [--safety-modal]\n\
+         \tsrx-gui diff-ppm --left PATH --right PATH [--tolerance N] [--max-ppm N] [--heatmap PATH]\n\
+         \tsrx-gui swatch-sheet --theme SLUG --out PATH [--cvd]\n\
          \tsrx-gui --help | --version"
     );
 }
@@ -168,7 +175,7 @@ fn cmd_preview_ppm(args: &[String]) -> ExitCode {
 
     wb.set_pane_text(
         PaneId::Rail,
-        "EXPLORER\npg-core\npg-layout\npg-platform\npg-render\npg-sbc\npg-seam\npg-shell\npg-web\npg-widgets",
+        "EXPLORER\npg-core\npg-diff\npg-layout\npg-platform\npg-render\npg-sbc\npg-seam\npg-shell\npg-web\npg-widgets",
     );
     wb.set_pane_text(
         PaneId::Editor,
@@ -176,7 +183,7 @@ fn cmd_preview_ppm(args: &[String]) -> ExitCode {
     );
     wb.set_pane_text(
         PaneId::Diff,
-        "--- a/lib.rs\n+++ b/lib.rs\n+ // 18/18 gates passed",
+        "--- a/lib.rs\n+++ b/lib.rs\n+ // 20/20 gates passed",
     );
     wb.set_pane_text(
         PaneId::Terminal,
@@ -215,6 +222,181 @@ fn cmd_preview_ppm(args: &[String]) -> ExitCode {
     println!(
         "OK ppm={path} width={width} height={height} theme={} safety_modal={safety_modal} fnv1a64=0x{digest:016x}",
         theme.slug()
+    );
+    ExitCode::SUCCESS
+}
+
+fn cmd_diff_ppm(args: &[String]) -> ExitCode {
+    let mut left_path: Option<String> = None;
+    let mut right_path: Option<String> = None;
+    let mut heatmap_path: Option<String> = None;
+    let mut tolerance: u8 = 0;
+    let mut max_ppm: u32 = 0;
+
+    let mut i = 0usize;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--left" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("ERR missing value for --left");
+                    return ExitCode::FAILURE;
+                };
+                left_path = Some(val.clone());
+            }
+            "--right" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("ERR missing value for --right");
+                    return ExitCode::FAILURE;
+                };
+                right_path = Some(val.clone());
+            }
+            "--heatmap" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("ERR missing value for --heatmap");
+                    return ExitCode::FAILURE;
+                };
+                heatmap_path = Some(val.clone());
+            }
+            "--tolerance" => {
+                i += 1;
+                let Some(raw) = args.get(i) else {
+                    eprintln!("ERR missing value for --tolerance");
+                    return ExitCode::FAILURE;
+                };
+                let Ok(v) = raw.parse::<u8>() else {
+                    eprintln!("ERR invalid u8 for --tolerance: {raw}");
+                    return ExitCode::FAILURE;
+                };
+                tolerance = v;
+            }
+            "--max-ppm" => {
+                i += 1;
+                let Some(raw) = args.get(i) else {
+                    eprintln!("ERR missing value for --max-ppm");
+                    return ExitCode::FAILURE;
+                };
+                let Ok(v) = raw.parse::<u32>() else {
+                    eprintln!("ERR invalid u32 for --max-ppm: {raw}");
+                    return ExitCode::FAILURE;
+                };
+                max_ppm = v;
+            }
+            other => {
+                eprintln!("ERR unknown flag for diff-ppm: {other}");
+                return ExitCode::FAILURE;
+            }
+        }
+        i += 1;
+    }
+
+    let (Some(lp), Some(rp)) = (left_path, right_path) else {
+        eprintln!("ERR diff-ppm requires --left PATH and --right PATH");
+        return ExitCode::FAILURE;
+    };
+    let (Ok(lbytes), Ok(rbytes)) = (fs::read(&lp), fs::read(&rp)) else {
+        eprintln!("ERR failed to read input PPM files");
+        return ExitCode::FAILURE;
+    };
+    let (Ok(left), Ok(right)) = (decode_ppm(&lbytes), decode_ppm(&rbytes)) else {
+        eprintln!("ERR failed to decode input PPM files");
+        return ExitCode::FAILURE;
+    };
+
+    let cfg = PixelDiffConfig {
+        max_channel_delta: tolerance,
+        max_diff_ratio_ppm: max_ppm,
+    };
+    let report = match diff_surfaces(&left, &right, cfg) {
+        Ok(r) => r,
+        Err(err) => {
+            eprintln!("ERR diff failed: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+
+    if let Some(hp) = heatmap_path {
+        let heatmap = match render_diff_heatmap(&left, &right, tolerance) {
+            Ok(h) => h,
+            Err(err) => {
+                eprintln!("ERR heatmap failed: {err}");
+                return ExitCode::FAILURE;
+            }
+        };
+        if let Err(err) = fs::write(&hp, heatmap.encode_ppm()) {
+            eprintln!("ERR write failed for {hp}: {err}");
+            return ExitCode::FAILURE;
+        }
+    }
+
+    println!("{}", report.to_json());
+    if report.passed {
+        ExitCode::SUCCESS
+    } else {
+        ExitCode::FAILURE
+    }
+}
+
+fn cmd_swatch_sheet(args: &[String]) -> ExitCode {
+    let mut theme_slug: Option<String> = None;
+    let mut out_path: Option<String> = None;
+    let mut cvd_safe = false;
+
+    let mut i = 0usize;
+    while i < args.len() {
+        match args[i].as_str() {
+            "--theme" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("ERR missing value for --theme");
+                    return ExitCode::FAILURE;
+                };
+                theme_slug = Some(val.clone());
+            }
+            "--out" => {
+                i += 1;
+                let Some(val) = args.get(i) else {
+                    eprintln!("ERR missing value for --out");
+                    return ExitCode::FAILURE;
+                };
+                out_path = Some(val.clone());
+            }
+            "--cvd" => cvd_safe = true,
+            other => {
+                eprintln!("ERR unknown flag for swatch-sheet: {other}");
+                return ExitCode::FAILURE;
+            }
+        }
+        i += 1;
+    }
+
+    let (Some(slug), Some(path)) = (theme_slug, out_path) else {
+        eprintln!("ERR swatch-sheet requires --theme SLUG and --out PATH");
+        return ExitCode::FAILURE;
+    };
+    let Some(theme) = SbcThemeId::from_slug(&slug) else {
+        eprintln!("ERR unknown theme slug: {slug}");
+        return ExitCode::FAILURE;
+    };
+    let (surf, summary) = match render_theme_swatch_sheet(theme, cvd_safe) {
+        Ok(res) => res,
+        Err(err) => {
+            eprintln!("ERR swatch-sheet failed: {err}");
+            return ExitCode::FAILURE;
+        }
+    };
+    if let Err(err) = fs::write(&path, surf.encode_ppm()) {
+        eprintln!("ERR write failed for {path}: {err}");
+        return ExitCode::FAILURE;
+    }
+    println!(
+        "OK swatch={path} theme={} cvd_safe={cvd_safe} width={} height={} fnv1a64=0x{:016x}",
+        theme.slug(),
+        summary.width,
+        summary.height,
+        summary.fnv1a64
     );
     ExitCode::SUCCESS
 }

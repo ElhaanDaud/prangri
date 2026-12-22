@@ -1,9 +1,12 @@
-//! Unified 18-gate Prangri verification suite emitting machine-readable JSON verdicts.
+//! Unified 20-gate Prangri verification suite emitting machine-readable JSON verdicts.
 
 use pg_core::{
     A11yCoalescer, A11yRole, DisplayOp, NormalizedTileGrid, OverlayDispatcher, OverlayEntry,
     OverlayLayer, Rect, RenderBand, RingTelemetrySink, SrxDisplayList, TileSlot,
     WebGpuFallbackReason, WebRenderBackend, oled_shift_px, validate_node_spec,
+};
+use pg_diff::{
+    PixelDiffConfig, audit_all_swatch_sheets, decode_ppm, diff_surfaces, render_diff_heatmap,
 };
 use pg_layout::{
     ByteOffset, FlexDirection, HeightIndex, LineRenderPath, OwnerId, SignalError, SignalGraph,
@@ -14,7 +17,7 @@ use pg_platform::{
     UiStateRecord, decode_ui_state_json, encode_ui_state_json, quarantine_clipboard,
 };
 use pg_render::{
-    CachedTile, MAX_FAILOVER_MS, MAX_REINIT_MS, VectorTileCache, WebGpuFailoverMachine,
+    CachedTile, MAX_FAILOVER_MS, MAX_REINIT_MS, RgbaSurface, VectorTileCache, WebGpuFailoverMachine,
 };
 use pg_sbc::{
     G14BudgetSample, KeyEvent, PaneId, RiskTier, SbcThemeId, TARGET_SBC_DORMANT_CPU_MILLIPCT,
@@ -78,7 +81,7 @@ impl GateSuiteReport {
     }
 }
 
-/// Executes all 18 real verification gates across every Prangri crate.
+/// Executes all 20 real verification gates across every Prangri crate.
 #[must_use]
 pub fn run_all_gates() -> GateSuiteReport {
     let gates = vec![
@@ -99,6 +102,8 @@ pub fn run_all_gates() -> GateSuiteReport {
         gate_ver_surf_29_ui_state(),
         gate_ver_surf_36_text_offsets(),
         gate_ver_surf_50_tv_scc(),
+        gate_ver_surf_66_pixeldiff_pyramid(),
+        gate_ver_surf_66_swatch_sheets(),
         gate_ver_surf_67_web_csp_isolation(),
     ];
     let all_passed = gates.iter().all(|g| g.passed);
@@ -771,5 +776,54 @@ fn gate_ver_surf_06_widgets_a11y_palette_tv() -> GateResult {
         id: "VER-SURF-06-widgets-a11y-palette-tv",
         passed,
         detail: "diff, palette wrap, sealed SafetyCapsule, and 5% TV overscan verified".to_owned(),
+    }
+}
+
+fn gate_ver_surf_66_pixeldiff_pyramid() -> GateResult {
+    let Ok(mut surf) = RgbaSurface::new(24, 20) else {
+        return GateResult {
+            id: "VER-SURF-66-pixeldiff-pyramid",
+            passed: false,
+            detail: "surface init failed".to_owned(),
+        };
+    };
+    surf.clear(0xFF10_1820);
+    let ppm_ok = decode_ppm(&surf.encode_ppm()) == Ok(surf.clone());
+    let mut mutated = surf.clone();
+    let _ = mutated.blend_pixel(10, 12, 0xFFE0_4080);
+    let exact_ok = matches!(
+        diff_surfaces(&surf, &surf, PixelDiffConfig::default()),
+        Ok(r) if r.passed && r.diff_pixels == 0
+    );
+    let diff_ok = matches!(
+        diff_surfaces(&surf, &mutated, PixelDiffConfig::default()),
+        Ok(r) if !r.passed && r.diff_pixels == 1 && r.diff_bbox == Some(Rect::new(10, 12, 1, 1))
+    );
+    let heat_ok = render_diff_heatmap(&surf, &mutated, 0).is_ok();
+    GateResult {
+        id: "VER-SURF-66-pixeldiff-pyramid",
+        passed: ppm_ok && exact_ok && diff_ok && heat_ok,
+        detail: "P6 PPM roundtrip, exact bbox diff, and heatmap verified".to_owned(),
+    }
+}
+
+fn gate_ver_surf_66_swatch_sheets() -> GateResult {
+    let Ok(summaries) = audit_all_swatch_sheets() else {
+        return GateResult {
+            id: "VER-SURF-66-swatch-sheets",
+            passed: false,
+            detail: "swatch sheet render failed".to_owned(),
+        };
+    };
+    let mut pairs_ok = summaries.len() == 44;
+    for pair in summaries.as_chunks::<2>().0 {
+        if pair[0].fnv1a64 == 0 || pair[1].fnv1a64 == 0 || pair[0].fnv1a64 == pair[1].fnv1a64 {
+            pairs_ok = false;
+        }
+    }
+    GateResult {
+        id: "VER-SURF-66-swatch-sheets",
+        passed: pairs_ok,
+        detail: "44 theme/CVD swatch sheets rendered with distinct digests".to_owned(),
     }
 }

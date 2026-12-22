@@ -14,15 +14,15 @@
 [![Version 0.0.1](https://img.shields.io/badge/Version-0.0.1-0369A1?style=flat-square)](./VERSION)
 [![Rust Edition 2024](https://img.shields.io/badge/Rust-Edition_2024_%7C_1.92.0+-EA580C?style=flat-square&logo=rust&logoColor=white)](./Cargo.toml)
 [![Unsafe Code Forbidden](https://img.shields.io/badge/Unsafe-forbid(unsafe__code)-16A34A?style=flat-square)](./Cargo.toml)
-[![Crates 9 Runtime and pg-site](https://img.shields.io/badge/Crates-9_Runtime_+_pg--site-2563EB?style=flat-square)](./Cargo.toml)
-[![Gates 18 Verified](https://img.shields.io/badge/Gates-18_Verified-059669?style=flat-square)](./crates/pg-shell/src/gates.rs)
+[![Crates 10 Runtime and pg-site](https://img.shields.io/badge/Crates-10_Runtime_+_pg--site-2563EB?style=flat-square)](./Cargo.toml)
+[![Gates 20 Verified](https://img.shields.io/badge/Gates-20_Verified-059669?style=flat-square)](./crates/pg-shell/src/gates.rs)
 [![License MIT](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)](./LICENSE)
 [![Standard ASD-STE100](https://img.shields.io/badge/Docs-ASD--STE100-0F766E?style=flat-square)](./AGENTS.md)
 
 [Problem Statement](#problem-statement) · [Architecture](#architecture) · [Crate Architecture](#crate-architecture) · [Performance and Gate Budgets](#performance-and-gate-budgets) · [Security Model](#security-model) · [Quick Start](#quick-start) · [Roadmap](#roadmap) · [Why the Name Prangri](#why-the-name-prangri)
 
 > [!NOTE]
-> **Release status (`VERSION 0.0.1`):** This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, nine pure-Rust runtime crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)) for **Prangri (`pg`)**. The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
+> **Release status (`VERSION 0.0.1`):** This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, ten pure-Rust runtime crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)) for **Prangri (`pg`)**. The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
 
 **Prangri (`pg`)** is the pure-Rust GPU GUI toolkit in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`sr` / `srx`)** and **Shulni (`sn` / `.sn`)**.
 
@@ -81,9 +81,13 @@ flowchart TD
     Core --> Widgets["pg-widgets (Editor, Diff, Palette, SafetyCapsule, TV Grid)"]
     Layout --> Widgets
     Sbc --> Widgets
+    Core --> Diff["pg-diff (P6 PPM Decoder, Pixeldiff, 44-State Swatch Sheets)"]
+    Render --> Diff
+    Sbc --> Diff
     Sn["wave2/sbc/sbc.sn (Shulni C11 ModuleSeam)"] --> Abi["wave2/sbc/abi/sbc.h (SRX_ABI_VERSION = 1)"]
     Abi --> Sbc
-    Render --> Shell["pg-shell (PrangriWorkbench, 18-Gate Suite, srx-gui CLI)"]
+    Render --> Shell["pg-shell (PrangriWorkbench, 20-Gate Suite, srx-gui CLI)"]
+    Diff --> Shell
     Sbc --> Shell
     Web --> Shell
     Widgets --> Shell
@@ -93,11 +97,12 @@ flowchart TD
 
 ## Crate Architecture
 
-Nine runtime crates share one workspace (`#![forbid(unsafe_code)]`), plus one excluded static site generator:
+Ten runtime crates share one workspace (`#![forbid(unsafe_code)]`), plus one excluded static site generator:
 
 | Crate | Binary | Purpose |
 | :--- | :--- | :--- |
 | `crates/pg-core` | — | Display list IR (`SrxDisplayList`), overlay stack, TV tile focus grid, `AccessKit` coalescer, and telemetry sink. |
+| `crates/pg-diff` | — | Binary `P6` PPM decoder, `pixeldiff` regression comparator, heatmap renderer, and `44`-state theme swatch sheets. |
 | `crates/pg-layout` | — | Integer Flex/Split `LayoutTree`, reactive `SignalGraph` with cycle breaker, typed text offsets, and `HeightIndex`. |
 | `crates/pg-platform` | — | Clipboard quarantine, SHM seqlock, `UiStateStore`, CUJ 2 GPU recovery, `KeybindingResolver`, and `GlyphRasterizer`. |
 | `crates/pg-render` | — | 3-band software compositor, LRU vector tile cache, frame pacer, and `WebGPU` failover state machine. |
@@ -105,14 +110,14 @@ Nine runtime crates share one workspace (`#![forbid(unsafe_code)]`), plus one ex
 | `crates/pg-seam` | — | `StranglerSeam` trait contracts, retained arenas, `AtlasSlab`, and `SeamHost`. |
 | `crates/pg-web` | — | Zero-`wgpu` `GLYPH_GRID_WGSL` packer, `Canvas2dBackend`, DOM IME/ARIA/search bridge, and `VER-SURF-67` CSP guards. |
 | `crates/pg-widgets` | — | Pull-based virtual viewport, code editor, unified diff, command palette, sealed `SafetyCapsuleCard`, and TV tile wallboard. |
-| `crates/pg-shell` | `srx-gui` | Integrated `PrangriWorkbench` and 18-gate automated verification suite. |
+| `crates/pg-shell` | `srx-gui` | Integrated `PrangriWorkbench`, `20`-gate verification suite, and `diff-ppm` / `swatch-sheet` CLI. |
 | `crates/pg-site` | *(excluded)* | Pure-Rust zero-JS static site generator for `prangri.sharbh.dev`. |
 
 ---
 
 ## Performance and Gate Budgets
 
-All `18` automated gates run via `cargo run --bin srx-gui -- gates --json`, and SBC workloads run via `cargo run --bin srx-sbc -- workloads --json`:
+All `20` automated gates run via `cargo run --bin srx-gui -- gates --json`, and SBC workloads run via `cargo run --bin srx-sbc -- workloads --json`:
 
 | Surface | Gate / Metric | Target | Hard Fail Limit |
 | :--- | :--- | :--- | :--- |
@@ -145,14 +150,14 @@ Prangri treats every OS event, clipboard byte, font table, and embedded view as 
 
 ## Quick Start
 
-Run the workspace checks, SBC workload gates, 18-gate suite, and static site verification locally:
+Run the workspace checks, SBC workload gates, 20-gate suite, and static site verification locally:
 
 ```sh
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 
-# Run SBC workload gates and the 18-gate Prangri suite
+# Run SBC workload gates and the 20-gate Prangri suite
 cargo run --bin srx-sbc -- workloads --json
 cargo run --bin srx-gui -- gates --json
 
@@ -188,7 +193,7 @@ cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
 | `adr/` | Architecture Decision Records (`0001-toolkit.md`, `0002-sbc-architecture.md`). |
 | `probes/sbc/` | Wave 0 throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`). |
 | `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
-| `crates/` | Nine pure-Rust runtime crates and excluded `pg-site` (see [Crate Architecture](#crate-architecture)). |
+| `crates/` | Ten pure-Rust runtime crates and excluded `pg-site` (see [Crate Architecture](#crate-architecture)). |
 
 ---
 

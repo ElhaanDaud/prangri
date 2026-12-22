@@ -1,4 +1,4 @@
-//! Integration contract tests for `pg-shell`, `PrangriWorkbench`, 18 gates, and `srx-gui`.
+//! Integration contract tests for `pg-shell`, `PrangriWorkbench`, 20 gates, and `srx-gui`.
 
 use std::fs;
 use std::process::Command;
@@ -147,9 +147,9 @@ fn workbench_safety_modal_occludes_webview_and_blocks_global_shortcuts()
 }
 
 #[test]
-fn run_all_gates_passes_all_18_prangri_gates_and_emits_valid_json() {
+fn run_all_gates_passes_all_20_prangri_gates_and_emits_valid_json() {
     let report = run_all_gates();
-    assert_eq!(report.gates.len(), 18);
+    assert_eq!(report.gates.len(), 20);
     assert!(report.tier0_pass);
     assert!(!report.hard_fail_breached);
     assert!(report.all_passed, "failed gates: {:?}", report.gates);
@@ -166,6 +166,8 @@ fn run_all_gates_passes_all_18_prangri_gates_and_emits_valid_json() {
     assert!(json.contains("\"VER-SURF-06-widgets-a11y-palette-tv\""));
     assert!(json.contains("\"VER-SURF-36-text-offsets\""));
     assert!(json.contains("\"VER-SURF-50-tv-scc\""));
+    assert!(json.contains("\"VER-SURF-66-pixeldiff-pyramid\""));
+    assert!(json.contains("\"VER-SURF-66-swatch-sheets\""));
     assert!(json.contains("\"VER-SURF-67-web-csp-isolation\""));
 }
 
@@ -207,5 +209,67 @@ fn srx_gui_cli_gates_and_preview_ppm_exit_zero() -> Result<(), std::io::Error> {
     let header = b"P6\n320 180\n255\n";
     assert!(bytes.starts_with(header));
     assert_eq!(bytes.len(), header.len() + 320 * 180 * 3);
+
+    // Exercise swatch-sheet (normal vs --cvd) and diff-ppm (pass + fail heatmap).
+    let pid = std::process::id();
+    let sw_norm = std::env::temp_dir().join(format!("srx_gui_sw_norm_{pid}.ppm"));
+    let sw_cvd = std::env::temp_dir().join(format!("srx_gui_sw_cvd_{pid}.ppm"));
+    let heat = std::env::temp_dir().join(format!("srx_gui_heat_{pid}.ppm"));
+    let sw_norm_s = sw_norm.to_string_lossy().into_owned();
+    let sw_cvd_s = sw_cvd.to_string_lossy().into_owned();
+    let heat_s = heat.to_string_lossy().into_owned();
+
+    let s1 = Command::new(bin)
+        .args([
+            "swatch-sheet",
+            "--theme",
+            "prangri-dark",
+            "--out",
+            &sw_norm_s,
+        ])
+        .output()?;
+    let s2 = Command::new(bin)
+        .args([
+            "swatch-sheet",
+            "--theme",
+            "prangri-dark",
+            "--out",
+            &sw_cvd_s,
+            "--cvd",
+        ])
+        .output()?;
+    assert!(s1.status.success(), "swatch normal failed: {s1:?}");
+    assert!(s2.status.success(), "swatch cvd failed: {s2:?}");
+
+    let same = Command::new(bin)
+        .args(["diff-ppm", "--left", &sw_norm_s, "--right", &sw_norm_s])
+        .output()?;
+    assert!(same.status.success(), "identical diff-ppm failed: {same:?}");
+    assert!(String::from_utf8_lossy(&same.stdout).contains("\"passed\":true"));
+
+    let diff = Command::new(bin)
+        .args([
+            "diff-ppm",
+            "--left",
+            &sw_norm_s,
+            "--right",
+            &sw_cvd_s,
+            "--max-ppm",
+            "0",
+            "--heatmap",
+            &heat_s,
+        ])
+        .output()?;
+    assert!(
+        !diff.status.success(),
+        "expected diff-ppm to fail on CVD mismatch"
+    );
+    assert!(String::from_utf8_lossy(&diff.stdout).contains("\"passed\":false"));
+    let heat_bytes = fs::read(&heat)?;
+    assert!(heat_bytes.starts_with(b"P6\n384 160\n255\n"));
+
+    let _ = fs::remove_file(&sw_norm);
+    let _ = fs::remove_file(&sw_cvd);
+    let _ = fs::remove_file(&heat);
     Ok(())
 }
