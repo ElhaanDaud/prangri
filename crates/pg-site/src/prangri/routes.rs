@@ -47,7 +47,7 @@ pub fn emit_site(
             &ctx,
             "/",
             "Prangri",
-            "Pure-Rust GUI toolkit and low-memory SBC framebuffer engine with live build-time proof renders.",
+            "Pure-Rust UI toolkit for any screen — from 512 MiB SBCs to mobile, tablet, desktop, web, and TV — with live build-time proof renders.",
             false,
             &render_home(data, proofs, resolver),
         ),
@@ -60,7 +60,7 @@ pub fn emit_site(
             &ctx,
             "/proofs/",
             "Visual Proofs & Gates",
-            "Build-time deterministic framebuffer PNG proofs, G13 44-state palette audit, and 12 live verification gates.",
+            "Build-time deterministic framebuffer PNG proofs, G13 44-state palette audit, and live verification gates.",
             false,
             &render_proofs_page(proofs, resolver),
         ),
@@ -336,7 +336,7 @@ fn page_shell(
     ));
 
     let page_title = if route == "/" {
-        "Prangri — Pure-Rust GUI Toolkit & SBC Framebuffer Engine".to_owned()
+        "Prangri — Pure-Rust UI Toolkit for Any Screen".to_owned()
     } else if title == "Prangri" {
         "Overview Guide — Prangri".to_owned()
     } else {
@@ -566,8 +566,8 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
         "<section class=\"apple-hero\">\n\
 {}\
 <div class=\"hero-pills\"><span class=\"eyebrow\">PRANGRI &middot; SHARBH TRINITY GUI TOOLKIT</span><span class=\"status-pill status-pill--ok\">v{} &middot; {zero_dep_crates}/{} Zero-Dep Crates</span></div>\n\
-<h1 class=\"clip-title\"><span class=\"gradient-text\">Pure-Rust UI from desktop GPU to 512 MiB SBCs.</span></h1>\n\
-<p class=\"lead\">Fail-closed display list IR, 3-band software compositor, quantized C8/RGB565 framebuffer engine, and colorblind-safe Safety Capsules in one zero-unsafe workspace.</p>\n\
+<h1 class=\"clip-title\"><span class=\"gradient-text\">Pure-Rust UI built for every screen.</span></h1>\n\
+<p class=\"lead\">One zero-unsafe Rust toolkit spanning 512 MiB SBCs, mobile, tablet, desktop GPU, web browsers, and TV kiosks — with fail-closed display IR, 3-band software compositing, quantized C8/RGB565 output, and colorblind-safe Safety Capsules.</p>\n\
 <div class=\"btn-row\">\
 <a class=\"btn btn-primary\" href=\"{}\">{} Inspect Live Proofs {}</a>\
 <a class=\"btn\" href=\"{}\">{} Explore {} Crates</a>\
@@ -582,7 +582,7 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 <div class=\"ade-tabs\">\
 <label class=\"ade-tab\" for=\"wb-1\">Live Proof Frame</label>\
 <label class=\"ade-tab\" for=\"wb-2\">StranglerSeam</label>\
-<label class=\"ade-tab\" for=\"wb-3\">12-Gate Verify</label>\
+<label class=\"ade-tab\" for=\"wb-3\">{gates_total}-Gate Verify</label>\
 </div></div>\
 <div class=\"ade-panes\">\
 <div class=\"ade-pane ade-pane-1\">{stage_proof_img}</div>\
@@ -607,11 +607,11 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 <section class=\"reveal-card\">\n\
 <div class=\"section-head\"><div><div class=\"eyebrow\">BUILD MATURITY LEDGER</div><h2>What Ships Today (v{}) vs. Architecture Roadmap</h2></div><a class=\"btn\" href=\"{}\">Crate Specs {}</a></div>\n\
 <div class=\"table-scroll\"><table><thead><tr><th>Capability</th><th>Status</th><th>Details</th></tr></thead><tbody>\
-<tr><td>Seven zero-dependency Rust crates</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-core</code>, <code>pg-layout</code>, <code>pg-platform</code>, <code>pg-render</code>, <code>pg-sbc</code>, <code>pg-seam</code>, <code>pg-shell</code> with <code>#![forbid(unsafe_code)]</code></td></tr>\
+<tr><td>Nine zero-dependency Rust crates</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-core</code>, <code>pg-layout</code>, <code>pg-platform</code>, <code>pg-render</code>, <code>pg-sbc</code>, <code>pg-seam</code>, <code>pg-shell</code>, <code>pg-web</code>, <code>pg-widgets</code> with <code>#![forbid(unsafe_code)]</code></td></tr>\
 <tr><td>SBC framebuffer &amp; C8/RGB565 quantizer</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-sbc</code> blitter, MIT 8&times;16 font ROM, dirty-row grid, and 44-state <code>G13</code> contrast audit</td></tr>\
-<tr><td>3-band software compositor &amp; {gates_total}-gate runner</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-render</code> + <code>pg-shell</code> pass {gates_passed}/{gates_total} headless CPU gates</td></tr>\
-<tr><td>Desktop host shell (<code>gpui 0.3.x</code>)</td><td><span class=\"status-pill status-pill--info\">Track A Host</span></td><td>Uses semantic <code>StranglerSeam</code>; clean-room desktop GPU backend activates only on Hard Fail</td></tr>\
-<tr><td>Single-bundle Web target (<code>srx-web</code>)</td><td><span class=\"status-pill status-pill--warn\">Planned v0.3.0</span></td><td><code>&le; 2.0 MiB</code> gzip DOM + <code>web-sys</code> WebGPU + <code>Canvas2D</code> failover on a separate origin</td></tr>\
+<tr><td>3-band compositor, layout, widgets &amp; {gates_total}-gate runner</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-layout</code>, <code>pg-render</code>, <code>pg-shell</code>, <code>pg-web</code>, and <code>pg-widgets</code> pass {gates_passed}/{gates_total} headless gates</td></tr>\
+<tr><td>Multi-surface hosts (Desktop, Mobile, Tablet, TV)</td><td><span class=\"status-pill status-pill--info\">Track A Host</span></td><td>Semantic <code>StranglerSeam</code>, responsive breakpoints, 10-foot <code>NormalizedTileGrid</code>, and conditional GPU fallback</td></tr>\
+<tr><td>Zero-wgpu Web adapter (<code>pg-web</code>)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td>DOM + <code>WebGPU</code> + <code>Canvas2D</code> failover, hostile-HTML sanitizer, and &le; 2.0 MiB gzip target</td></tr>\
 </tbody></table></div>\n\
 </section>\n\
 <section class=\"reveal-card\">\n\
@@ -748,7 +748,7 @@ fn render_proofs_page(proofs: &ProofBundle, resolver: &UrlResolver) -> String {
 </div></section>\n\
 <h2>Annotated Framebuffer Specimens</h2>\n\
 <div class=\"grid grid-2\">\n{cards}</div>\n\
-<h2>Live 12-Gate Verification Results</h2>\n\
+<h2>Live {gates_total}-Gate Verification Results</h2>\n\
 <p class=\"muted\">Generated by <code>pg_shell::run_all_gates()</code> on CPU during this site build. Build fails immediately if any gate reports FAIL.</p>\n\
 <div class=\"table-scroll\"><table><thead><tr><th>Gate ID</th><th>Result</th><th>Evidence Type</th><th>Detail</th></tr></thead><tbody>\n{gate_rows}</tbody></table></div>\n\
 <h2>Hardware Target Budgets (Pre-Device Targets)</h2>\n\
@@ -756,9 +756,10 @@ fn render_proofs_page(proofs: &ProofBundle, resolver: &UrlResolver) -> String {
 <div class=\"table-scroll\"><table><thead><tr><th>Surface</th><th>Metric</th><th>Target</th><th>Hard Fail</th></tr></thead><tbody>\
 <tr><td>512 MiB ARM SBC (<code>G14</code>)</td><td>Idle VmRSS</td><td>&le; 32 MiB (&le; 24 MiB probe)</td><td>&gt; 32 MiB</td></tr>\
 <tr><td>512 MiB ARM SBC (<code>G14</code>)</td><td>Dormant CPU (60 s idle)</td><td>&lt; 0.5%, 0 timers</td><td>&ge; 1.0% or &gt; 0 timers</td></tr>\
-<tr><td>Desktop GUI (<code>W1</code>)</td><td>Idle memory (1440p)</td><td>&le; 180 MiB PSS</td><td>&gt; 250 MiB VmRSS</td></tr>\
-<tr><td>Desktop GUI (<code>W3</code>)</td><td>Typing latency (120 Hz)</td><td>p50 &le; 8 ms, p99 &le; 12 ms</td><td>p99 &gt; 16.67 ms</td></tr>\
-<tr><td>Web Target (<code>W5</code>, v0.3.0)</td><td>Single gzip bundle</td><td>&le; 1.5 MiB</td><td>&gt; 2.0 MiB</td></tr>\
+<tr><td>Native Screens &mdash; Desktop, Mobile, Tablet (<code>W1</code>)</td><td>Idle memory (1440p)</td><td>&le; 180 MiB PSS</td><td>&gt; 250 MiB VmRSS</td></tr>\
+<tr><td>Native Screens &mdash; Desktop, Mobile, Tablet (<code>W3</code>)</td><td>Typing latency (120 Hz)</td><td>p50 &le; 8 ms, p99 &le; 12 ms</td><td>p99 &gt; 16.67 ms</td></tr>\
+<tr><td>Web Browsers (<code>pg-web</code> / <code>W5</code>)</td><td>Single gzip bundle</td><td>&le; 1.5 MiB</td><td>&gt; 2.0 MiB</td></tr>\
+<tr><td>TV Kiosk &amp; 10-Foot UI (<code>VER-SURF-50</code>)</td><td>D-pad focus reachability</td><td>100% SCC + OLED shift</td><td>Any unreachable tile</td></tr>\
 </tbody></table></div>\n",
         html_escape(&resolver.href("/")),
         icon("shield"),
@@ -1306,12 +1307,12 @@ fn build_llms_txt(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver)
     let gates_passed = proofs.gate_report.gates.iter().filter(|g| g.passed).count();
     let gates_total = proofs.gate_report.gates.len();
     let mut out = format!(
-        "# Prangri\n\n> Pure-Rust GUI toolkit and low-memory SBC framebuffer engine in the Sharbh Trinity. Version: {}. Gates: {gates_passed}/{gates_total} passed.\n\n## Key Pages\n",
+        "# Prangri\n\n> Pure-Rust UI toolkit for any screen (512 MiB SBCs, mobile, tablet, desktop, web, and TV) in the Sharbh Trinity. Version: {}. Gates: {gates_passed}/{gates_total} passed.\n\n## Key Pages\n",
         data.version
     );
     for (route, label) in [
         ("/", "Overview"),
-        ("/proofs/", "Visual Proofs & Live 12-Gate Ledger"),
+        ("/proofs/", "Visual Proofs & Live Verification Gates"),
         ("/crates/", "Workspace Crates & SBC ABI"),
         ("/docs/", "Documentation Hub"),
         ("/brand/", "Brand & Theme Studio"),

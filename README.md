@@ -30,7 +30,7 @@
 
 ## Problem Statement
 
-Current GUI stacks for developer tools and code agents create five failures across desktop, web, and low-memory hardware:
+Current GUI stacks for developer tools and code agents create five failures across desktop, mobile, tablet, web, TV, and low-memory hardware:
 
 1. **Electron memory bloat:** Chromium and Node shells consume `741`-`2,397 MiB` idle RAM. That footprint fails on `512 MiB` ARM single-board computers without GPU drivers or Mesa `Lavapipe`.
 2. **Framework lock-in in specs:** Direct references to one UI toolkit's internal state types leak into domain specifications and block clean renderer swaps.
@@ -52,7 +52,7 @@ Current GUI stacks for developer tools and code agents create five failures acro
 
 ## Core Design Pillars
 
-* **Zero Electron bloat:** Render native desktop and low-memory SBC interfaces with low idle RSS, zero background redraw when dormant, and deterministic frame timing.
+* **Zero Electron bloat:** Render native interfaces for any screen — desktop, mobile, tablet, web, TV, and 512 MiB SBCs — with low idle RSS, zero background redraw when dormant, and deterministic frame timing.
 * **Hostile-boundary defense:** Treat OS events, clipboard bytes, fonts, and embedded views as untrusted input. Isolate and validate fail-closed.
 * **Accessible Safety Capsules:** Keep high-contrast, colorblind-safe, and keyboard-reachable security boundaries locked across all `44` theme and `CVD` states.
 * **Semantic `StranglerSeam` portability:** Route domain state through `ViewModel` and `UiIntent` contracts so hosts switch backends with `SRX_GUI_BACKEND=gpui|srx-sbc`.

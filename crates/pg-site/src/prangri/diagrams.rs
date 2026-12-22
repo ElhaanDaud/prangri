@@ -12,7 +12,7 @@ pub fn render_hero_crest_svg() -> &'static str {
 
 /// Interactive hover-spotlight StranglerSeam and multi-surface architecture diagram (0 B JS).
 pub fn render_strangler_seam_svg() -> &'static str {
-    r#"<svg class="topo-svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-label="Prangri StranglerSeam and seven-crate architecture diagram">
+    r#"<svg class="topo-svg" viewBox="0 0 960 390" width="960" height="390" role="img" aria-label="Prangri StranglerSeam and nine-crate multi-screen architecture diagram">
   <path class="ipc-wire wire-desktop" d="M150 86 V150" fill="none" stroke-width="1.8"/>
   <path class="ipc-packet pkt-gold wire-desktop" pathLength="100" d="M150 86 V150" fill="none" stroke-width="2.8"/>
   <path class="ipc-wire wire-sbc" d="M370 86 V150" fill="none" stroke-width="1.8"/>
@@ -29,14 +29,14 @@ pub fn render_strangler_seam_svg() -> &'static str {
   <path class="ipc-wire wire-platform" d="M790 236 V296" fill="none" stroke-width="1.8"/>
   <path class="ipc-packet pkt-info pkt-d4 wire-platform" pathLength="100" d="M790 236 V296" fill="none" stroke-width="2.8"/>
 
-  <g class="topo-node topo-node-desktop"><rect x="44" y="24" width="212" height="62" rx="10"/><text x="150" y="51" text-anchor="middle" class="topo-title">Desktop (pg-shell)</text><text x="150" y="70" text-anchor="middle" class="topo-sub">gpui 0.3.x / srx-gui</text></g>
-  <g class="topo-node topo-node-sbc"><rect x="268" y="24" width="204" height="62" rx="10"/><text x="370" y="51" text-anchor="middle" class="topo-title">SBC (pg-sbc)</text><text x="370" y="70" text-anchor="middle" class="topo-sub">C8 LUT / RGB565</text></g>
-  <g class="topo-node topo-node-web"><rect x="484" y="24" width="212" height="62" rx="10"/><text x="590" y="51" text-anchor="middle" class="topo-title">Web (v0.3.0)</text><text x="590" y="70" text-anchor="middle" class="topo-sub">WebGPU / Canvas2D</text></g>
-  <g class="topo-node topo-node-tv"><rect x="708" y="24" width="208" height="62" rx="10"/><text x="812" y="51" text-anchor="middle" class="topo-title">TV Kiosk</text><text x="812" y="70" text-anchor="middle" class="topo-sub">NormalizedTileGrid</text></g>
+  <g class="topo-node topo-node-desktop"><rect x="44" y="24" width="212" height="62" rx="10"/><text x="150" y="51" text-anchor="middle" class="topo-title">Desktop &amp; Mobile</text><text x="150" y="70" text-anchor="middle" class="topo-sub">Native Host · Breakpoints</text></g>
+  <g class="topo-node topo-node-sbc"><rect x="268" y="24" width="204" height="62" rx="10"/><text x="370" y="51" text-anchor="middle" class="topo-title">SBC (pg-sbc)</text><text x="370" y="70" text-anchor="middle" class="topo-sub">512 MiB · C8 / RGB565</text></g>
+  <g class="topo-node topo-node-web"><rect x="484" y="24" width="212" height="62" rx="10"/><text x="590" y="51" text-anchor="middle" class="topo-title">Web (pg-web)</text><text x="590" y="70" text-anchor="middle" class="topo-sub">DOM · WebGPU · Canvas2D</text></g>
+  <g class="topo-node topo-node-tv"><rect x="708" y="24" width="208" height="62" rx="10"/><text x="812" y="51" text-anchor="middle" class="topo-title">Tablet &amp; TV</text><text x="812" y="70" text-anchor="middle" class="topo-sub">NormalizedTileGrid · 10ft</text></g>
 
   <g class="topo-node topo-core"><rect x="44" y="150" width="872" height="86" rx="14"/><text x="480" y="185" text-anchor="middle" class="topo-core-title">pg-seam — Semantic StranglerSeam</text><text x="480" y="212" text-anchor="middle" class="topo-badge">ViewModels  ·  Non-Reentrant UiIntent Queue  ·  RenderGuard  ·  0 Hz Idle</text></g>
 
-  <g class="topo-node topo-node-core"><rect x="44" y="296" width="252" height="72" rx="12"/><text x="170" y="327" text-anchor="middle" class="topo-title">pg-core &amp; pg-layout</text><text x="170" y="349" text-anchor="middle" class="topo-sub">DisplayList · Layout · Signals</text></g>
+  <g class="topo-node topo-node-core"><rect x="44" y="296" width="252" height="72" rx="12"/><text x="170" y="327" text-anchor="middle" class="topo-title">pg-core · layout · widgets</text><text x="170" y="349" text-anchor="middle" class="topo-sub">DisplayList · Layout · Widgets</text></g>
   <g class="topo-node topo-node-render"><rect x="354" y="296" width="252" height="72" rx="12"/><text x="480" y="327" text-anchor="middle" class="topo-title">pg-render</text><text x="480" y="349" text-anchor="middle" class="topo-sub">3-Band SoftwareCompositor</text></g>
   <g class="topo-node topo-node-platform"><rect x="664" y="296" width="252" height="72" rx="12"/><text x="790" y="327" text-anchor="middle" class="topo-title">pg-platform</text><text x="790" y="349" text-anchor="middle" class="topo-sub">Quarantine · SHM · Recovery</text></g>
 </svg>"#

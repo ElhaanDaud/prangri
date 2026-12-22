@@ -11,13 +11,13 @@
 
 **Prangri (`pg`)** operates a dedicated static website at `https://prangri.sharbh.dev`. All site generator code, stylesheets, tests, and deployment workflows stay inside `SharbhDev/prangri`.
 
-The site serves Rust engineers who evaluate Prangri. On each build, `crates/pg-site` runs Prangri's pure-CPU crates (`pg-sbc`, `pg-render`, and `pg-shell`). It emits deterministic PNG framebuffer proofs, quantized palette audits (`RGB565` and indexed `C8`), color-vision deficiency (`CVD`) checks, and live 14-gate verdicts. Every page enforces a permanent `0 B JS`, `0 B WASM`, and `script-src 'none'` policy.
+The site serves Rust engineers who evaluate Prangri across any screen (`512 MiB` SBCs, mobile, tablet, desktop, web, and TV). On each build, `crates/pg-site` runs Prangri's pure-CPU crates (`pg-sbc`, `pg-render`, and `pg-shell`). It emits deterministic PNG framebuffer proofs, quantized palette audits (`RGB565` and indexed `C8`), color-vision deficiency (`CVD`) checks, and live 18-gate verdicts. Every page enforces a permanent `0 B JS`, `0 B WASM`, and `script-src 'none'` policy.
 
 Cloudflare Pages (`prangri-web`) hosts the site. Every canonical URL, sitemap entry, Open Graph tag, and `llms.txt` link reads from the `--origin` CLI flag. A future move to an independent apex domain requires only DNS cutover and a Cloudflare Redirect Rule.
 
 ## Architecture Decisions
 
-1. **Workspace isolation:** `Cargo.toml` sets `exclude = ["crates/pg-site"]`. The seven core crates keep zero external dependencies and a separate `Cargo.lock`.
+1. **Workspace isolation:** `Cargo.toml` sets `exclude = ["crates/pg-site"]`. The nine core crates keep zero external dependencies and a separate `Cargo.lock`.
 2. **Permissive dependency floor:** `crates/pg-site` uses strictly two external crates:
    * `pulldown-cmark` (`default-features = false`) for Markdown parsing.
    * `flate2` (`default-features = false`, `features = ["rust_backend"]`) for gzip size budgets, PNG `IDAT` compression, and CRC-32 checksums.
@@ -34,8 +34,8 @@ Cloudflare Pages (`prangri-web`) hosts the site. Every canonical URL, sitemap en
 | Route | Purpose |
 | :--- | :--- |
 | `/` | Overview, live verification stage, ships-today matrix, Trinity strip, and featured proof. |
-| `/proofs/` | Six build-time PNG proof specimens, live 14-gate table, and `G13` 44-state theme audit. |
-| `/crates/` | Seven workspace crates, quickstart snippet, `probes/sbc/main.c` LOC, and `sbc.h` ABI layout. |
+| `/proofs/` | Six build-time PNG proof specimens, live 18-gate table, and `G13` 44-state theme audit. |
+| `/crates/` | Nine workspace crates, quickstart snippet, `probes/sbc/main.c` LOC, and `sbc.h` ABI layout. |
 | `/docs/` | Filterable documentation hub with rendered `design/`, `specs/`, `adr/`, and guides. |
 | `/brand/` | Live `prangri.toml` swatch studio, contrast proofs, vector marks, and origin story. |
 | `/glossary/` | Plain-English index for gates, invariants, tracks, and Trinity prefixes. |
