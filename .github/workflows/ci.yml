@@ -53,7 +53,13 @@ jobs:
           diff -u wave2/sbc/abi/sbc.h /tmp/sbc_w2/abi/sbc.h
           cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/sbc_w2/abi /tmp/sbc_w2/out/sbc.c wave2/sbc/sbc_harness.c -o /tmp/sbc_w2/sbc_parity
           /tmp/sbc_w2/sbc_parity
-          rm -rf /tmp/shulni /tmp/sbc_probe /tmp/sbc_w2
+          "$SN_BIN" fmt --check wave2/runtime/runtime.sn
+          "$SN_BIN" check wave2/runtime/runtime.sn
+          "$SN_BIN" emit-c11 --out-dir /tmp/rt_w2/out --abi-dir /tmp/rt_w2/abi wave2/runtime/runtime.sn
+          diff -u wave2/runtime/abi/runtime.h /tmp/rt_w2/abi/runtime.h
+          cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/rt_w2/abi /tmp/rt_w2/out/runtime.c wave2/runtime/runtime_harness.c -o /tmp/rt_w2/runtime_parity
+          /tmp/rt_w2/runtime_parity
+          rm -rf /tmp/shulni /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2
 
   rust-workspace:
     name: rust-${{ matrix.os }}

@@ -217,6 +217,7 @@ cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
 | `adr/` | Architecture Decision Records (`0001-toolkit.md`, `0002-sbc-architecture.md`, `0003-shulni-exclusive.md`). |
 | `probes/sbc/` | Wave 0 throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`). |
 | `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
+| `wave2/runtime/` | Wave 2 Shulni runtime state machines (`runtime.sn`), tracked ABI header (`abi/runtime.h`), and UBSan parity harness (`runtime_harness.c`). |
 | `crates/` | Ten temporary Rust bootstrap oracle crates and excluded `pg-site` build tooling (see [Crate Architecture](#crate-architecture) and [ADR-0003](./adr/0003-shulni-exclusive.md)). |
 
 ---

@@ -11,7 +11,7 @@
 
 Prangri serves every screen: `512 MiB` SBCs, mobile, tablet, desktop, web, and TV.
 
-Today, `probes/sbc/main.sn` and `wave2/sbc/sbc.sn` run in Shulni (`.sn`). Ten zero-dependency Rust crates (`pg-core`, `pg-diff`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, `pg-seam`, `pg-shell`, `pg-web`, and `pg-widgets`) supply the bootstrap verification oracle and `20`-gate suite.
+Today, `probes/sbc/main.sn`, `wave2/sbc/sbc.sn`, and `wave2/runtime/runtime.sn` run in Shulni (`.sn`). Ten zero-dependency Rust crates (`pg-core`, `pg-diff`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, `pg-seam`, `pg-shell`, `pg-web`, and `pg-widgets`) supply the bootstrap verification oracle and `20`-gate suite.
 
 Prangri needs one clear runtime language target so every surface converges on Shulni (`.sn`).
 

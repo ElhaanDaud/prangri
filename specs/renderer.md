@@ -95,3 +95,9 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/ppm.rs`: fail-closed binary `P6` PPM decoder (`maxval = 255`, `3840 x 2160` cap, comment skipping).
 * `src/pixeldiff.rs`: deterministic `diff_surfaces` comparator with tight bounding boxes, JSON reports, and `render_diff_heatmap`.
 * `src/swatch.rs`: `render_theme_swatch_sheet` and `audit_all_swatch_sheets` rendering all `44` `(theme, cvd_safe)` states with six core swatches and four sealed `SafetyCapsule` cards.
+
+## 13. Shulni Runtime State Machines (`wave2/runtime`)
+
+* `runtime.sn`: pure `! {}` Shulni ports of `FramePacer`, `WebGpuFailover`, `A11yCoalescer`, biased unsigned `OledShiftPod`, `GpuRecovery`, and `OverlayOcclusion`.
+* `abi/runtime.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
+* `runtime_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness covering `while`-loop pacing, failover latches, `67 ms` stream throttling, `64`-tick OLED shifts, `3`-in-`60 s` recovery, and `INV-GUI-08` occlusion.
