@@ -144,7 +144,7 @@ Prangri treats every OS event, clipboard byte, font table, and embedded view as 
 * **Unoccludable Safety Capsules (`INV-GUI-08`):** `pg-sbc` enforces non-occlusion and locks `44` theme and `CVD` states to `WCAG 2.1` contrast rules.
 * **Web CSP airlock (`VER-SURF-67`):** `pg-web` enforces strict CSP isolation and links zero `wgpu` or `naga` code.
 * **Read-only shared memory framing:** `pg-platform` maps viewport frames read-only (`PROT_READ`) with bounded seqlock retries.
-* **Pure-Rust workspace boundary:** All `9` runtime crates enforce `#![forbid(unsafe_code)]`, `unwrap_used = "deny"`, and `expect_used = "deny"`.
+* **Pure-Rust workspace boundary:** All `10` runtime crates enforce `#![forbid(unsafe_code)]`, `unwrap_used = "deny"`, and `expect_used = "deny"`.
 
 ---
 
