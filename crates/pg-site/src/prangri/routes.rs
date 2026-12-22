@@ -47,7 +47,7 @@ pub fn emit_site(
             &ctx,
             "/",
             "Prangri",
-            "Pure-Rust UI toolkit for any screen — from 512 MiB SBCs to mobile, tablet, desktop, web, and TV — with live build-time proof renders.",
+            "Shulni-exclusive UI toolkit for any screen — from 512 MiB SBCs to mobile, tablet, desktop, web, and TV — with live build-time proof renders.",
             false,
             &render_home(data, proofs, resolver),
         ),
@@ -74,7 +74,7 @@ pub fn emit_site(
             "/crates/",
             "Crates & SBC ABI",
             &format!(
-                "{} zero-dependency pure-Rust Prangri crates, standalone pg-site generator, and Wave 2 C11 ABI layout.",
+                "{} zero-dependency Rust bootstrap oracle crates, standalone pg-site generator, Shulni (.sn) target ADR, and Wave 2 C11 ABI layout.",
                 data.crates.len()
             ),
             false,
@@ -269,7 +269,7 @@ pub fn emit_site(
         "rss.xml".to_owned(),
         build_changelog_rss(
             "Prangri Changelog",
-            "Prangri pure-Rust GUI toolkit releases and repository updates.",
+            "Prangri Shulni-exclusive UI toolkit releases and repository updates.",
             &data.changelog_md,
             &format!("{REPO_BLOB_BASE}/CHANGELOG.md"),
             resolver,
@@ -339,7 +339,7 @@ fn page_shell(
     ));
 
     let page_title = if route == "/" {
-        "Prangri — Pure-Rust UI Toolkit for Any Screen".to_owned()
+        "Prangri — Shulni UI Toolkit for Any Screen".to_owned()
     } else if title == "Prangri" {
         "Overview Guide — Prangri".to_owned()
     } else {
@@ -568,9 +568,9 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
     format!(
         "<section class=\"apple-hero\">\n\
 {}\
-<div class=\"hero-pills\"><span class=\"eyebrow\">PRANGRI &middot; SHARBH TRINITY GUI TOOLKIT</span><span class=\"status-pill status-pill--ok\">v{} &middot; {zero_dep_crates}/{} Zero-Dep Crates</span></div>\n\
-<h1 class=\"clip-title\"><span class=\"gradient-text\">Pure-Rust UI built for every screen.</span></h1>\n\
-<p class=\"lead\">One zero-unsafe Rust toolkit spanning 512 MiB SBCs, mobile, tablet, desktop GPU, web browsers, and TV kiosks — with fail-closed display IR, 3-band software compositing, quantized C8/RGB565 output, and colorblind-safe Safety Capsules.</p>\n\
+<div class=\"hero-pills\"><span class=\"eyebrow\">PRANGRI &middot; SHULNI UI TOOLKIT</span><span class=\"status-pill status-pill--ok\">v{} &middot; Shulni (.sn) Target &middot; {zero_dep_crates}/{} Oracle Crates</span></div>\n\
+<h1 class=\"clip-title\"><span class=\"gradient-text\">Shulni UI built for every screen.</span></h1>\n\
+<p class=\"lead\">A Shulni-exclusive (.sn) UI toolkit spanning 512 MiB SBCs, mobile, tablet, desktop, web, and TV &mdash; verified today by {gates_total} live gates and {zero_dep_crates} zero-unsafe Rust bootstrap oracle crates.</p>\n\
 <div class=\"btn-row\">\
 <a class=\"btn btn-primary\" href=\"{}\">{} Inspect Live Proofs {}</a>\
 <a class=\"btn\" href=\"{}\">{} Explore {} Crates</a>\
@@ -610,19 +610,19 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 <section class=\"reveal-card\">\n\
 <div class=\"section-head\"><div><div class=\"eyebrow\">BUILD MATURITY LEDGER</div><h2>What Ships Today (v{}) vs. Architecture Roadmap</h2></div><a class=\"btn\" href=\"{}\">Crate Specs {}</a></div>\n\
 <div class=\"table-scroll\"><table><thead><tr><th>Capability</th><th>Status</th><th>Details</th></tr></thead><tbody>\
-<tr><td>{} zero-dependency Rust crates</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-core</code>, <code>pg-diff</code>, <code>pg-layout</code>, <code>pg-platform</code>, <code>pg-render</code>, <code>pg-sbc</code>, <code>pg-seam</code>, <code>pg-shell</code>, <code>pg-web</code>, <code>pg-widgets</code> with <code>#![forbid(unsafe_code)]</code></td></tr>\
-<tr><td>SBC framebuffer &amp; C8/RGB565 quantizer</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-sbc</code> blitter, MIT 8&times;16 font ROM, dirty-row grid, and 44-state <code>G13</code> contrast audit</td></tr>\
-<tr><td>3-band compositor, layout, diff, widgets &amp; {gates_total}-gate runner</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-diff</code>, <code>pg-layout</code>, <code>pg-render</code>, <code>pg-shell</code>, <code>pg-web</code>, and <code>pg-widgets</code> pass {gates_passed}/{gates_total} headless gates</td></tr>\
+<tr><td>Shulni (<code>.sn</code>) exclusive runtime target (<code>ADR-0003</code>)</td><td><span class=\"status-pill status-pill--accent\">Shulni Target</span></td><td>Wave 0/2 SBC cores ship in <code>.sn</code> via <code>srx-sn</code>; all UI planes target Shulni exclusively</td></tr>\
+<tr><td>Bootstrap oracle ({} zero-dep Rust crates)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-core</code>..<code>pg-widgets</code> and <code>pg-diff</code> pass {gates_passed}/{gates_total} gates as temporary oracle until <code>.sn</code> ports replace them</td></tr>\
+<tr><td>SBC framebuffer &amp; C8/RGB565 quantizer</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>wave2/sbc/sbc.sn</code> + <code>pg-sbc</code> blitter, MIT 8&times;16 font ROM, and 44-state <code>G13</code> contrast audit</td></tr>\
 <tr><td>Multi-surface hosts (Desktop, Mobile, Tablet, TV)</td><td><span class=\"status-pill status-pill--info\">Track A Host</span></td><td>Semantic <code>StranglerSeam</code>, responsive breakpoints, 10-foot <code>NormalizedTileGrid</code>, and conditional GPU fallback</td></tr>\
-<tr><td>Zero-wgpu Web adapter (<code>pg-web</code>)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td>DOM + <code>WebGPU</code> + <code>Canvas2D</code> failover, hostile-HTML sanitizer, and &le; 2.0 MiB gzip target</td></tr>\
+<tr><td>Zero-wgpu Web adapter (<code>pg-web</code>)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td>DOM + <code>WebGPU</code> + <code>Canvas2D</code> failover, hostile-HTML sanitizer, and &le; 2.0 MiB gzip target</td></tr>\\
 </tbody></table></div>\n\
 </section>\n\
 <section class=\"reveal-card\">\n\
 <div class=\"section-head\"><div><div class=\"eyebrow\">SHARBH TRINITY</div><h2>Three Repositories, Clear Boundaries</h2></div><a class=\"btn\" href=\"{}\">Glossary {}</a></div>\n\
 <div class=\"grid grid-3\">\
 <a class=\"card-link\" href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">HOST ADE &middot; sr / srx</div><h3>Sharbh</h3><p class=\"muted\">Local-first workspace daemon, PTY multiplexer, sandbox, and headless <code>srx-kit</code> state models.</p></div><span class=\"card-foot\">sharbh.dev {}</span></a>\
-<div class=\"card card--active\"><div><div class=\"eyebrow\">GUI TOOLKIT &middot; pg (You Are Here)</div><h3>Prangri</h3><p class=\"muted\">Pure-Rust display IR, software compositor, hostile-input quarantine, and 512 MiB SBC framebuffer engine.</p></div><span class=\"card-foot\">prangri.sharbh.dev</span></div>\
-<a class=\"card-link\" href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">COMPILER &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Strict ISO C11 emitter (<code>srx-sn</code>) used to lower Wave 0/2 SBC cores and frozen ABI headers.</p></div><span class=\"card-foot\">shulni.sharbh.dev {}</span></a>\
+<div class=\"card card--active\"><div><div class=\"eyebrow\">GUI TOOLKIT &middot; pg (You Are Here)</div><h3>Prangri</h3><p class=\"muted\">Shulni-exclusive UI toolkit for any screen: display IR, software compositor, hostile-input quarantine, and 512 MiB SBC core.</p></div><span class=\"card-foot\">prangri.sharbh.dev</span></div>\
+<a class=\"card-link\" href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">COMPILER &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Systems language and strict ISO C11 emitter (<code>srx-sn</code>) powering Prangri&apos;s exclusive <code>.sn</code> runtime across every screen.</p></div><span class=\"card-foot\">shulni.sharbh.dev {}</span></a>\\
 </div>\n\
 </section>\n\
 <section class=\"stack-stage\">\n\
@@ -1312,7 +1312,7 @@ fn build_llms_txt(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver)
     let gates_passed = proofs.gate_report.gates.iter().filter(|g| g.passed).count();
     let gates_total = proofs.gate_report.gates.len();
     let mut out = format!(
-        "# Prangri\n\n> Pure-Rust UI toolkit for any screen (512 MiB SBCs, mobile, tablet, desktop, web, and TV) in the Sharbh Trinity. Version: {}. Gates: {gates_passed}/{gates_total} passed.\n\n## Key Pages\n",
+        "# Prangri\n\n> Shulni-exclusive UI toolkit for any screen (512 MiB SBCs, mobile, tablet, desktop, web, and TV) in the Sharbh Trinity (ADR-0003). Version: {}. Gates: {gates_passed}/{gates_total} passed.\n\n## Key Pages\n",
         data.version
     );
     for (route, label) in [

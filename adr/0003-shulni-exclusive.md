@@ -1,0 +1,32 @@
+# ADR-0003: Shulni-Exclusive Runtime Target for Prangri
+
+* **Author:** Sarvex ☠ Jatasra
+* **Version:** `0.0.1`
+* **Status:** Accepted
+* **Standard:** ASD-STE100 Issue 9
+* **Date:** 2026-12-22
+* **Scope:** Prangri (`pg`) UI runtime target, Shulni (`.sn`) migration, and Rust bootstrap oracle policy
+
+## Context
+
+Prangri serves every screen: `512 MiB` SBCs, mobile, tablet, desktop, web, and TV.
+
+Today, `probes/sbc/main.sn` and `wave2/sbc/sbc.sn` run in Shulni (`.sn`). Ten zero-dependency Rust crates (`pg-core`, `pg-diff`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, `pg-seam`, `pg-shell`, `pg-web`, and `pg-widgets`) supply the bootstrap verification oracle and `20`-gate suite.
+
+Prangri needs one clear runtime language target so every surface converges on Shulni (`.sn`).
+
+## Decision
+
+1. **Shulni-exclusive runtime target:** All Prangri UI toolkit runtime code across every screen targets Shulni (`.sn`) exclusively. The `srx-sn` compiler (`SharbhDev/shulni`) compiles those modules.
+2. **Bootstrap oracle policy:** The ten existing Rust crates stay as temporary bootstrap references and differential test oracles. Each crate remains until its Shulni (`.sn`) port matches behavior and contract tests.
+3. **Build tooling boundary:** Isolated static site generator `crates/pg-site` stays in Rust until Shulni host tooling supports static site builds.
+4. **Parity-gated retirement:** Remove a Rust runtime crate only after its Shulni (`.sn`) replacement passes the full verification gate suite, ABI header checks, UBSan parity, and deterministic pixel-diff checks (`pg-diff`).
+
+## References
+
+* [ADR-0001: Prangri GPU GUI Toolkit Evolution and StranglerSeam](./0001-toolkit.md)
+* [ADR-0002: Prangri srx-sbc Core and StranglerSeam](./0002-sbc-architecture.md)
+* [Prangri Portal Design](../design/portal.md)
+* [Prangri Renderer Design](../design/renderer.md)
+* [Prangri SBC Design](../design/sbc.md)
+* [Shulni Website](https://shulni.sharbh.dev/)

@@ -22,9 +22,9 @@
 [Problem Statement](#problem-statement) · [Architecture](#architecture) · [Crate Architecture](#crate-architecture) · [Performance and Gate Budgets](#performance-and-gate-budgets) · [Security Model](#security-model) · [Quick Start](#quick-start) · [Roadmap](#roadmap) · [Why the Name Prangri](#why-the-name-prangri)
 
 > [!NOTE]
-> **Release status (`VERSION 0.0.1`):** This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, ten pure-Rust runtime crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)) for **Prangri (`pg`)**. The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
+> **Release status (`VERSION 0.0.1`):** Per [ADR-0003](./adr/0003-shulni-exclusive.md), all **Prangri (`pg`)** UI runtime code across every screen targets **Shulni (`.sn`)** exclusively. This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, ten zero-dependency Rust bootstrap oracle crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)). The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
 
-**Prangri (`pg`)** is the pure-Rust GPU GUI toolkit in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`sr` / `srx`)** and **Shulni (`sn` / `.sn`)**.
+**Prangri (`pg`)** is the **Shulni-exclusive** UI toolkit for any screen in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`sr` / `srx`)** and **Shulni (`sn` / `.sn`)**.
 
 ---
 
@@ -97,7 +97,7 @@ flowchart TD
 
 ## Crate Architecture
 
-Ten runtime crates share one workspace (`#![forbid(unsafe_code)]`), plus one excluded static site generator:
+Ten temporary Rust bootstrap oracle crates share one workspace (`#![forbid(unsafe_code)]`) until Shulni (`.sn`) ports pass all `20` gates per [ADR-0003](./adr/0003-shulni-exclusive.md), plus one excluded static site generator:
 
 | Crate | Binary | Purpose |
 | :--- | :--- | :--- |
@@ -190,10 +190,10 @@ cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
 | `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
 | `design/` | Toolkit architecture briefs, layout studies, website design, and competitive audits (`gui.md`, `portal.md`, `renderer.md`, `sbc.md`). |
 | `specs/` | Normative scene-graph, GPU compositor, input, accessibility, and SBC specifications (`renderer.md`, `sbc.md`). |
-| `adr/` | Architecture Decision Records (`0001-toolkit.md`, `0002-sbc-architecture.md`). |
+| `adr/` | Architecture Decision Records (`0001-toolkit.md`, `0002-sbc-architecture.md`, `0003-shulni-exclusive.md`). |
 | `probes/sbc/` | Wave 0 throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`). |
 | `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
-| `crates/` | Ten pure-Rust runtime crates and excluded `pg-site` (see [Crate Architecture](#crate-architecture)). |
+| `crates/` | Ten temporary Rust bootstrap oracle crates and excluded `pg-site` build tooling (see [Crate Architecture](#crate-architecture) and [ADR-0003](./adr/0003-shulni-exclusive.md)). |
 
 ---
 

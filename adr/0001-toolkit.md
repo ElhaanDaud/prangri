@@ -25,6 +25,7 @@ Prangri (`pg`) owns the GUI toolkit design, renderer audit, and low-memory SBC d
 ## References
 
 * [Prangri Renderer Design](../design/renderer.md)
+* [ADR-0003: Shulni-Exclusive Runtime Target](./0003-shulni-exclusive.md)
 * [Rust GUI Audit](../design/gui.md)
 * [Renderer Specification](../specs/renderer.md)
 * [Sharbh ADR-0001: GPU UI Framework](https://github.com/SharbhDev/sharbh/blob/main/adr/0001-ui.md)
