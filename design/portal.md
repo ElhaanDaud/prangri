@@ -36,7 +36,7 @@ Cloudflare Pages (`prangri-web`) hosts the site. Every canonical URL, sitemap en
 | `/` | Overview, live verification stage, ships-today matrix, Trinity strip, and featured proof. |
 | `/proofs/` | Eight build-time PNG proof specimens, live 20-gate table, and `G13` 44-state theme audit. |
 | `/crates/` | Ten bootstrap Rust oracle crates, quickstart snippet, `probes/sbc/main.c` LOC, and `sbc.h` ABI layout. |
-| `/docs/` | Filterable documentation hub with rendered `design/`, `specs/`, `adr/`, and guides. |
+| `/docs/` | Filterable documentation hub with rendered `principles/`, `design/`, `specs/`, `adr/`, `features/`, `brand/`, `dossiers/`, `plan/`, and guides. |
 | `/brand/` | Live `prangri.toml` swatch studio, contrast proofs, vector marks, and origin story. |
 | `/glossary/` | Plain-English index for gates, invariants, tracks, and Trinity prefixes. |
 | `/404.html` | Fallback page with navigation links. |
@@ -49,6 +49,7 @@ Edge and machine outputs include `_headers`, `_redirects`, `sitemap.xml`, `robot
 * **Strict CSP headers:** Emit `default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'` and `X-Frame-Options: DENY`.
 * **Banned HTML checks:** Reject `<script`, `javascript:`, `<iframe`, `<object`, `<embed`, `<applet`, `style="`, and any `on[a-z]+=` attribute.
 * **Email protection:** Wrap every `@` in `<!--email_off-->...<!--/email_off-->` across text, inline code, fenced code blocks, and metadata.
+* **Governance checks:** Enforce acyclic `plan/` task DAGs, required ASD-STE100 headers in canon directories, and hex anchor parity between `brand/tokens.toml` and `brand/themes/prangri.toml`.
 * **Intrinsic image checks:** Read real PNG `IHDR`, JPEG `SOF`, and SVG `viewBox` dimensions. Fail on missing or mismatched `width` and `height` attributes, invalid PNG headers, or single-color blank frames.
 * **Asset hygiene:** Copy only `brand/assets/` files. Reject any `brand/drafts/` or `brand/social/` path in the output.
 * **Superseded doc policy:** Render `design/gui.md` with a top-of-page banner linking to `/docs/design/renderer/` and `<meta name="robots" content="noindex, follow">`.

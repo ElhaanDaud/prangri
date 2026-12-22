@@ -1,0 +1,68 @@
+# Prangri Development Workflows and Verification Gates
+
+* **Author:** Sarvex ☠ Jatasra
+* **Version:** `0.0.1`
+* **Status:** Active Workflow
+* **Standard:** ASD-STE100 Issue 9
+* **Date:** 2026-12-22
+* **References:** [AGENTS.md](../AGENTS.md) | [CONTRIBUTING.md](../CONTRIBUTING.md) | [ADR-0005](../adr/0005-namespace-and-governance.md) | [Plan Backlog](../plan/README.md)
+
+This document defines the local worktree workflow, deterministic verification gates, cold-context review discipline, and SHA-pinned CI pipeline for **Prangri (`pg`)**.
+
+---
+
+## 1. End-to-End Change Lifecycle
+
+```mermaid
+flowchart LR
+    WT["Dedicated Worktree"] --> EDIT["Scoped Atomic Edit"]
+    EDIT --> HOOK["Pre-Commit Checks"]
+    HOOK --> CI["CI: Rust, SBC, Site, Deny"]
+    CI --> REV["Cold-Context Review"]
+    REV --> SIGN["SSH-Signed Commit"]
+    SIGN --> PUSH["Rebase + Push origin/main"]
+```
+
+1. **Isolate in a dedicated worktree:** Create `~/Knowledge/worktrees/prangri-<slug>` branched from `origin/main`. Never use `/tmp` or share concurrent edits inside a primary checkout.
+2. **Keep commits atomic and SSH-signed:** Group one logical change per commit. Verify `user.name` (`Sarvex ☠ Jatasra`), `user.email` (`sarvex.jatasra@gmail.com`), `gpg.format=ssh`, and `commit.gpgsign=true` before committing. Never pass `--no-gpg-sign` or `--no-verify`.
+3. **Deterministic gates govern advisory review:** Deterministic checks (`Bucket D`: `cargo test`, `clippy`, `UBSan`, `pg-diff`, `pg-site check`, `cargo-deny`) always override advisory cold-context review (`Bucket N`).
+4. **Rebase, push, and clean up:** Fetch `origin/main`, rebase cleanly, push without force-push, fast-forward the local submodule checkout, and remove the temporary worktree.
+
+---
+
+## 2. Self-Enforcing Governance via `pg-site check`
+
+Instead of duplicating Sharbh's seven-tool `xtask` suite, Prangri folds repository governance directly into `crates/pg-site`:
+
+| Check | What It Enforces |
+| :--- | :--- |
+| Zero client code | Fails if any `.js`, `.mjs`, or `.wasm` file exists in repo or site output. |
+| Security & CSP | Enforces `script-src 'none'`, `frame-ancestors 'none'`, zero inline handlers, and email protection markers. |
+| Plan DAG integrity | Parses `<!-- srx:plan:meta -->` TOML blocks across `plan/`, checks unique keys, valid `epic`/`depends_on` refs, and zero cycles. |
+| ASD-STE100 headers | Confirms required `Author`, `Version`, `Status`, and `Standard` headers in canon Markdown directories. |
+| Brand token parity | Verifies `brand/tokens.toml` primary hex anchors match `brand/themes/prangri.toml`. |
+| Link, title, and size caps | Verifies `0` broken links, unique `<title>`, `<= 153,600 B` gzip/page, and `<= 12 MiB` site total. |
+
+---
+
+## 3. CI Jobs (`.github/workflows/ci.yml`)
+
+| Job | Runner | Purpose |
+| :--- | :--- | :--- |
+| `sbc-parity` | `ubuntu-latest`, `macos-latest` | Enforces `<= 300 LOC` `probes/sbc/main.c`, clones **SHA-pinned** `SharbhDev/shulni` with target cache, verifies byte-exact `sbc.h` (`G16`), and runs UBSan harness. |
+| `rust-workspace` | `ubuntu-latest`, `macos-latest` | Runs `fmt`, `clippy -D warnings`, debug/release tests, `srx-sbc workloads --json`, and the `20`-gate `srx-gui gates --json` suite. |
+| `supply-chain` | `ubuntu-latest` | Runs `cargo-deny check` on workspace `deny.toml`. |
+| `site-check` | `ubuntu-latest` | Runs `fmt`, `clippy`, release tests, `pg-site check --repo .`, `cargo-deny` on `pg-site`, and uploads `prangri-website`. |
+| `website-deploy` | `ubuntu-latest` | Depends on **all four** check jobs; deploys to Cloudflare Pages (`prangri-web`) and smoke-tests live routes, CSP headers, and `git_sha`. |
+
+---
+
+## 4. Local Hook Installation
+
+Run inside any Prangri worktree to enable lightweight POSIX hook trampolines (`.githooks/pre-commit` and `.githooks/pre-push`):
+
+```sh
+git config core.hooksPath .githooks
+```
+
+Hooks run fast checks locally (`fmt`, `pg-site check`, or full test sweep on push) and never mutate staged files automatically.

@@ -1,0 +1,49 @@
+# Prangri pre-v0.1.0 feature freeze and refused anti-features ledger.
+schema_version: 1
+version: "0.0.1"
+
+features:
+  - { id: PG-F-001, owner: pg-seam, wave: "0.0.1", status: done, gate: G11, title: "Bounded non-reentrant IntentQueue" }
+  - { id: PG-F-002, owner: pg-seam, wave: "0.0.1", status: done, gate: W4, title: "Resettable FrameArena and PaneEpochArena" }
+  - { id: PG-F-003, owner: pg-seam, wave: "0.0.1", status: done, gate: W4, title: "Bounded LRU AtlasSlab cache" }
+  - { id: PG-F-004, owner: pg-seam, wave: "0.0.1", status: done, gate: VER-SURF-36, title: "RenderGuard with BufferRev IME freeze" }
+  - { id: PG-F-005, owner: pg-core, wave: "0.0.1", status: done, gate: W1, title: "Closed 10-primitive SrxDisplayList IR" }
+  - { id: PG-F-006, owner: pg-core, wave: "0.0.1", status: done, gate: INV-GUI-08, title: "Band 2 OverlayDispatcher" }
+  - { id: PG-F-007, owner: pg-core, wave: "0.0.1", status: done, gate: VER-SURF-50, title: "NormalizedTileGrid with Tarjan SCC" }
+  - { id: PG-F-008, owner: pg-core, wave: "0.0.1", status: done, gate: VER-SURF-06, title: "A11yCoalescer (0 ms input, <= 15 Hz stream)" }
+  - { id: PG-F-009, owner: pg-core, wave: "0.0.1", status: done, gate: K-INV-12, title: "RingTelemetrySink with secret scrub" }
+  - { id: PG-F-010, owner: pg-layout, wave: "0.0.1", status: done, gate: G12, title: "Integer Flex/Split LayoutTree" }
+  - { id: PG-F-011, owner: pg-layout, wave: "0.0.1", status: done, gate: G12, title: "Cycle-breaking reactive SignalGraph" }
+  - { id: PG-F-012, owner: pg-layout, wave: "0.0.1", status: done, gate: VER-SURF-36, title: "Typed text offsets and HeightIndex" }
+  - { id: PG-F-013, owner: pg-platform, wave: "0.0.1", status: done, gate: INV-GUI-02, title: "Clipboard quarantine" }
+  - { id: PG-F-014, owner: pg-platform, wave: "0.0.1", status: done, gate: W3, title: "PROT_READ SHM seqlock reader" }
+  - { id: PG-F-015, owner: pg-platform, wave: "0.0.1", status: done, gate: VER-SURF-29, title: "Atomic UiStateStore with .bak rotation" }
+  - { id: PG-F-016, owner: pg-platform, wave: "0.0.1", status: done, gate: CUJ-2, title: "GpuRecoveryController (3-in-60s)" }
+  - { id: PG-F-017, owner: pg-platform, wave: "0.0.1", status: done, gate: INV-GUI-08, title: "Context-scoped KeybindingResolver" }
+  - { id: PG-F-018, owner: pg-render, wave: "0.0.1", status: done, gate: W1, title: "3-band SoftwareCompositor and VectorTileCache" }
+  - { id: PG-F-019, owner: pg-render, wave: "0.0.1", status: done, gate: VER-SURF-28, title: "Demand-driven FramePacer (0 Hz dormant)" }
+  - { id: PG-F-020, owner: pg-render, wave: "0.0.1", status: done, gate: W5, title: "WebGpuFailoverMachine (<= 1.5 s latch)" }
+  - { id: PG-F-021, owner: pg-sbc, wave: "0.0.1", status: done, gate: G13, title: "Clean-room 8x16 monochrome font ROM" }
+  - { id: PG-F-022, owner: pg-sbc, wave: "0.0.1", status: done, gate: G13, title: "DirtyGrid and 1000-frame ping-pong swapchain" }
+  - { id: PG-F-023, owner: pg-sbc, wave: "0.0.1", status: done, gate: G13, title: "44-state RGB565/C8 WCAG/CVD audit" }
+  - { id: PG-F-024, owner: wave2/sbc, wave: "0.0.1", status: done, gate: G16, title: "Wave 2 sbc.sn and tracked abi/sbc.h" }
+  - { id: PG-F-025, owner: pg-web, wave: "0.0.1", status: done, gate: W5, title: "Zero-wgpu GLYPH_GRID_WGSL and Canvas2dBackend" }
+  - { id: PG-F-026, owner: pg-web, wave: "0.0.1", status: done, gate: VER-SURF-67, title: "DOM IME/ARIA/find bridge and CSP guards" }
+  - { id: PG-F-027, owner: pg-widgets, wave: "0.0.1", status: done, gate: W3, title: "VirtualViewport, CodeEditor, UnifiedDiff widgets" }
+  - { id: PG-F-028, owner: pg-widgets, wave: "0.0.1", status: done, gate: VER-SURF-06, title: "CommandPalette, SafetyCapsuleCard, TileWallboard" }
+  - { id: PG-F-029, owner: pg-diff, wave: "0.0.1", status: done, gate: VER-SURF-66, title: "P6 PPM decoder, pixeldiff, heatmap, swatch sheets" }
+  - { id: PG-F-030, owner: pg-shell, wave: "0.0.1", status: done, gate: G20, title: "PrangriWorkbench and 20-gate srx-gui CLI" }
+  - { id: PG-F-031, owner: pg-sbc, wave: "0.1.0", status: planned, gate: G14, title: "Physical 512 MiB Pi Zero 2 W validation" }
+  - { id: PG-F-032, owner: pg-ffi, wave: "0.2.0", status: planned, gate: VER-SURF-36, title: "OS CJK IME/1x-DPI spike and pg-ffi leaf" }
+
+anti_features:
+  - { id: PG-AF-001, title: "Embedded Chromium, Electron, or WebView primary shell" }
+  - { id: PG-AF-002, title: "Linking wgpu or naga inside pg-web wasm32" }
+  - { id: PG-AF-003, title: "Bundling OFL-1.1 or Bitstream-Vera font binaries" }
+  - { id: PG-AF-004, title: "Linking GPL, AGPL, LGPL, MPL-2.0, or cbindgen" }
+  - { id: PG-AF-005, title: "Mandatory commercial royalties for embedded deployments" }
+  - { id: PG-AF-006, title: "Unscoped unsafe blocks in pure logic crates" }
+  - { id: PG-AF-007, title: "Periodic 60 Hz or 120 Hz timers when UI is dormant" }
+  - { id: PG-AF-008, title: "Permanent dual Rust and .sn module implementations" }
+  - { id: PG-AF-009, title: "Client-side .js or .mjs scripts on prangri.sharbh.dev" }
+  - { id: PG-AF-010, title: "Publishing Target budgets as Measured benchmarks" }

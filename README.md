@@ -186,7 +186,10 @@ cargo test --workspace
 cargo run --bin srx-sbc -- workloads --json
 cargo run --bin srx-gui -- gates --json
 
-# Verify the zero-JS static website (prangri.sharbh.dev)
+# Render a deterministic proof frame to PPM
+cargo run --bin srx-gui -- preview-ppm --out /tmp/prangri-preview.ppm
+
+# Verify the zero-JS static website (prangri.sharbh.dev) and governance checks
 cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
 ```
 
@@ -215,7 +218,11 @@ cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
 | `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
 | `design/` | Toolkit architecture briefs, layout studies, website design, and competitive audits (`gui.md`, `portal.md`, `renderer.md`, `sbc.md`). |
 | `specs/` | Normative scene-graph, GPU compositor, input, accessibility, and SBC specifications (`renderer.md`, `sbc.md`). |
-| `adr/` | Architecture Decision Records (`0001-toolkit.md`, `0002-sbc-architecture.md`, `0003-shulni-exclusive.md`). |
+| `adr/` | Architecture Decision Records (`0001-toolkit.md`–`0005-namespace-and-governance.md`). |
+| `principles/` | Ten normative constitutional principles (`P-01`–`P-10`) with `M-01` precedence. |
+| `features/` | Six-surface capability matrix, sensible defaults, freeze ledger (`PG-F-001`–`032`), and YAML ledger. |
+| `dossiers/` | Sixteen contemporary GUI toolkit dossiers across language, IDE, and Misery-Floor lineages. |
+| `plan/` | Git-native backlog (`8` epics, `18` tasks) with acyclic TOML dependency DAG. |
 | `probes/sbc/` | Wave 0 throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`). |
 | `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
 | `wave2/runtime/` | Wave 2 Shulni runtime state machines (`runtime.sn`), tracked ABI header (`abi/runtime.h`), and UBSan parity harness (`runtime_harness.c`). |
@@ -247,11 +254,16 @@ Explore the full Trinity: [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`, cente
 
 | Doc | Contents |
 | :--- | :--- |
-| [AGENTS.md](./AGENTS.md) | Clean-room rules, license allowlist, naming, and ASD-STE100 standard. |
-| [design/README.md](./design/README.md) | Design documents and toolkit architecture index. |
+| [principles/README.md](./principles/README.md) | Normative constitution (`P-01`–`P-10`) and conflict precedence. |
+| [design/README.md](./design/README.md) | Vision (`prangri.md`), architecture, roadmap, GTM, workflows, journeys, and technical designs. |
+| [features/README.md](./features/README.md) | Six-surface capability matrix, sensible defaults, and feature freeze ledger. |
+| [dossiers/README.md](./dossiers/README.md) | Sixteen contemporary GUI toolkit dossiers and verdict matrix. |
+| [plan/README.md](./plan/README.md) | Git-native backlog (`8` epics, `18` tasks) and Mermaid dependency DAG. |
+| [brand/DESIGN.md](./brand/DESIGN.md) | Prangri visual design system, quantized palette rules, and iconography. |
 | [specs/README.md](./specs/README.md) | Normative `pg` toolkit specification index. |
-| [adr/README.md](./adr/README.md) | Architecture Decision Records index. |
-| [CONTRIBUTING.md](./CONTRIBUTING.md) | Contribution workflow, commit signing, and review rules. |
+| [adr/README.md](./adr/README.md) | Architecture Decision Records (`0001`–`0005`). |
+| [AGENTS.md](./AGENTS.md) | Clean-room rules, license allowlist, naming, and ASD-STE100 standard. |
+| [CONTRIBUTING.md](./CONTRIBUTING.md) | Worktree workflow, commit signing, hooks, and review rules. |
 | [SECURITY.md](./SECURITY.md) | Vulnerability reporting process and security scope. |
 
 ---
