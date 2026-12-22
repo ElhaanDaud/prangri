@@ -12,7 +12,11 @@ members = [
     "crates/pg-web",
     "crates/pg-widgets",
 ]
-exclude = ["crates/pg-site"]
+exclude = [
+    "crates/pg-site",
+    "crates/pg-arcade",
+    "crates/pg-arcade-sys",
+]
 
 [workspace.package]
 version = "0.0.1"

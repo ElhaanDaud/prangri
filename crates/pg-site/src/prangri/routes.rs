@@ -1,6 +1,6 @@
 use crate::core::edge::{
-    CLOUDFLARE_HEADERS, CLOUDFLARE_REDIRECTS, build_changelog_rss, build_robots_txt,
-    build_sitemap_xml,
+    CLOUDFLARE_HEADERS, CLOUDFLARE_HEADERS_ARCADE_SECTION, CLOUDFLARE_REDIRECTS,
+    build_changelog_rss, build_robots_txt, build_sitemap_xml,
 };
 use crate::core::error::SiteError;
 use crate::core::markdown::{MarkdownContext, html_escape, protect_emails, render_markdown_doc};
@@ -19,18 +19,31 @@ const REPO_URL: &str = "https://github.com/SharbhDev/prangri";
 const REPO_BLOB_BASE: &str = "https://github.com/SharbhDev/prangri/blob/main";
 const REPO_TREE_BASE: &str = "https://github.com/SharbhDev/prangri/tree/main";
 
+#[derive(Debug, Clone)]
+pub struct ArcadeAssets {
+    pub wasm_sri: String,
+    pub boot_sri: String,
+    pub wasm_gzip_bytes: usize,
+    pub boot_js_gzip_bytes: usize,
+}
+
 pub fn emit_site(
     data: &SiteData,
     proofs: &ProofBundle,
     resolver: &UrlResolver,
     git_sha: &str,
+    arcade: Option<&ArcadeAssets>,
     out_dir: &Path,
 ) -> Result<usize, SiteError> {
     let route_map = build_route_map(data);
     let mut pages: BTreeMap<String, String> = BTreeMap::new();
     let mut static_files: BTreeMap<String, String> = BTreeMap::new();
 
-    static_files.insert("_headers".to_owned(), CLOUDFLARE_HEADERS.to_owned());
+    let mut headers = CLOUDFLARE_HEADERS.to_owned();
+    if arcade.is_some() {
+        headers.push_str(CLOUDFLARE_HEADERS_ARCADE_SECTION);
+    }
+    static_files.insert("_headers".to_owned(), headers);
     static_files.insert("_redirects".to_owned(), CLOUDFLARE_REDIRECTS.to_owned());
 
     let ctx = ShellCtx {
@@ -218,6 +231,30 @@ pub fn emit_site(
         ),
     );
 
+    // CAPSULE: OCCLUDE (progressive-enhancement WebGL2 arcade or pure-HTML/CSS drill)
+    let capsule_body = render_capsule_page(arcade.is_some(), resolver);
+    let mut capsule_html = page_shell(
+        &ctx,
+        "/play/capsule/",
+        "CAPSULE: OCCLUDE",
+        "Interactive INV-GUI-08 occlusion and clipboard quarantine arcade for Prangri.",
+        false,
+        &capsule_body,
+    );
+    if let Some(assets) = arcade {
+        let script = format!(
+            "<script type=\"module\" src=\"{}\" integrity=\"{}\" crossorigin=\"anonymous\" data-wasm-url=\"{}\" data-wasm-integrity=\"{}\"></script>\n",
+            html_escape(&resolver.asset("arcade/boot.js")),
+            html_escape(&assets.boot_sri),
+            html_escape(&resolver.asset("arcade/pg_arcade.wasm")),
+            html_escape(&assets.wasm_sri),
+        );
+        capsule_html = capsule_html
+            .replace("0 B JS &middot; 0 B WASM", "Scoped WebGL2 Arcade")
+            .replace("</body>", &format!("{script}</body>"));
+    }
+    pages.insert("/play/capsule/".to_owned(), capsule_html);
+
     // 404
     let not_found = format!(
         "<h1>404 — Page Not Found</h1>\n\
@@ -287,6 +324,80 @@ pub fn emit_site(
     }
 
     Ok(pages.len())
+}
+
+fn render_capsule_page(arcade_enabled: bool, resolver: &UrlResolver) -> String {
+    let classic = format!(
+        "<div class=\"arcade-classic-drill\">\n\
+<div class=\"eyebrow\">PURE-HTML/CSS FALLBACK DRILL &middot; 0 B JS</div>\n\
+<h2>INV-GUI-08 &amp; Clipboard Quarantine Check</h2>\n\
+<p class=\"muted\">Zero JavaScript required. Inspect each hostile UI event and choose the rule that keeps <code>SafetyCapsuleCard</code> safe.</p>\n\
+<div class=\"grid grid-2\">\n\
+<div class=\"card\"><h3>1. Malformed ANSI / OSC / Bidi Paste</h3><p><code>pg-platform</code> strips hostile escape and bidi control sequences before text reaches widgets.</p><span class=\"status-pill status-pill--ok\">Action: QUARANTINE (F/1)</span></div>\n\
+<div class=\"card\"><h3>2. Clickjack Popover Veil</h3><p><code>INV-GUI-08</code> rejects any untrusted overlay placed above a sealed <code>SafetyCapsuleCard</code>.</p><span class=\"status-pill status-pill--warn\">Action: SHIELD (F/1 or X)</span></div>\n\
+<div class=\"card\"><h3>3. SignalGraph Feedback Cycle</h3><p><code>pg-layout</code> breaks reactive graph cycles before they stall the frame budget.</p><span class=\"status-pill status-pill--info\">Action: BREAK (E/3)</span></div>\n\
+<div class=\"card\"><h3>4. Rogue Idle Redraw Timer</h3><p><code>W1</code> clamps idle redraws to 0 Hz when no input or animation runs.</p><span class=\"status-pill status-pill--danger\">Action: ZERO-HZ (F/1)</span></div>\n\
+</div>\n\
+<p class=\"muted\">Review static visual proofs on <a href=\"{}\">/proofs/</a> or browse all crates on <a href=\"{}\">/crates/</a>.</p>\n\
+</div>\n",
+        html_escape(&resolver.href("/proofs/")),
+        html_escape(&resolver.href("/crates/")),
+    );
+
+    if !arcade_enabled {
+        return format!(
+            "<!--email_off-->\n<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / Play / CAPSULE: OCCLUDE</p>\n\
+<div class=\"eyebrow\">PRANGRI ARCADE &middot; 0 B JS &middot; 0 B WASM</div>\n\
+<h1>CAPSULE: OCCLUDE</h1>\n\
+<p class=\"lead\">Static pure-HTML/CSS safety invariant drill for <code>pg-platform</code>, <code>pg-layout</code>, <code>pg-widgets</code>, and <code>pg-sbc</code>.</p>\n\
+{classic}<!--/email_off-->\n",
+            html_escape(&resolver.href("/")),
+        );
+    }
+
+    format!(
+        "<!--email_off-->\n<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / Play / CAPSULE: OCCLUDE</p>\n\
+<div class=\"eyebrow\">PRANGRI ARCADE &middot; SCOPED WEBGL2 WASM</div>\n\
+<h1>CAPSULE: OCCLUDE</h1>\n\
+<p class=\"lead\">Defend <code>SafetyCapsuleCard</code> across 3 lanes and 4 waves against clipboard spoofs, clickjack veils, contrast drift, and idle timers.</p>\n\
+<div id=\"arcade-root\" class=\"arcade-root\">\n\
+<div class=\"arcade-stage\" aria-label=\"CAPSULE: OCCLUDE 3D WebGL2 Arcade\">\n\
+<div class=\"arcade-canvas-wrap\">\n\
+<canvas id=\"arcade-canvas\" class=\"arcade-canvas\" width=\"960\" height=\"540\" aria-label=\"CAPSULE: OCCLUDE 3D sapphire viewport\"></canvas>\n\
+<div class=\"arcade-veil\" role=\"alert\">INV-GUI-08 clickjack popover veil active. Press X or Dismiss Veil.</div>\n\
+</div>\n\
+<div class=\"arcade-hud\">\n\
+<div class=\"arcade-hud-metrics\">\n\
+<span>WAVE <strong id=\"arcade-wave\">1</strong>/4</span>\n\
+<span>HP <strong id=\"arcade-hp\">100</strong></span>\n\
+<span>SCORE <strong id=\"arcade-score\">0</strong></span>\n\
+<span>FOCUS <strong id=\"arcade-focus\">50</strong>%</span>\n\
+</div>\n\
+<span class=\"badge-pill\">Arcade Telemetry (pg-sbc ABI v1 Schema)</span>\n\
+</div>\n\
+<p id=\"arcade-status\" class=\"arcade-status\" role=\"status\" aria-live=\"polite\">Press Ignite Crest to start WebAudio cues and the daily UTC seed.</p>\n\
+<div class=\"arcade-controls\">\n\
+<button type=\"button\" id=\"arcade-start\" class=\"btn btn-primary\">Ignite Crest</button>\n\
+<button type=\"button\" id=\"arcade-xray-btn\" class=\"btn\">X-Ray Blueprint (X)</button>\n\
+<button type=\"button\" id=\"arcade-copy\" class=\"btn\">Copy Rank Summary</button>\n\
+<button type=\"button\" id=\"arcade-classic\" class=\"btn\">Classic Pure-CSS Drill</button>\n\
+</div>\n\
+<div class=\"arcade-presets\" role=\"group\" aria-label=\"Wave-4 StranglerSeam presets\">\n\
+<button type=\"button\" class=\"btn\" data-preset=\"0\">LockOverlayZ</button>\n\
+<button type=\"button\" class=\"btn\" data-preset=\"1\">QuarantineClipboard</button>\n\
+<button type=\"button\" class=\"btn\" data-preset=\"2\">ThrottleIdleZeroHz</button>\n\
+</div>\n\
+<aside class=\"arcade-xray\" aria-label=\"X-Ray Blueprint rule inspector\">\n\
+<strong>Active Rule:</strong> <code id=\"arcade-rule\">seam.check(ev) =&gt; inv_gui_08 &amp;&amp; g13_ok</code>\n\
+<p class=\"muted\">Controls: A/D or Arrows switch lanes &middot; F/1 Shield/Quarantine &middot; P/2 Pass &middot; E/3 Break/Audit &middot; Space Focus &middot; X X-Ray &middot; Esc Dismiss.</p>\n\
+</aside>\n\
+</div>\n\
+<div class=\"arcade-classic-wrap\">\n\
+{classic}\n\
+</div>\n\
+</div>\n<!--/email_off-->\n",
+        html_escape(&resolver.href("/")),
+    )
 }
 
 struct ShellCtx<'a> {

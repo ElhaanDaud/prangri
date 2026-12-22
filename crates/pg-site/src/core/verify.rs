@@ -9,6 +9,11 @@ use std::path::{Path, PathBuf};
 pub const PAGE_GZIP_HARD_CAP: usize = 153_600;
 pub const PROOF_PNG_HARD_CAP: u64 = 102_400;
 pub const SITE_TOTAL_HARD_CAP: u64 = 12 * 1024 * 1024;
+pub const ARCADE_WASM_GZIP_HARD_CAP: usize = 512_000;
+pub const ARCADE_BOOT_JS_GZIP_HARD_CAP: usize = 4_096;
+const ARCADE_ROUTE_REL: &str = "play/capsule/index.html";
+const ARCADE_BOOT_REL: &str = "assets/arcade/boot.js";
+const ARCADE_WASM_REL: &str = "assets/arcade/pg_arcade.wasm";
 
 #[derive(Debug, Clone)]
 pub struct VerifyStats {
@@ -33,6 +38,15 @@ pub fn verify_site(
     out_dir: &Path,
     base_path: &str,
 ) -> Result<VerifyStats, SiteError> {
+    verify_site_with_arcade(repo_root, out_dir, base_path, false)
+}
+
+pub fn verify_site_with_arcade(
+    repo_root: &Path,
+    out_dir: &Path,
+    base_path: &str,
+    arcade_active: bool,
+) -> Result<VerifyStats, SiteError> {
     let repo_js = count_repo_js_files(repo_root)?;
     if repo_js > 0 {
         return Err(SiteError::SecurityViolation(format!(
@@ -40,26 +54,49 @@ pub fn verify_site(
         )));
     }
 
-    let mut js_count = 0usize;
-    let mut wasm_count = 0usize;
-    let mut total_bytes = 0u64;
-    let mut html_files = Vec::new();
-    let mut all_rel_paths = Vec::new();
-    walk_out(
-        out_dir,
-        out_dir,
-        &mut js_count,
-        &mut wasm_count,
-        &mut total_bytes,
-        &mut html_files,
-        &mut all_rel_paths,
-    )?;
+    let mut acc = WalkAcc::default();
+    walk_out(out_dir, out_dir, &mut acc)?;
 
-    if js_count > 0 || wasm_count > 0 {
-        return Err(SiteError::SecurityViolation(format!(
-            "Static output contains {js_count} .js and {wasm_count} .wasm file(s); expected 0."
-        )));
+    for rel in &acc.js_files {
+        if !(arcade_active && rel == ARCADE_BOOT_REL) {
+            return Err(SiteError::SecurityViolation(format!(
+                "Unexpected .js file '{rel}' in static output."
+            )));
+        }
     }
+    for rel in &acc.wasm_files {
+        if !(arcade_active && rel == ARCADE_WASM_REL) {
+            return Err(SiteError::SecurityViolation(format!(
+                "Unexpected .wasm file '{rel}' in static output."
+            )));
+        }
+    }
+    if arcade_active {
+        let wasm_path = out_dir.join(ARCADE_WASM_REL);
+        let boot_path = out_dir.join(ARCADE_BOOT_REL);
+        if !wasm_path.is_file() || !boot_path.is_file() {
+            return Err(SiteError::SecurityViolation(
+                "Arcade mode enabled but staged assets/arcade/ files are missing.".to_owned(),
+            ));
+        }
+        let wasm_gz = deterministic_gzip_len(&fs::read(&wasm_path)?)?;
+        let boot_gz = deterministic_gzip_len(&fs::read(&boot_path)?)?;
+        if wasm_gz > ARCADE_WASM_GZIP_HARD_CAP {
+            return Err(SiteError::BudgetExceeded(format!(
+                "{ARCADE_WASM_REL} gzip {wasm_gz} B exceeds {ARCADE_WASM_GZIP_HARD_CAP} B cap."
+            )));
+        }
+        if boot_gz > ARCADE_BOOT_JS_GZIP_HARD_CAP {
+            return Err(SiteError::BudgetExceeded(format!(
+                "{ARCADE_BOOT_REL} gzip {boot_gz} B exceeds {ARCADE_BOOT_JS_GZIP_HARD_CAP} B cap."
+            )));
+        }
+    }
+    let js_count = acc.js_files.len();
+    let wasm_count = acc.wasm_files.len();
+    let total_bytes = acc.total_bytes;
+    let html_files = acc.html_files;
+    let all_rel_paths = acc.all_rel_paths;
 
     for rel in &all_rel_paths {
         if rel.contains("brand/drafts/") || rel.contains("brand/social/") {
@@ -97,18 +134,7 @@ pub fn verify_site(
         ));
     }
     let headers = fs::read_to_string(&headers_path)?;
-    for required in [
-        "script-src 'none'",
-        "frame-ancestors 'none'",
-        "form-action 'none'",
-        "X-Frame-Options: DENY",
-    ] {
-        if !headers.contains(required) {
-            return Err(SiteError::SecurityViolation(format!(
-                "_headers missing required directive '{required}'."
-            )));
-        }
-    }
+    verify_cloudflare_headers(&headers, arcade_active)?;
 
     let css_path = out_dir.join("assets/site.css");
     if css_path.is_file() {
@@ -130,8 +156,20 @@ pub fn verify_site(
             .to_string_lossy()
             .replace('\\', "/");
 
+        if arcade_active && rel_out == ARCADE_ROUTE_REL {
+            verify_arcade_script_tag(out_dir, &rel_out, &html)?;
+            if lower.contains("<noscript") {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: forbidden <noscript> tag; use normal-DOM fallback."
+                )));
+            }
+        } else if lower.contains("<script") {
+            return Err(SiteError::SecurityViolation(format!(
+                "{rel_out}: forbidden token '<script' detected."
+            )));
+        }
+
         for banned in [
-            "<script",
             "href=\"javascript:",
             "src=\"javascript:",
             "action=\"javascript:",
@@ -215,6 +253,145 @@ pub fn verify_site(
     })
 }
 
+fn verify_cloudflare_headers(headers: &str, allow_arcade: bool) -> Result<(), SiteError> {
+    let mut sections: Vec<(String, Vec<String>)> = Vec::new();
+    for line in headers.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if !line.starts_with(' ') && !line.starts_with('\t') {
+            sections.push((trimmed.to_owned(), Vec::new()));
+        } else if let Some((_, lines)) = sections.last_mut() {
+            lines.push(trimmed.to_owned());
+        }
+    }
+    let global = sections
+        .iter()
+        .find(|(pat, _)| pat == "/*")
+        .map(|(_, l)| l.join("\n"))
+        .ok_or_else(|| SiteError::SecurityViolation("_headers missing '/*' section.".to_owned()))?;
+    for required in [
+        "script-src 'none'",
+        "frame-ancestors 'none'",
+        "form-action 'none'",
+        "X-Frame-Options: DENY",
+    ] {
+        if !global.contains(required) {
+            return Err(SiteError::SecurityViolation(format!(
+                "_headers '/*' missing required directive '{required}'."
+            )));
+        }
+    }
+    let arcade_sec = sections.iter().find(|(pat, _)| pat == "/play/capsule/*");
+    if allow_arcade {
+        let (_, lines) = arcade_sec.ok_or_else(|| {
+            SiteError::SecurityViolation("_headers missing '/play/capsule/*' section.".to_owned())
+        })?;
+        let joined = lines.join("\n");
+        for req in [
+            "! Content-Security-Policy",
+            "'wasm-unsafe-eval'",
+            "connect-src 'self'",
+            "worker-src 'none'",
+            "frame-ancestors 'none'",
+        ] {
+            if !joined.contains(req) {
+                return Err(SiteError::SecurityViolation(format!(
+                    "_headers '/play/capsule/*' missing '{req}'."
+                )));
+            }
+        }
+        if joined.contains("blob:") || joined.contains("data:") {
+            return Err(SiteError::SecurityViolation(
+                "_headers '/play/capsule/*' must not allow blob: or data:.".to_owned(),
+            ));
+        }
+        for line in lines {
+            if let Some((name, _)) = line.split_once(':')
+                && !name.trim().eq_ignore_ascii_case("content-security-policy")
+            {
+                return Err(SiteError::SecurityViolation(format!(
+                    "_headers '/play/capsule/*' duplicates non-CSP header '{}'.",
+                    name.trim()
+                )));
+            }
+        }
+    } else if headers.contains("wasm-unsafe-eval") || arcade_sec.is_some() {
+        return Err(SiteError::SecurityViolation(
+            "Non-arcade _headers must not contain wasm-unsafe-eval or /play/capsule/* override."
+                .to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn verify_arcade_script_tag(out_dir: &Path, rel_out: &str, html: &str) -> Result<(), SiteError> {
+    let lower = html.to_ascii_lowercase();
+    let count = lower.matches("<script").count();
+    if count != 1 {
+        return Err(SiteError::SecurityViolation(format!(
+            "{rel_out}: expected exactly 1 <script> tag on arcade page, found {count}."
+        )));
+    }
+    let start = lower.find("<script").unwrap_or(0);
+    let end_open = html[start..]
+        .find('>')
+        .ok_or_else(|| SiteError::SecurityViolation("Unclosed <script> tag.".to_owned()))?;
+    let tag = &html[start..start + end_open + 1];
+    let after_open = &html[start + end_open + 1..];
+    let Some(close_idx) = after_open.to_ascii_lowercase().find("</script>") else {
+        return Err(SiteError::SecurityViolation(
+            "Missing </script> closing tag on arcade page.".to_owned(),
+        ));
+    };
+    if !after_open[..close_idx].trim().is_empty() {
+        return Err(SiteError::SecurityViolation(
+            "Arcade <script> tag must have an empty body.".to_owned(),
+        ));
+    }
+    for req in [
+        "type=\"module\"",
+        "crossorigin=\"anonymous\"",
+        "data-wasm-url=\"",
+        "data-wasm-integrity=\"sha256-",
+        "integrity=\"sha256-",
+    ] {
+        if !tag.contains(req) {
+            return Err(SiteError::SecurityViolation(format!(
+                "Arcade <script> tag missing '{req}'."
+            )));
+        }
+    }
+    let boot_sri = parse_str_attr(tag, "integrity=\"")
+        .ok_or_else(|| SiteError::SecurityViolation("Missing boot.js integrity.".to_owned()))?;
+    let wasm_sri = parse_str_attr(tag, "data-wasm-integrity=\"").ok_or_else(|| {
+        SiteError::SecurityViolation("Missing pg_arcade.wasm integrity.".to_owned())
+    })?;
+    let expected_boot = crate::core::edge::sha256_sri(&fs::read(out_dir.join(ARCADE_BOOT_REL))?);
+    let expected_wasm = crate::core::edge::sha256_sri(&fs::read(out_dir.join(ARCADE_WASM_REL))?);
+    if boot_sri != expected_boot {
+        return Err(SiteError::SecurityViolation(format!(
+            "boot.js SRI mismatch: HTML has '{boot_sri}', disk is '{expected_boot}'."
+        )));
+    }
+    if wasm_sri != expected_wasm {
+        return Err(SiteError::SecurityViolation(format!(
+            "pg_arcade.wasm SRI mismatch: HTML has '{wasm_sri}', disk is '{expected_wasm}'."
+        )));
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+struct WalkAcc {
+    js_files: Vec<String>,
+    wasm_files: Vec<String>,
+    total_bytes: u64,
+    html_files: Vec<PathBuf>,
+    all_rel_paths: Vec<String>,
+}
+
 fn count_repo_js_files(repo_root: &Path) -> Result<usize, SiteError> {
     let mut count = 0usize;
     walk_repo_for_js(repo_root, &mut count)?;
@@ -248,41 +425,28 @@ fn walk_repo_for_js(dir: &Path, count: &mut usize) -> Result<(), SiteError> {
     Ok(())
 }
 
-fn walk_out(
-    root: &Path,
-    dir: &Path,
-    js_count: &mut usize,
-    wasm_count: &mut usize,
-    total_bytes: &mut u64,
-    html_files: &mut Vec<PathBuf>,
-    all_rel_paths: &mut Vec<String>,
-) -> Result<(), SiteError> {
+fn walk_out(root: &Path, dir: &Path, acc: &mut WalkAcc) -> Result<(), SiteError> {
     let mut entries: Vec<_> = fs::read_dir(dir)?.filter_map(Result::ok).collect();
     entries.sort_by_key(|e| e.file_name());
     for entry in entries {
         let path = entry.path();
         let meta = entry.metadata()?;
         if meta.is_dir() {
-            walk_out(
-                root,
-                &path,
-                js_count,
-                wasm_count,
-                total_bytes,
-                html_files,
-                all_rel_paths,
-            )?;
+            walk_out(root, &path, acc)?;
         } else if meta.is_file() {
-            *total_bytes += meta.len();
-            if let Ok(rel) = path.strip_prefix(root) {
-                all_rel_paths.push(rel.to_string_lossy().replace('\\', "/"));
-            }
+            acc.total_bytes += meta.len();
+            let rel = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
             match path.extension().and_then(|e| e.to_str()) {
-                Some("js") | Some("mjs") => *js_count += 1,
-                Some("wasm") => *wasm_count += 1,
-                Some("html") => html_files.push(path),
+                Some("js") | Some("mjs") => acc.js_files.push(rel.clone()),
+                Some("wasm") => acc.wasm_files.push(rel.clone()),
+                Some("html") => acc.html_files.push(path),
                 _ => {}
             }
+            acc.all_rel_paths.push(rel);
         }
     }
     Ok(())

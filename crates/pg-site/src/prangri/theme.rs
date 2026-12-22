@@ -5,6 +5,7 @@ use std::fs;
 use std::path::Path;
 
 pub const SITE_CSS: &str = include_str!("../../assets/tokens.css");
+pub const ARCADE_CSS: &str = include_str!("../../assets/arcade.css");
 
 pub fn write_theme_and_assets(
     repo_root: &Path,
@@ -15,6 +16,8 @@ pub fn write_theme_and_assets(
     fs::create_dir_all(&assets_dir)?;
 
     let mut css = String::from(SITE_CSS);
+    css.push('\n');
+    css.push_str(ARCADE_CSS);
     css.push('\n');
     css.push_str(&emit_prangri_token_css(themes));
     fs::write(assets_dir.join("site.css"), css)?;

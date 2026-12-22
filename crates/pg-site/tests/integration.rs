@@ -52,6 +52,7 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
         out: out.clone(),
         origin: "https://prangri.sharbh.dev".to_owned(),
         base_path: "/".to_owned(),
+        arcade_dir: None,
     };
     let manifest = build_site(&opts)?;
     assert_eq!(manifest.js_file_count, 0);
@@ -149,12 +150,14 @@ fn build_is_bit_for_bit_deterministic() -> Result<(), Box<dyn Error>> {
         out: out_a.clone(),
         origin: "https://prangri.sharbh.dev".to_owned(),
         base_path: "/".to_owned(),
+        arcade_dir: None,
     })?;
     build_site(&BuildOptions {
         repo,
         out: out_b.clone(),
         origin: "https://prangri.sharbh.dev".to_owned(),
         base_path: "/".to_owned(),
+        arcade_dir: None,
     })?;
 
     let mut files_a = BTreeMap::new();
@@ -183,6 +186,7 @@ fn origin_override_removes_default_hostname() -> Result<(), Box<dyn Error>> {
         out: out.clone(),
         origin: "https://prangri.example".to_owned(),
         base_path: "/".to_owned(),
+        arcade_dir: None,
     })?;
 
     let index = fs::read_to_string(out.join("index.html"))?;
@@ -213,5 +217,87 @@ fn mermaid_compiler_handles_flowcharts_without_overlap() -> Result<(), Box<dyn E
             );
         }
     }
+    Ok(())
+}
+
+#[test]
+fn arcade_airlock_pins_sri_and_blocks_tampering() -> Result<(), Box<dyn Error>> {
+    use pg_site::core::verify::verify_site_with_arcade;
+
+    let repo = repo_root();
+    let stage = temp_out("arcade-stage");
+    fs::create_dir_all(&stage)?;
+    fs::write(stage.join("pg_arcade.wasm"), b"\x00asm\x01\x00\x00\x00")?;
+    fs::write(stage.join("boot.js"), b"console.log('ok');\n")?;
+
+    let web_out = temp_out("arcade-web");
+    let manifest = build_site(&BuildOptions {
+        repo: repo.clone(),
+        out: web_out.clone(),
+        origin: "https://prangri.sharbh.dev".to_owned(),
+        base_path: "/".to_owned(),
+        arcade_dir: Some(stage.clone()),
+    })?;
+    assert_eq!(manifest.js_file_count, 1);
+    assert_eq!(manifest.wasm_file_count, 1);
+    assert!(manifest.extras.contains_key("arcade_wasm_gzip_bytes"));
+    assert!(manifest.extras.contains_key("arcade_boot_js_gzip_bytes"));
+
+    let cap_html = fs::read_to_string(web_out.join("play/capsule/index.html"))?;
+    assert!(cap_html.contains("data-wasm-integrity=\"sha256-"));
+    assert!(cap_html.contains("integrity=\"sha256-"));
+    assert!(!cap_html.contains("<noscript"));
+    let proofs_html = fs::read_to_string(web_out.join("proofs/index.html"))?;
+    assert!(!proofs_html.contains("<script"));
+
+    // Negative 1: tampered WASM breaks SRI.
+    let wasm_path = web_out.join("assets/arcade/pg_arcade.wasm");
+    let orig_wasm = fs::read(&wasm_path)?;
+    fs::write(&wasm_path, b"\x00asm\x01\x00\x00\x01")?;
+    assert!(verify_site_with_arcade(&repo, &web_out, "/", true).is_err());
+    fs::write(&wasm_path, &orig_wasm)?;
+
+    // Negative 2: tampered boot.js breaks SRI.
+    let boot_path = web_out.join("assets/arcade/boot.js");
+    let orig_boot = fs::read(&boot_path)?;
+    fs::write(&boot_path, b"console.log('tampered');\n")?;
+    assert!(verify_site_with_arcade(&repo, &web_out, "/", true).is_err());
+    fs::write(&boot_path, &orig_boot)?;
+
+    // Negative 3: extra <script> on /proofs/ rejected.
+    let proofs_path = web_out.join("proofs/index.html");
+    let orig_proofs = fs::read_to_string(&proofs_path)?;
+    fs::write(
+        &proofs_path,
+        orig_proofs.replace("</body>", "<script></script></body>"),
+    )?;
+    assert!(verify_site_with_arcade(&repo, &web_out, "/", true).is_err());
+    fs::write(&proofs_path, &orig_proofs)?;
+
+    // Negative 4: missing ! Content-Security-Policy detach rejected.
+    let headers_path = web_out.join("_headers");
+    let orig_headers = fs::read_to_string(&headers_path)?;
+    fs::write(
+        &headers_path,
+        orig_headers.replace("  ! Content-Security-Policy\n", ""),
+    )?;
+    assert!(verify_site_with_arcade(&repo, &web_out, "/", true).is_err());
+
+    // Negative 5: blob: in CSP rejected.
+    fs::write(
+        &headers_path,
+        orig_headers.replace("connect-src 'self'", "connect-src 'self' blob:"),
+    )?;
+    assert!(verify_site_with_arcade(&repo, &web_out, "/", true).is_err());
+    fs::write(&headers_path, &orig_headers)?;
+
+    // Negative 6: unexpected .js file rejected.
+    let rogue = web_out.join("assets/rogue.js");
+    fs::write(&rogue, b"x")?;
+    assert!(verify_site_with_arcade(&repo, &web_out, "/", true).is_err());
+    let _ = fs::remove_file(&rogue);
+
+    let _ = fs::remove_dir_all(&stage);
+    let _ = fs::remove_dir_all(&web_out);
     Ok(())
 }

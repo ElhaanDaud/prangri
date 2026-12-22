@@ -10,6 +10,7 @@ pub struct BuildOptions {
     pub out: PathBuf,
     pub origin: String,
     pub base_path: String,
+    pub arcade_dir: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -18,6 +19,7 @@ pub struct CheckOptions {
     pub out: Option<PathBuf>,
     pub origin: String,
     pub base_path: String,
+    pub arcade_dir: Option<PathBuf>,
 }
 
 #[derive(Debug, Clone)]
@@ -30,8 +32,8 @@ pub enum Command {
 
 pub fn usage_text() -> &'static str {
     "Usage:
-  pg-site build --repo <dir> --out <dir> [--origin <url>] [--base-path <path>]
-  pg-site check --repo <dir> [--out <dir>] [--origin <url>] [--base-path <path>]
+  pg-site build --repo <dir> --out <dir> [--origin <url>] [--base-path <path>] [--arcade-dir <dir>]
+  pg-site check --repo <dir> [--out <dir>] [--origin <url>] [--base-path <path>] [--arcade-dir <dir>]
   pg-site --help | --version"
 }
 
@@ -66,6 +68,7 @@ fn parse_build(args: &[String]) -> Result<Command, SiteError> {
     let mut out: Option<PathBuf> = None;
     let mut origin = DEFAULT_ORIGIN.to_owned();
     let mut base_path = DEFAULT_BASE_PATH.to_owned();
+    let mut arcade_dir: Option<PathBuf> = None;
 
     let mut i = 0;
     while i < args.len() {
@@ -76,6 +79,7 @@ fn parse_build(args: &[String]) -> Result<Command, SiteError> {
             "--out" => out = Some(PathBuf::from(next_value(args, &mut i, flag)?)),
             "--origin" => origin = next_value(args, &mut i, flag)?,
             "--base-path" => base_path = next_value(args, &mut i, flag)?,
+            "--arcade-dir" => arcade_dir = Some(PathBuf::from(next_value(args, &mut i, flag)?)),
             other => {
                 return Err(SiteError::CliUsage(format!(
                     "Unknown flag '{other}' for build."
@@ -92,6 +96,7 @@ fn parse_build(args: &[String]) -> Result<Command, SiteError> {
         out: resolved_out,
         origin,
         base_path,
+        arcade_dir,
     }))
 }
 
@@ -100,6 +105,7 @@ fn parse_check(args: &[String]) -> Result<Command, SiteError> {
     let mut out: Option<PathBuf> = None;
     let mut origin = DEFAULT_ORIGIN.to_owned();
     let mut base_path = DEFAULT_BASE_PATH.to_owned();
+    let mut arcade_dir: Option<PathBuf> = None;
 
     let mut i = 0;
     while i < args.len() {
@@ -110,6 +116,7 @@ fn parse_check(args: &[String]) -> Result<Command, SiteError> {
             "--out" => out = Some(PathBuf::from(next_value(args, &mut i, flag)?)),
             "--origin" => origin = next_value(args, &mut i, flag)?,
             "--base-path" => base_path = next_value(args, &mut i, flag)?,
+            "--arcade-dir" => arcade_dir = Some(PathBuf::from(next_value(args, &mut i, flag)?)),
             other => {
                 return Err(SiteError::CliUsage(format!(
                     "Unknown flag '{other}' for check."
@@ -124,5 +131,6 @@ fn parse_check(args: &[String]) -> Result<Command, SiteError> {
         out,
         origin,
         base_path,
+        arcade_dir,
     }))
 }

@@ -110,6 +110,20 @@ jobs:
         with:
           command: check
 
+      - name: Run cargo-deny on pg-arcade
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --config deny.toml
+          manifest-path: crates/pg-arcade/Cargo.toml
+
+      - name: Run cargo-deny on pg-arcade-sys
+        uses: EmbarkStudios/cargo-deny-action@v2
+        with:
+          command: check
+          arguments: --config deny.toml
+          manifest-path: crates/pg-arcade-sys/Cargo.toml
+
   site-check:
     name: pg-site
     runs-on: ubuntu-latest
@@ -123,23 +137,46 @@ jobs:
         uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+          targets: wasm32-unknown-unknown
 
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: crates/pg-site
+          workspaces: |
+            crates/pg-site
+            crates/pg-arcade
+            crates/pg-arcade-sys
 
-      - name: Check pg-site formatting
-        run: cargo fmt --manifest-path crates/pg-site/Cargo.toml -- --check
+      - name: Check pg-site and arcade formatting
+        run: |
+          cargo fmt --manifest-path crates/pg-site/Cargo.toml -- --check
+          cargo fmt --manifest-path crates/pg-arcade/Cargo.toml -- --check
+          cargo fmt --manifest-path crates/pg-arcade-sys/Cargo.toml -- --check
 
-      - name: Run pg-site Clippy
-        run: cargo clippy --manifest-path crates/pg-site/Cargo.toml --all-targets -- -D warnings
+      - name: Run pg-site and arcade Clippy (host and wasm32)
+        run: |
+          cargo clippy --manifest-path crates/pg-site/Cargo.toml --all-targets -- -D warnings
+          cargo clippy --manifest-path crates/pg-arcade/Cargo.toml --all-targets -- -D warnings
+          cargo clippy --manifest-path crates/pg-arcade-sys/Cargo.toml --all-targets -- -D warnings
+          cargo clippy --manifest-path crates/pg-arcade-sys/Cargo.toml --target wasm32-unknown-unknown -- -D warnings
 
-      - name: Run pg-site release tests
-        run: cargo test --release --manifest-path crates/pg-site/Cargo.toml
+      - name: Run pg-site and arcade release tests
+        run: |
+          cargo test --release --manifest-path crates/pg-arcade/Cargo.toml
+          cargo test --release --manifest-path crates/pg-arcade-sys/Cargo.toml
+          cargo test --release --manifest-path crates/pg-site/Cargo.toml
 
-      - name: Run pg-site full build verification
-        run: cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
+      - name: Build pg-arcade WASM and boot.js
+        run: |
+          mkdir -p target/arcade
+          cargo build --manifest-path crates/pg-arcade-sys/Cargo.toml --target wasm32-unknown-unknown --release
+          cp crates/pg-arcade-sys/target/wasm32-unknown-unknown/release/pg_arcade_sys.wasm target/arcade/pg_arcade.wasm
+          cargo run --release --manifest-path crates/pg-arcade/Cargo.toml --bin pg-arcade-boot -- --out target/arcade/boot.js
+
+      - name: Run pg-site full build verification (slim and arcade)
+        run: |
+          cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
+          cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo . --arcade-dir target/arcade
 
       - name: Run cargo-deny on pg-site
         uses: EmbarkStudios/cargo-deny-action@v2
@@ -157,10 +194,13 @@ jobs:
             --repo . \
             --out dist/website \
             --origin https://prangri.sharbh.dev \
-            --base-path /
+            --base-path / \
+            --arcade-dir target/arcade
           test -f dist/website/_headers
           test -f dist/website/_redirects
           test -f dist/website/build-manifest.json
+          test -f dist/website/assets/arcade/pg_arcade.wasm
+          test -f dist/website/assets/arcade/boot.js
 
       - name: Upload website artifact
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
@@ -212,11 +252,26 @@ jobs:
           accountId: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
           command: pages deploy dist/website --project-name=prangri-web --branch=main
 
-      - name: Verify live prangri.sharbh.dev routes, CSP headers, and git_sha
+      - name: Verify live prangri.sharbh.dev git_sha, routes, and CSP headers
         run: |
           set -euo pipefail
           base="https://prangri.sharbh.dev"
-          for path in "/" "/proofs/" "/crates/" "/docs/" "/brand/" "/glossary/" "/llms.txt" "/rss.xml"; do
+          matched=false
+          for attempt in 1 2 3 4 5 6; do
+            manifest=$(curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "${base}/build-manifest.json")
+            if echo "$manifest" | grep -q "\"git_sha\": \"${GITHUB_SHA}\""; then
+              echo "Verified git_sha=${GITHUB_SHA} on attempt ${attempt}"
+              matched=true
+              break
+            fi
+            echo "Attempt ${attempt}: waiting for Cloudflare edge propagation..."
+            sleep 5
+          done
+          if [ "$matched" != "true" ]; then
+            echo "ERROR: build-manifest.json did not match git_sha=${GITHUB_SHA}"
+            exit 1
+          fi
+          for path in "/" "/proofs/" "/crates/" "/docs/" "/brand/" "/glossary/" "/play/capsule/" "/assets/arcade/boot.js" "/assets/arcade/pg_arcade.wasm" "/llms.txt" "/rss.xml"; do
             code=$(curl -sS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w "%{http_code}" "${base}${path}")
             echo "${base}${path} -> HTTP ${code}"
             test "$code" -eq 200
@@ -225,6 +280,8 @@ jobs:
           echo "$headers" | grep -iq "content-security-policy:.*script-src 'none'"
           echo "$headers" | grep -iq "frame-ancestors 'none'"
           echo "$headers" | grep -iq "x-frame-options: DENY"
+          arcade_headers=$(curl -sSI --retry 5 --retry-delay 2 --retry-all-errors "${base}/play/capsule/")
+          echo "$arcade_headers" | grep -iq "wasm-unsafe-eval"
           for check_path in "/" "/docs/design/renderer/"; do
             html=$(curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "${base}${check_path}")
             if echo "$html" | grep -qE 'cdn-cgi/l/email-protection|\[email protected\]|email-decode\.min\.js|cloudflareinsights\.com|rocket-loader'; then
@@ -232,14 +289,3 @@ jobs:
               exit 1
             fi
           done
-          for attempt in 1 2 3 4 5 6; do
-            manifest=$(curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "${base}/build-manifest.json")
-            if echo "$manifest" | grep -q "\"git_sha\": \"${GITHUB_SHA}\""; then
-              echo "Verified git_sha=${GITHUB_SHA} on attempt ${attempt}"
-              exit 0
-            fi
-            echo "Attempt ${attempt}: waiting for Cloudflare edge propagation..."
-            sleep 5
-          done
-          echo "ERROR: build-manifest.json did not match git_sha=${GITHUB_SHA}"
-          exit 1
