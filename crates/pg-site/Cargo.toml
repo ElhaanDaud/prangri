@@ -13,6 +13,7 @@ description = "Pure-Rust static site generator for Prangri (prangri.sharbh.dev) 
 
 [dependencies]
 pg-core = { path = "../pg-core", version = "0.0.1" }
+pg-diff = { path = "../pg-diff", version = "0.0.1" }
 pg-render = { path = "../pg-render", version = "0.0.1" }
 pg-sbc = { path = "../pg-sbc", version = "0.0.1" }
 pg-shell = { path = "../pg-shell", version = "0.0.1" }

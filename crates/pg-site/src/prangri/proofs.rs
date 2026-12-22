@@ -5,6 +5,7 @@ use crate::core::png::{
 };
 use crate::core::url::fnv1a64;
 use pg_core::{OverlayEntry, OverlayLayer, Rect};
+use pg_diff::{render_diff_heatmap, render_theme_swatch_sheet};
 use pg_sbc::{
     DisplaySurface, PaneId, PlaneCaps, QuantizedPaletteAuditReport, RiskTier, SbcHost, SbcThemeId,
     SbcViewModel, WorkspaceKind, audit_all_quantized_themes, unpack_rgb565,
@@ -39,11 +40,26 @@ pub struct ProofBundle {
     pub gate_report: GateSuiteReport,
 }
 
-/// Runs Prangri's pure-CPU crates (`pg-sbc`, `pg-render`, `pg-shell`) to emit
+/// Runs Prangri's pure-CPU crates (`pg-sbc`, `pg-diff`, `pg-render`, `pg-shell`) to emit
 /// real deterministic PNG proof images, G13 contrast audit, and all live gate verdicts.
 pub fn generate_proofs(out_dir: &Path) -> Result<ProofBundle, SiteError> {
     let proofs_dir = out_dir.join("assets/proofs");
     fs::create_dir_all(&proofs_dir)?;
+
+    let gate_report = run_all_gates();
+    if !gate_report.all_passed {
+        let failed: Vec<&str> = gate_report
+            .gates
+            .iter()
+            .filter(|g| !g.passed)
+            .map(|g| g.id)
+            .collect();
+        return Err(SiteError::GateFailure(format!(
+            "pg-shell gate suite failed: {}",
+            failed.join(", ")
+        )));
+    }
+    let gates_total = gate_report.gates.len();
 
     let artifacts = vec![
         // 1. SBC W2 4-pane C8 Indexed (Dark)
@@ -108,6 +124,7 @@ pub fn generate_proofs(out_dir: &Path) -> Result<ProofBundle, SiteError> {
             "Integrated four-pane workbench rendered through the 3-band software compositor.",
             "PrangriWorkbench four-pane desktop layout rendered by pg-render in RGBA8.",
             false,
+            gates_total,
         )?,
         // 6. Integrated 3-band SoftwareCompositor with SafetyModal overlay (INV-GUI-08)
         emit_workbench_rgba(
@@ -119,6 +136,30 @@ pub fn generate_proofs(out_dir: &Path) -> Result<ProofBundle, SiteError> {
             "Fail-closed modal overlay composited in Band 2 over the four-pane workspace.",
             "PrangriWorkbench showing a sealed SafetyModal overlay in compositor Band 2.",
             true,
+            gates_total,
+        )?,
+        // 7. Curated CVD-safe swatch sheet (pg-diff, VER-SURF-66)
+        emit_diff_swatch(
+            &proofs_dir,
+            "diff-swatch-cvd",
+            "pg-diff-swatch-dark-cvd.png",
+            "Theme & SafetyCapsule Swatch Sheet (CVD-Safe)",
+            "pg-diff::render_theme_swatch_sheet",
+            "Six core swatches and four sealed SafetyCapsule cards rendered from PrangriDark CVD bank.",
+            "PrangriDark colorblind-safe swatch sheet emitted by pg-diff during site build.",
+            SbcThemeId::PrangriDark,
+            true,
+        )?,
+        // 8. Normal vs CVD-safe pixeldiff heatmap (pg-diff, VER-SURF-66)
+        emit_diff_heatmap(
+            &proofs_dir,
+            "diff-heatmap-cvd",
+            "pg-diff-heatmap-cvd.png",
+            "Normal vs. CVD-Safe Pixeldiff Heatmap",
+            "pg-diff::render_diff_heatmap",
+            "Exact per-pixel regression heatmap isolating SafetyCapsule bank shifts between normal and CVD modes.",
+            "High-contrast pixeldiff heatmap emitted by pg-diff comparing normal and CVD-safe swatch sheets.",
+            SbcThemeId::PrangriDark,
         )?,
     ];
 
@@ -127,20 +168,6 @@ pub fn generate_proofs(out_dir: &Path) -> Result<ProofBundle, SiteError> {
         return Err(SiteError::GateFailure(format!(
             "G13 quantized theme audit failed ({} states checked).",
             g13_audit.states_checked
-        )));
-    }
-
-    let gate_report = run_all_gates();
-    if !gate_report.all_passed {
-        let failed: Vec<&str> = gate_report
-            .gates
-            .iter()
-            .filter(|g| !g.passed)
-            .map(|g| g.id)
-            .collect();
-        return Err(SiteError::GateFailure(format!(
-            "pg-shell gate suite failed: {}",
-            failed.join(", ")
         )));
     }
 
@@ -310,6 +337,7 @@ fn emit_workbench_rgba(
     caption: &'static str,
     alt: &'static str,
     with_overlay: bool,
+    gates_total: usize,
 ) -> Result<ProofArtifact, SiteError> {
     let mut wb = PrangriWorkbench::new(
         PROOF_WIDTH,
@@ -323,7 +351,7 @@ fn emit_workbench_rgba(
 
     wb.set_pane_text(
         PaneId::Rail,
-        "CRATES\npg-core\npg-platform\npg-render\npg-sbc\npg-seam\npg-shell",
+        "CRATES\npg-core\npg-diff\npg-layout\npg-platform\npg-render\npg-sbc\npg-seam\npg-shell\npg-web\npg-widgets",
     );
     wb.set_pane_text(
         PaneId::Editor,
@@ -335,7 +363,7 @@ fn emit_workbench_rgba(
     );
     wb.set_pane_text(
         PaneId::Terminal,
-        "$ srx-gui gates --json\nOK all_passed=true gates=12/12",
+        format!("$ srx-gui gates --json\nOK all_passed=true gates={gates_total}/{gates_total}"),
     );
 
     if with_overlay {
@@ -375,6 +403,89 @@ fn emit_workbench_rgba(
         alt,
         width: surf.width(),
         height: surf.height(),
+        bytes,
+        fnv1a64: digest,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn emit_diff_swatch(
+    proofs_dir: &Path,
+    id: &'static str,
+    filename: &'static str,
+    title: &'static str,
+    producer: &'static str,
+    caption: &'static str,
+    alt: &'static str,
+    theme: SbcThemeId,
+    cvd_safe: bool,
+) -> Result<ProofArtifact, SiteError> {
+    let (surf, _) = render_theme_swatch_sheet(theme, cvd_safe)
+        .map_err(|e| SiteError::GateFailure(format!("swatch sheet ({id}): {e}")))?;
+    let pixels = surf.pixels();
+    if !has_multiple_colors_rgba(pixels) {
+        return Err(SiteError::GateFailure(format!(
+            "Proof {id} produced a blank single-color swatch PNG."
+        )));
+    }
+    let png = encode_rgba8(surf.width(), surf.height(), pixels)?;
+    let digest = format!("{:016x}", fnv1a64(&png));
+    let bytes = png.len();
+    fs::write(proofs_dir.join(filename), &png)?;
+    Ok(ProofArtifact {
+        id,
+        filename,
+        rel_asset: format!("proofs/{filename}"),
+        title,
+        format_label: "RGBA8 Swatch PNG",
+        producer,
+        caption,
+        alt,
+        width: surf.width(),
+        height: surf.height(),
+        bytes,
+        fnv1a64: digest,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn emit_diff_heatmap(
+    proofs_dir: &Path,
+    id: &'static str,
+    filename: &'static str,
+    title: &'static str,
+    producer: &'static str,
+    caption: &'static str,
+    alt: &'static str,
+    theme: SbcThemeId,
+) -> Result<ProofArtifact, SiteError> {
+    let (normal, _) = render_theme_swatch_sheet(theme, false)
+        .map_err(|e| SiteError::GateFailure(format!("normal swatch ({id}): {e}")))?;
+    let (cvd, _) = render_theme_swatch_sheet(theme, true)
+        .map_err(|e| SiteError::GateFailure(format!("CVD swatch ({id}): {e}")))?;
+    let heatmap = render_diff_heatmap(&normal, &cvd, 0)
+        .map_err(|e| SiteError::GateFailure(format!("diff heatmap ({id}): {e}")))?;
+    let pixels = heatmap.pixels();
+    if !has_multiple_colors_rgba(pixels) {
+        return Err(SiteError::GateFailure(format!(
+            "Proof {id} produced a blank single-color heatmap PNG."
+        )));
+    }
+    let png = encode_rgba8(heatmap.width(), heatmap.height(), pixels)?;
+    let digest = format!("{:016x}", fnv1a64(&png));
+    let bytes = png.len();
+    fs::write(proofs_dir.join(filename), &png)?;
+    Ok(ProofArtifact {
+        id,
+        filename,
+        rel_asset: format!("proofs/{filename}"),
+        title,
+        format_label: "RGBA8 Diff Heatmap",
+        producer,
+        caption,
+        alt,
+        width: heatmap.width(),
+        height: heatmap.height(),
         bytes,
         fnv1a64: digest,
     })

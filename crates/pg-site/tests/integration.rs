@@ -89,7 +89,7 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
     assert!(gui_html.contains("content=\"noindex, follow\""));
     assert!(gui_html.contains("Superseded Document"));
 
-    // All 6 dogfooded proof PNGs exist and have valid PNG signatures.
+    // All 8 dogfooded proof PNGs exist and have valid PNG signatures.
     for png in [
         "sbc-w2-c8-dark.png",
         "sbc-w2-c8-cvd.png",
@@ -97,6 +97,8 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
         "sbc-w2-rgb565-dark.png",
         "workbench-rgba-dark.png",
         "workbench-rgba-overlay.png",
+        "pg-diff-swatch-dark-cvd.png",
+        "pg-diff-heatmap-cvd.png",
     ] {
         let bytes = fs::read(out.join("assets/proofs").join(png))?;
         assert!(
@@ -105,6 +107,11 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
         );
         assert!(bytes.len() > 200, "unexpectedly tiny PNG {png}");
     }
+
+    // Proofs page reflects dynamic 20-gate ledger with no stale 12-Gate heading.
+    let proofs_html = fs::read_to_string(out.join("proofs/index.html"))?;
+    assert!(proofs_html.contains("Live 20-Gate Ledger"));
+    assert!(!proofs_html.contains("Live 12-Gate Ledger"));
 
     // Brand archive directories must never leak.
     assert!(!out.join("assets/brand/drafts").exists());
