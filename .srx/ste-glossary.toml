@@ -1,0 +1,32 @@
+# Prangri ASD-STE100 Technical Names (TN) and Technical Verbs (TV) Glossary.
+# Zero copyrighted ASD dictionary text is stored here.
+schema_version = 1
+version = "0.0.1"
+
+[technical_names]
+ADE = "Agentic Development Environment"
+AccessKit = "Cross-platform accessibility tree library"
+AtlasSlab = "Bounded LRU glyph and tile atlas allocator"
+CVD = "Color-vision deficiency (protanopia, deuteranopia, tritanopia)"
+DirtyGrid = "Row-span coalescing dirty-region tracker for SBC displays"
+FrameArena = "Per-frame arena reset to zero bytes after submit"
+GlyphGrid = "Instanced cell-grid renderer for monospace text and PTYs"
+HeightIndex = "Logarithmic row-height index for wrapped/folded buffers"
+IntentQueue = "Bounded non-reentrant command queue behind StranglerSeam"
+MiseryFloor = "Worst-case 512 MiB RAM ARM SBC hardware budget target"
+NormalizedTileGrid = "Bounded grid layout for 10-foot TV kiosks"
+OverlayDispatcher = "Band 2 modal occlusion and focus-ownership stack"
+PaneEpochArena = "Epoch-scoped arena ensuring zero leaked observers on morph"
+SafetyCapsule = "Unoccludable, colorblind-safe risk badge ([LOW]/[MED]/[HIGH]/[BLKD])"
+SignalGraph = "Owner-scoped reactive signal graph with cycle breaker"
+SrxDisplayList = "Closed 10-primitive flat intermediate display list"
+StranglerSeam = "Renderer-agnostic ViewModel and UiIntent trait boundary"
+Target = "Design budget ceiling not yet measured on target hardware"
+Measured = "Reproducible metric captured on named hardware with an exact command"
+
+[technical_verbs]
+coalesce = "Combine adjacent dirty spans or rapid stream events"
+quarantine = "Validate and sanitize untrusted external input before use"
+quantize = "Map 8-bit color channels into RGB565 or indexed C8 palettes"
+retire = "Delete duplicate Rust core logic after bit-exact Shulni parity soak"
+seal = "Lock Safety Capsule slots and overlays against untrusted override"

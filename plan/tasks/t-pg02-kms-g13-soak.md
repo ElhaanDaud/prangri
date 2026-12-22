@@ -1,0 +1,27 @@
+<!-- srx:plan:meta -->
+```toml
+schema_version = 1
+id = "pg-t-02b"
+key = "t-pg02-kms-g13-soak"
+kind = "task"
+title = "Verify physical C8/RGB565 KMS/DRM G13 1,000-frame soak"
+status = "todo"
+priority = "p0"
+epic = "e-pg02-sbc-hardware"
+depends_on = ["t-pg02-pi-zero-g14"]
+
+[ext]
+milestone = "v0.1.0"
+```
+
+# Task: Verify Physical KMS/DRM G13 1,000-Frame Soak
+
+* **Author:** Sarvex ☠ Jatasra
+* **Version:** `0.0.1`
+* **Status:** Planned
+* **Standard:** ASD-STE100 Issue 9
+
+## Acceptance Criteria
+
+* Verify `drmModeGetPlane` `C8` + `GAMMA_LUT` probe and automatic `RGB565` fallback on physical hardware over `1,000` tear-free frames with `0` busy-slot writes.
+* Tag all Phase 1 GTM claims `Measured` with exact hardware and command.
