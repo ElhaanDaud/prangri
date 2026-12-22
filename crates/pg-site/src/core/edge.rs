@@ -51,11 +51,53 @@ pub fn build_sitemap_xml(urls: &[String]) -> String {
     out
 }
 
+pub const GH_PAGES_CSP: &str = "default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; form-action 'none'; base-uri 'none'; object-src 'none'";
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SiteTarget {
+    #[default]
+    Website,
+    GhPages,
+}
+
+impl SiteTarget {
+    pub fn as_str(self) -> &'static str {
+        match self {
+            Self::Website => "website",
+            Self::GhPages => "gh-pages",
+        }
+    }
+
+    pub fn security_header_mode(self) -> &'static str {
+        match self {
+            Self::Website => "http_headers",
+            Self::GhPages => "meta_csp_only",
+        }
+    }
+
+    pub fn parse(raw: &str) -> Result<Self, SiteError> {
+        match raw {
+            "website" => Ok(Self::Website),
+            "gh-pages" => Ok(Self::GhPages),
+            other => Err(SiteError::CliUsage(format!(
+                "Invalid target '{other}'; expected 'website' or 'gh-pages'."
+            ))),
+        }
+    }
+}
+
 pub fn build_robots_txt(resolver: &UrlResolver) -> String {
-    format!(
-        "User-agent: *\nAllow: /\nSitemap: {}\n",
-        resolver.canonical("/sitemap.xml")
-    )
+    build_robots_txt_for_target(resolver, SiteTarget::Website)
+}
+
+pub fn build_robots_txt_for_target(resolver: &UrlResolver, target: SiteTarget) -> String {
+    match target {
+        SiteTarget::Website => format!(
+            "User-agent: *\nAllow: /\nSitemap: {}\n",
+            resolver.canonical("/sitemap.xml")
+        ),
+        SiteTarget::GhPages => "User-agent: *\nDisallow: /\n".to_owned(),
+    }
 }
 
 pub fn xml_escape(input: &str) -> String {

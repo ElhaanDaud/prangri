@@ -1,12 +1,13 @@
 use crate::core::edge::{
-    CLOUDFLARE_HEADERS, CLOUDFLARE_HEADERS_ARCADE_SECTION, CLOUDFLARE_REDIRECTS,
-    build_changelog_rss, build_robots_txt, build_sitemap_xml,
+    CLOUDFLARE_HEADERS, CLOUDFLARE_HEADERS_ARCADE_SECTION, CLOUDFLARE_REDIRECTS, GH_PAGES_CSP,
+    SiteTarget, build_changelog_rss, build_robots_txt_for_target, build_sitemap_xml,
 };
 use crate::core::error::SiteError;
 use crate::core::markdown::{MarkdownContext, html_escape, protect_emails, render_markdown_doc};
 use crate::core::png::probe_image_dimensions;
 use crate::core::theme_toml::contrast_ratio_hex;
 use crate::core::url::UrlResolver;
+use crate::prangri::cli::DEFAULT_ORIGIN;
 use crate::prangri::diagrams::{render_hero_crest_svg, render_strangler_seam_svg};
 use crate::prangri::ingest::{DocPage, SiteData};
 use crate::prangri::proofs::{ProofArtifact, ProofBundle};
@@ -30,6 +31,7 @@ pub struct ArcadeAssets {
 pub fn emit_site(
     data: &SiteData,
     proofs: &ProofBundle,
+    target: SiteTarget,
     resolver: &UrlResolver,
     git_sha: &str,
     arcade: Option<&ArcadeAssets>,
@@ -39,16 +41,24 @@ pub fn emit_site(
     let mut pages: BTreeMap<String, String> = BTreeMap::new();
     let mut static_files: BTreeMap<String, String> = BTreeMap::new();
 
-    let mut headers = CLOUDFLARE_HEADERS.to_owned();
-    if arcade.is_some() {
-        headers.push_str(CLOUDFLARE_HEADERS_ARCADE_SECTION);
+    match target {
+        SiteTarget::Website => {
+            let mut headers = CLOUDFLARE_HEADERS.to_owned();
+            if arcade.is_some() {
+                headers.push_str(CLOUDFLARE_HEADERS_ARCADE_SECTION);
+            }
+            static_files.insert("_headers".to_owned(), headers);
+            static_files.insert("_redirects".to_owned(), CLOUDFLARE_REDIRECTS.to_owned());
+        }
+        SiteTarget::GhPages => {
+            static_files.insert(".nojekyll".to_owned(), String::new());
+        }
     }
-    static_files.insert("_headers".to_owned(), headers);
-    static_files.insert("_redirects".to_owned(), CLOUDFLARE_REDIRECTS.to_owned());
 
     let ctx = ShellCtx {
         data,
         proofs,
+        target,
         resolver,
         git_sha,
     };
@@ -296,7 +306,10 @@ pub fn emit_site(
     }
 
     static_files.insert("sitemap.xml".to_owned(), build_sitemap_xml(&sitemap_urls));
-    static_files.insert("robots.txt".to_owned(), build_robots_txt(resolver));
+    static_files.insert(
+        "robots.txt".to_owned(),
+        build_robots_txt_for_target(resolver, target),
+    );
     static_files.insert(
         "llms.txt".to_owned(),
         build_llms_txt(data, proofs, resolver),
@@ -411,6 +424,7 @@ fn render_capsule_page(arcade_enabled: bool, resolver: &UrlResolver) -> String {
 struct ShellCtx<'a> {
     data: &'a SiteData,
     proofs: &'a ProofBundle,
+    target: SiteTarget,
     resolver: &'a UrlResolver,
     git_sha: &'a str,
 }
@@ -426,6 +440,7 @@ fn page_shell(
     let ShellCtx {
         data,
         proofs,
+        target,
         resolver,
         git_sha,
     } = *ctx;
@@ -466,11 +481,29 @@ fn page_shell(
         format!("{title} — Prangri")
     };
     let short_sha: String = git_sha.chars().take(7).collect();
-    let canonical = resolver.canonical(route);
+    let canonical = match target {
+        SiteTarget::Website => resolver.canonical(route),
+        SiteTarget::GhPages => {
+            let path = if route.starts_with('/') {
+                route.to_owned()
+            } else {
+                format!("/{route}")
+            };
+            format!("{DEFAULT_ORIGIN}{path}")
+        }
+    };
     let gates_passed = proofs.gate_report.gates.iter().filter(|g| g.passed).count();
     let gates_total = proofs.gate_report.gates.len();
+    let meta_csp = match target {
+        SiteTarget::Website => String::new(),
+        SiteTarget::GhPages => {
+            format!("<meta http-equiv=\"Content-Security-Policy\" content=\"{GH_PAGES_CSP}\">\n")
+        }
+    };
     let robots_meta = if noindex {
         "<meta name=\"robots\" content=\"noindex, follow\">\n"
+    } else if target == SiteTarget::GhPages {
+        "<meta name=\"robots\" content=\"noindex\">\n"
     } else {
         ""
     };
@@ -555,7 +588,7 @@ fn page_shell(
 <head>\n\
 <meta charset=\"utf-8\">\n\
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
-{robots_meta}<title>{}</title>\n\
+{meta_csp}{robots_meta}<title>{}</title>\n\
 <meta name=\"description\" content=\"{}\">\n\
 <link rel=\"canonical\" href=\"{}\">\n\
 <meta property=\"og:title\" content=\"{}\">\n\

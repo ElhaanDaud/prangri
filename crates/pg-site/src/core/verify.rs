@@ -1,3 +1,4 @@
+use crate::core::edge::SiteTarget;
 use crate::core::error::SiteError;
 use crate::core::png::{PNG_SIGNATURE, probe_image_dimensions, probe_png_dims};
 use flate2::{Compression, GzBuilder};
@@ -46,6 +47,22 @@ pub fn verify_site_with_arcade(
     out_dir: &Path,
     base_path: &str,
     arcade_active: bool,
+) -> Result<VerifyStats, SiteError> {
+    verify_site_for_target(
+        repo_root,
+        out_dir,
+        base_path,
+        arcade_active,
+        SiteTarget::Website,
+    )
+}
+
+pub fn verify_site_for_target(
+    repo_root: &Path,
+    out_dir: &Path,
+    base_path: &str,
+    arcade_active: bool,
+    target: SiteTarget,
 ) -> Result<VerifyStats, SiteError> {
     let repo_js = count_repo_js_files(repo_root)?;
     if repo_js > 0 {
@@ -127,14 +144,30 @@ pub fn verify_site_with_arcade(
         )));
     }
 
-    let headers_path = out_dir.join("_headers");
-    if !headers_path.is_file() {
-        return Err(SiteError::SecurityViolation(
-            "Output missing Cloudflare _headers file.".to_owned(),
-        ));
+    match target {
+        SiteTarget::Website => {
+            let headers_path = out_dir.join("_headers");
+            if !headers_path.is_file() {
+                return Err(SiteError::SecurityViolation(
+                    "Output missing Cloudflare _headers file.".to_owned(),
+                ));
+            }
+            let headers = fs::read_to_string(&headers_path)?;
+            verify_cloudflare_headers(&headers, arcade_active)?;
+        }
+        SiteTarget::GhPages => {
+            if !out_dir.join(".nojekyll").is_file() {
+                return Err(SiteError::SecurityViolation(
+                    "gh-pages output missing .nojekyll file.".to_owned(),
+                ));
+            }
+            if out_dir.join("_headers").exists() {
+                return Err(SiteError::SecurityViolation(
+                    "gh-pages output must not include Cloudflare _headers.".to_owned(),
+                ));
+            }
+        }
     }
-    let headers = fs::read_to_string(&headers_path)?;
-    verify_cloudflare_headers(&headers, arcade_active)?;
 
     let css_path = out_dir.join("assets/site.css");
     if css_path.is_file() {
@@ -192,6 +225,28 @@ pub fn verify_site_with_arcade(
             return Err(SiteError::SecurityViolation(format!(
                 "{rel_out}: forbidden inline event handler '{attr}' detected."
             )));
+        }
+
+        if target == SiteTarget::GhPages {
+            for req in [
+                "<meta http-equiv=\"content-security-policy\"",
+                "script-src 'none'",
+                "<meta name=\"robots\" content=\"noindex",
+            ] {
+                if !lower.contains(req) {
+                    return Err(SiteError::SecurityViolation(format!(
+                        "{rel_out}: gh-pages output missing required '{req}'."
+                    )));
+                }
+            }
+            if let Some(meta_start) = lower.find("<meta http-equiv=\"content-security-policy\"")
+                && let Some(meta_end) = lower[meta_start..].find('>')
+                && lower[meta_start..meta_start + meta_end].contains("frame-ancestors")
+            {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: gh-pages meta CSP must not contain 'frame-ancestors'."
+                )));
+            }
         }
 
         check_external_assets(&rel_out, &html)?;

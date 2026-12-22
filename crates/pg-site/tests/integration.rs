@@ -1,7 +1,7 @@
 use pg_site::build_site;
 use pg_site::core::mermaid::{compile_mermaid_layout, rects_overlap};
 use pg_site::core::png::PNG_SIGNATURE;
-use pg_site::prangri::cli::BuildOptions;
+use pg_site::prangri::cli::{BuildOptions, SiteTarget};
 use std::collections::BTreeMap;
 use std::error::Error;
 use std::fs;
@@ -53,6 +53,7 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
         origin: "https://prangri.sharbh.dev".to_owned(),
         base_path: "/".to_owned(),
         arcade_dir: None,
+        target: SiteTarget::Website,
     };
     let manifest = build_site(&opts)?;
     assert_eq!(manifest.js_file_count, 0);
@@ -165,6 +166,7 @@ fn build_is_bit_for_bit_deterministic() -> Result<(), Box<dyn Error>> {
         origin: "https://prangri.sharbh.dev".to_owned(),
         base_path: "/".to_owned(),
         arcade_dir: None,
+        target: SiteTarget::Website,
     })?;
     build_site(&BuildOptions {
         repo,
@@ -172,6 +174,7 @@ fn build_is_bit_for_bit_deterministic() -> Result<(), Box<dyn Error>> {
         origin: "https://prangri.sharbh.dev".to_owned(),
         base_path: "/".to_owned(),
         arcade_dir: None,
+        target: SiteTarget::Website,
     })?;
 
     let mut files_a = BTreeMap::new();
@@ -201,6 +204,7 @@ fn origin_override_removes_default_hostname() -> Result<(), Box<dyn Error>> {
         origin: "https://prangri.example".to_owned(),
         base_path: "/".to_owned(),
         arcade_dir: None,
+        target: SiteTarget::Website,
     })?;
 
     let index = fs::read_to_string(out.join("index.html"))?;
@@ -251,6 +255,7 @@ fn arcade_airlock_pins_sri_and_blocks_tampering() -> Result<(), Box<dyn Error>> 
         origin: "https://prangri.sharbh.dev".to_owned(),
         base_path: "/".to_owned(),
         arcade_dir: Some(stage.clone()),
+        target: SiteTarget::Website,
     })?;
     assert_eq!(manifest.js_file_count, 1);
     assert_eq!(manifest.wasm_file_count, 1);
@@ -313,5 +318,46 @@ fn arcade_airlock_pins_sri_and_blocks_tampering() -> Result<(), Box<dyn Error>> 
 
     let _ = fs::remove_dir_all(&stage);
     let _ = fs::remove_dir_all(&web_out);
+    Ok(())
+}
+
+#[test]
+fn gh_pages_target_rewrites_base_path_and_sets_meta_csp() -> Result<(), Box<dyn Error>> {
+    let out = temp_out("gh-pages");
+    let manifest = build_site(&BuildOptions {
+        repo: repo_root(),
+        out: out.clone(),
+        origin: "https://sharbhdev.github.io".to_owned(),
+        base_path: "/prangri".to_owned(),
+        arcade_dir: None,
+        target: SiteTarget::GhPages,
+    })?;
+    assert_eq!(manifest.js_file_count, 0);
+    assert_eq!(manifest.wasm_file_count, 0);
+    assert_eq!(manifest.broken_link_count, 0);
+
+    assert!(out.join(".nojekyll").is_file());
+    assert!(!out.join("_headers").exists());
+    assert!(!out.join("_redirects").exists());
+
+    let robots = fs::read_to_string(out.join("robots.txt"))?;
+    assert_eq!(robots, "User-agent: *\nDisallow: /\n");
+
+    let index = fs::read_to_string(out.join("index.html"))?;
+    assert!(index.contains("href=\"/prangri/proofs/\""));
+    assert!(index.contains("<link rel=\"canonical\" href=\"https://prangri.sharbh.dev/\">"));
+    assert!(index.contains("<meta http-equiv=\"Content-Security-Policy\""));
+    assert!(index.contains("<meta name=\"robots\" content=\"noindex\">"));
+    if let Some(meta_start) = index.find("<meta http-equiv=\"Content-Security-Policy\"")
+        && let Some(meta_end) = index[meta_start..].find('>')
+    {
+        assert!(!index[meta_start..meta_start + meta_end].contains("frame-ancestors"));
+    }
+
+    let manifest_json = fs::read_to_string(out.join("build-manifest.json"))?;
+    assert!(manifest_json.contains("\"target\": \"gh-pages\""));
+    assert!(manifest_json.contains("\"security_header_mode\": \"meta_csp_only\""));
+
+    let _ = fs::remove_dir_all(&out);
     Ok(())
 }

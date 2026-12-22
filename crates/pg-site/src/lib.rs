@@ -3,10 +3,10 @@
 pub mod core;
 pub mod prangri;
 
-use crate::core::edge::{BuildManifest, ManifestVal, resolve_git_sha, sha256_sri};
+use crate::core::edge::{BuildManifest, ManifestVal, SiteTarget, resolve_git_sha, sha256_sri};
 use crate::core::error::SiteError;
 use crate::core::url::{UrlResolver, compute_asset_versions};
-use crate::core::verify::{deterministic_gzip_len, verify_site_with_arcade};
+use crate::core::verify::{deterministic_gzip_len, verify_site_for_target};
 use crate::prangri::cli::{BuildOptions, CheckOptions};
 use crate::prangri::ingest::ingest_repo;
 use crate::prangri::proofs::generate_proofs;
@@ -47,6 +47,11 @@ fn stage_arcade_assets(arcade_dir: &Path, out_dir: &Path) -> Result<ArcadeAssets
 }
 
 pub fn build_site(opts: &BuildOptions) -> Result<BuildManifest, SiteError> {
+    if opts.target == SiteTarget::GhPages && opts.arcade_dir.is_some() {
+        return Err(SiteError::CliUsage(
+            "gh-pages target is strictly 0 B JS / 0 B WASM and cannot use --arcade-dir.".to_owned(),
+        ));
+    }
     let data = ingest_repo(&opts.repo)?;
 
     if opts.out.exists() {
@@ -70,6 +75,7 @@ pub fn build_site(opts: &BuildOptions) -> Result<BuildManifest, SiteError> {
     let route_count = emit_site(
         &data,
         &proofs,
+        opts.target,
         &resolver,
         &git_sha,
         arcade.as_ref(),
@@ -77,8 +83,13 @@ pub fn build_site(opts: &BuildOptions) -> Result<BuildManifest, SiteError> {
     )?;
     prune_unreferenced_brand_assets(&opts.out)?;
 
-    let stats =
-        verify_site_with_arcade(&opts.repo, &opts.out, &resolver.base_path, arcade.is_some())?;
+    let stats = verify_site_for_target(
+        &opts.repo,
+        &opts.out,
+        &resolver.base_path,
+        arcade.is_some(),
+        opts.target,
+    )?;
 
     let gates_passed = proofs.gate_report.gates.iter().filter(|g| g.passed).count() as u64;
     let gates_total = proofs.gate_report.gates.len() as u64;
@@ -96,6 +107,14 @@ pub fn build_site(opts: &BuildOptions) -> Result<BuildManifest, SiteError> {
     proof_digests.push('}');
 
     let mut extras = BTreeMap::new();
+    extras.insert(
+        "target".to_owned(),
+        ManifestVal::Str(opts.target.as_str().to_owned()),
+    );
+    extras.insert(
+        "security_header_mode".to_owned(),
+        ManifestVal::Str(opts.target.security_header_mode().to_owned()),
+    );
     if let Some(a) = &arcade {
         extras.insert(
             "arcade_wasm_gzip_bytes".to_owned(),
@@ -170,6 +189,7 @@ pub fn check_site(opts: &CheckOptions) -> Result<BuildManifest, SiteError> {
         origin: opts.origin.clone(),
         base_path: opts.base_path.clone(),
         arcade_dir: opts.arcade_dir.clone(),
+        target: opts.target,
     };
     let manifest = build_site(&build_opts)?;
     if opts.out.is_none() {
