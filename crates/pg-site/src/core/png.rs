@@ -181,7 +181,7 @@ pub fn has_multiple_colors_rgba(rgba: &[u8]) -> bool {
     chunks.iter().any(|px| px != first)
 }
 
-/// Reads real intrinsic `(width, height)` from PNG `IHDR`, JPEG `SOF0`/`SOF1`/`SOF2`, or SVG `viewBox`.
+/// Reads real intrinsic `(width, height)` from PNG `IHDR`, JPEG `SOF0`/`SOF1`/`SOF2`, GIF header, or SVG `viewBox`.
 pub fn probe_image_dimensions(path: &Path) -> Option<(u32, u32)> {
     let bytes = fs::read(path).ok()?;
     let ext = path
@@ -191,9 +191,19 @@ pub fn probe_image_dimensions(path: &Path) -> Option<(u32, u32)> {
     match ext.as_str() {
         "png" => probe_png_dims(&bytes),
         "jpg" | "jpeg" => probe_jpeg_dims(&bytes),
+        "gif" => probe_gif_dims(&bytes),
         "svg" => probe_svg_dims(&String::from_utf8_lossy(&bytes)),
         _ => None,
     }
+}
+
+fn probe_gif_dims(bytes: &[u8]) -> Option<(u32, u32)> {
+    if bytes.len() < 10 || (&bytes[0..6] != b"GIF87a" && &bytes[0..6] != b"GIF89a") {
+        return None;
+    }
+    let w = u32::from(u16::from_le_bytes([bytes[6], bytes[7]]));
+    let h = u32::from(u16::from_le_bytes([bytes[8], bytes[9]]));
+    (w > 0 && h > 0).then_some((w, h))
 }
 
 pub fn probe_png_dims(bytes: &[u8]) -> Option<(u32, u32)> {

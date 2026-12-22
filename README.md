@@ -30,8 +30,9 @@
 </p>
 
 <p align="center">
-  <img src="./brand/assets/social-preview.png" alt="Prangri — Shulni-exclusive UI toolkit for Desktop, Web, TV kiosk, and 512 MiB ARM SBCs" width="100%" />
+  <img src="./brand/assets/demo.gif" alt="Animated Prangri demo showing real srx-gui workbench, Safety Capsule modal, CVD-safe palette, 512 MiB SBC framebuffer renders, and 20 passing verification gates" width="100%" />
 </p>
+<p align="center"><sub>Live <code>srx-gui</code> and <code>srx-sbc</code> framebuffer captures with all <code>20/20</code> automated verification gates passing.</sub></p>
 
 > **In one line:** One clean-room UI toolkit that targets **Shulni (`.sn`)** exclusively across desktops, browsers (`<= 2.0 MiB` gzip), TVs, and `512 MiB` ARM SBCs with locked accessible Safety Capsules.
 

@@ -551,7 +551,7 @@ fn rewrite_brand_asset(raw: &str, ctx: &MarkdownContext<'_>) -> Option<(String, 
     if file.contains("..") || file.starts_with('/') || file.is_empty() {
         return None;
     }
-    let ext_ok = [".svg", ".png", ".jpg", ".jpeg", ".webp"]
+    let ext_ok = [".svg", ".png", ".jpg", ".jpeg", ".webp", ".gif"]
         .iter()
         .any(|ext| file.to_ascii_lowercase().ends_with(ext));
     if !ext_ok {

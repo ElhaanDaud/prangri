@@ -35,7 +35,7 @@ pub fn write_theme_and_assets(
                 let ext_ok = path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
                     matches!(
                         e.to_ascii_lowercase().as_str(),
-                        "svg" | "png" | "jpg" | "jpeg" | "webp"
+                        "svg" | "png" | "jpg" | "jpeg" | "webp" | "gif"
                     )
                 });
                 if ext_ok {
