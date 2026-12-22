@@ -22,4 +22,4 @@ wave = "0-2"
 
 ## Scope
 
-Bring Prangri to documentation and governance parity with Sharbh: `principles/`, `design/`, `features/`, `brand/`, `dossiers/` (16 contemporary GUI toolkits), `adr/0003-0004`, `plan/`, `.agents/`, `.githooks/`, and self-enforcing `pg-site check` CI verification.
+Bring Prangri to documentation and governance parity with Sharbh: `principles/`, `design/`, `features/`, `brand/`, `dossiers/` (16 contemporary GUI toolkits), `adr/0004-0005`, `plan/`, `.agents/`, `.githooks/`, and self-enforcing `pg-site check` CI verification.

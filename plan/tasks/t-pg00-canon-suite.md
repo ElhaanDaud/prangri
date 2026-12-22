@@ -23,5 +23,5 @@ milestone = "v0.0.1"
 
 ## Acceptance Criteria
 
-* Ship `adr/0003-0004`, `principles/` (`P-01`–`P-10`), `brand/{DESIGN,ICONOGRAPHY}.md`, `brand/tokens.toml`, `design/` (`prangri`, `architecture`, `roadmap`, `gtm`, `workflows`, `journeys`), `features/` (`matrix`, `defaults`, `freeze`, `ledger.yaml`), and `16` dossiers.
+* Ship `adr/0004-0005`, `principles/` (`P-01`–`P-10`), `brand/{DESIGN,ICONOGRAPHY}.md`, `brand/tokens.toml`, `design/` (`prangri`, `architecture`, `roadmap`, `gtm`, `workflows`, `journeys`), `features/` (`matrix`, `defaults`, `freeze`, `ledger.yaml`), and `16` dossiers.
 * Zero banned tokens and ASD-STE100 headers on every authored file.

@@ -23,4 +23,4 @@ milestone = "v0.2.0"
 
 ## Acceptance Criteria
 
-* Create `crates/pg-ffi` with `#![deny(unsafe_code)]` and `undocumented_unsafe_blocks = "deny"` while keeping all ten pure logic crates under `#![forbid(unsafe_code)]` (`ADR-0003`).
+* Create `crates/pg-ffi` with `#![deny(unsafe_code)]` and `undocumented_unsafe_blocks = "deny"` while keeping all ten pure logic crates under `#![forbid(unsafe_code)]` (`ADR-0004`).

@@ -11,7 +11,7 @@
 * Keep core code under the `MIT` license (`LICENSE`). Zero embedded commercial fees.
 * Allow only permissive Cargo dependencies (`MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `Unlicense`, `CC0-1.0`, `Apache-2.0 WITH LLVM-exception`).
 * Do not copy copyleft (`GPL`, `AGPL`, `LGPL`, `MPL-2.0`, `EPL`), proprietary, or source-available code, prompts, shaders, fonts, or templates.
-* Keep the ten runtime crates zero-dependency and `#![forbid(unsafe_code)]` until upstream Shulni compiler prerequisites (`SN-PREREQ-1..3`) pass. Isolate future `.sn` C11 `extern "C"` and OS leaves inside one `#![deny(unsafe_code)]` crate (`pg-ffi`) per [ADR-0003](./adr/0003-shulni-evolution.md).
+* Keep the ten runtime crates zero-dependency and `#![forbid(unsafe_code)]` until upstream Shulni compiler prerequisites (`SN-PREREQ-1..3`) pass. Isolate future `.sn` C11 `extern "C"` and OS leaves inside one `#![deny(unsafe_code)]` crate (`pg-ffi`) per [ADR-0004](./adr/0004-shulni-evolution.md).
 * Keep exactly **one authoritative implementation per module**: once a `.sn` module clears dual-run parity across all gates and rollback soak, delete the duplicate Rust logic immediately.
 * Never block Sharbh Track A (`v0.1.0`–`v0.4.0` on `gpui 0.3.x`).
 
@@ -28,7 +28,7 @@ Every dossier MUST include: unique `# H1` title, ASD-STE100 header, multi-surfac
 
 ## 3. Namespace, Brand, and Site Governance
 
-* Use `pg-*` for portable toolkit crates/types and `srx-*` for Sharbh host binaries and adapters ([ADR-0004](./adr/0004-namespace-and-governance.md)).
+* Use `pg-*` for portable toolkit crates/types and `srx-*` for Sharbh host binaries and adapters ([ADR-0005](./adr/0005-namespace-and-governance.md)).
 * Standardize spelling to `Prangri` and `Shulni`. Confine classical mythology to origin/iconography sections.
 * Keep brand documentation inside `brand/DESIGN.md` and `brand/ICONOGRAPHY.md` (do not create `design/brand.md`). Keep `brand/themes/prangri.toml` synchronized with `brand/tokens.toml`.
 * Run `pg-site check --repo .` as the self-enforcing governance gate: zero `.js`/`.mjs`/`.wasm`, zero broken links, unique `<title>`, valid acyclic `plan/` DAG, required ASD-STE100 headers, and brand token parity.
