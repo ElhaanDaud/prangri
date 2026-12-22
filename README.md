@@ -1,68 +1,62 @@
 <p align="center">
-  <img src="./brand/assets/mark.svg" alt="Prangri geometric mark: left aegis-spear spine, upright crescent moon, and right cosmic sapphire wing blades" width="76" />
+  <img src="./brand/assets/mark.svg" width="84" height="84" alt="Prangri geometric mark: left aegis-spear spine, upright crescent moon, and right cosmic sapphire wing blades" />
 </p>
 
-# Prangri
+<h1 align="center">Prangri</h1>
 
-* **Author:** Sarvex ☠ Jatasra
-* **Version:** `0.0.1`
-* **Status:** Active Scaffold
-* **Standard:** ASD-STE100 Issue 9
+<p align="center">
+  <strong>Shulni-exclusive UI toolkit built for every screen.</strong><br />
+  Desktop, thin Web (<code>&lt;= 2.0 MiB</code> gzip), TV kiosk, and <code>512 MiB</code> ARM SBCs behind one semantic <code>StranglerSeam</code>.<br />
+  Built as the <strong>Left Wing (<code>pg</code>)</strong> of the Sharbh Trinity under <a href="./adr/0003-shulni-exclusive.md"><strong>ADR-0003</strong></a>.
+</p>
 
-[![CI](https://github.com/SharbhDev/prangri/actions/workflows/ci.yml/badge.svg)](https://github.com/SharbhDev/prangri/actions/workflows/ci.yml)
-[![Website prangri.sharbh.dev](https://img.shields.io/badge/Website-prangri.sharbh.dev-1D4ED8?style=flat-square)](https://prangri.sharbh.dev/)
-[![Version 0.0.1](https://img.shields.io/badge/Version-0.0.1-0369A1?style=flat-square)](./VERSION)
-[![Rust Edition 2024](https://img.shields.io/badge/Rust-Edition_2024_%7C_1.92.0+-EA580C?style=flat-square&logo=rust&logoColor=white)](./Cargo.toml)
-[![Unsafe Code Forbidden](https://img.shields.io/badge/Unsafe-forbid(unsafe__code)-16A34A?style=flat-square)](./Cargo.toml)
-[![Crates 10 Runtime and pg-site](https://img.shields.io/badge/Crates-10_Runtime_+_pg--site-2563EB?style=flat-square)](./Cargo.toml)
-[![Gates 20 Verified](https://img.shields.io/badge/Gates-20_Verified-059669?style=flat-square)](./crates/pg-shell/src/gates.rs)
-[![License MIT](https://img.shields.io/badge/License-MIT-16A34A?style=flat-square)](./LICENSE)
-[![Standard ASD-STE100](https://img.shields.io/badge/Docs-ASD--STE100-0F766E?style=flat-square)](./AGENTS.md)
+<p align="center">
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1D4ED8?style=flat-square" alt="License: MIT" /></a>
+  <a href="./adr/0003-shulni-exclusive.md"><img src="https://img.shields.io/badge/Runtime-Shulni_(.sn)_%C2%B7_ADR--0003-030F17?style=flat-square" alt="Runtime: Shulni (.sn), ADR-0003" /></a>
+  <a href="./crates/pg-shell/src/gates.rs"><img src="https://img.shields.io/badge/Gates-20_Verified-047857?style=flat-square" alt="20 verified gates" /></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/Targets-Desktop_%C2%B7_Web_%C2%B7_TV_%C2%B7_SBC-0B2435?style=flat-square" alt="Targets: Desktop, Web, TV, and SBC" /></a>
+  <a href="https://github.com/SharbhDev/prangri/actions/workflows/ci.yml"><img src="https://github.com/SharbhDev/prangri/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
+</p>
 
-[Problem Statement](#problem-statement) · [Architecture](#architecture) · [Crate Architecture](#crate-architecture) · [Performance and Gate Budgets](#performance-and-gate-budgets) · [Security Model](#security-model) · [Quick Start](#quick-start) · [Roadmap](#roadmap) · [Why the Name Prangri](#why-the-name-prangri)
+<p align="center">
+  <a href="https://prangri.sharbh.dev/"><strong>Website</strong></a> &nbsp;·&nbsp;
+  <a href="#architecture">Architecture</a> &nbsp;·&nbsp;
+  <a href="#problem-statement">Problem</a> &nbsp;·&nbsp;
+  <a href="#crate-architecture">Crates</a> &nbsp;·&nbsp;
+  <a href="#performance-and-gate-budgets">Budgets &amp; Gates</a> &nbsp;·&nbsp;
+  <a href="#security-model">Security</a> &nbsp;·&nbsp;
+  <a href="#quick-start">Quick Start</a> &nbsp;·&nbsp;
+  <a href="#roadmap">Roadmap</a>
+</p>
+
+<p align="center">
+  <img src="./brand/assets/social-preview.png" alt="Prangri — Shulni-exclusive UI toolkit for Desktop, Web, TV kiosk, and 512 MiB ARM SBCs" width="100%" />
+</p>
+
+> **In one line:** One clean-room UI toolkit that targets **Shulni (`.sn`)** exclusively across desktops, browsers (`<= 2.0 MiB` gzip), TVs, and `512 MiB` ARM SBCs with locked accessible Safety Capsules.
+
+**Prangri (`pg`)** forms the **Left Wing (*Vamacara / Aghora*)** of the **Sharbh Trinity**, paired with [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`) and [**Shulni**](https://shulni.sharbh.dev/) (`sn` / `.sn`). Zero Electron, zero `wgpu` WASM bloat, zero unsafe code across all `10` bootstrap oracle crates.
+
+* **Any-screen architecture:** Desktop `gpui` stays behind `StranglerSeam`; `pg-web` ships zero-`wgpu` WebGPU/Canvas2D; `pg-sbc` targets `512 MiB` KMS/DRM SBCs (`abi/sbc.h`).
+* **Hostile-boundary defense:** Sanitizes clipboard bytes, rejects malformed fonts, enforces `PROT_READ` SHM seqlocks, and blocks Safety Capsule occlusion.
+* **20 automated verification gates:** `srx-gui gates --json` verifies dormant `0 Hz` idle, keystroke isolation, `44`-state `WCAG 2.1` + `CVD` contrast, pixeldiff regressions, and CSP airlocks.
 
 > [!NOTE]
 > **Release status (`VERSION 0.0.1`):** Per [ADR-0003](./adr/0003-shulni-exclusive.md), all **Prangri (`pg`)** UI runtime code across every screen targets **Shulni (`.sn`)** exclusively. This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, ten zero-dependency Rust bootstrap oracle crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)). The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
-
-**Prangri (`pg`)** is the **Shulni-exclusive** UI toolkit for any screen in the **Sharbh Trinity**. It forms the **Left Wing (*Vamacara / Aghora*)** paired with **Sharbh (`sr` / `srx`)** and **Shulni (`sn` / `.sn`)**.
-
----
-
-## Problem Statement
-
-Current GUI stacks for developer tools and code agents create five failures across desktop, mobile, tablet, web, TV, and low-memory hardware:
-
-1. **Electron memory bloat:** Chromium and Node shells consume `741`-`2,397 MiB` idle RAM. That footprint fails on `512 MiB` ARM single-board computers without GPU drivers or Mesa `Lavapipe`.
-2. **Framework lock-in in specs:** Direct references to one UI toolkit's internal state types leak into domain specifications and block clean renderer swaps.
-3. **Oversized browser GPU bundles:** Compiling full GPU shader stacks to `wasm32` yields roughly `23 MB` compressed payloads and breaks native `Cmd+F`, IME, clipboard, and ARIA support.
-4. **Hostile OS input surfaces:** Unfiltered clipboard bytes, malformed font tables, untrusted control sequences, and occluded risk badges expose security boundaries to spoofing and crashes.
-5. **Incompatible transitive licenses:** Copyleft and excluded dependencies (`MPL-2.0`, `LGPL`, and bundled `OFL-1.1` fonts) violate the clean-room `MIT` license boundary.
-
-### How Prangri Compares
-
-| Dimension | Prangri (`pg`) | Electron / Chromium | Monolithic Rust GPU Toolkits | Full `wgpu` WASM Stacks |
-| :--- | :--- | :--- | :--- | :--- |
-| **Idle memory** | `<= 32 MiB` SBC; `<= 180 MiB` desktop PSS | `741`-`2,397 MiB` RAM | High GPU/driver footprint | Browser tab plus GPU runtime |
-| **Web gzip bundle** | `<= 2.0 MiB` (`pg-web`, zero `wgpu`) | Not applicable | Large or unsupported | Roughly `23 MB` compressed |
-| **Backend portability** | `StranglerSeam` (`gpui` or `srx-sbc`) | Locked to Chromium | Tied to one widget graph | Tied to shader translation |
-| **Hostile input defense** | Clipboard quarantine and locked capsules | Shared web/DOM surface | App-level responsibility | Breaks native ARIA and IME |
-| **License boundary** | Clean-room `MIT` (`forbid(unsafe_code)`) | Mixed/large dep tree | Often pulls `MPL-2.0` or `LGPL` | Transitive shader deps |
-
----
-
-## Core Design Pillars
-
-* **Zero Electron bloat:** Render native interfaces for any screen — desktop, mobile, tablet, web, TV, and 512 MiB SBCs — with low idle RSS, zero background redraw when dormant, and deterministic frame timing.
-* **Hostile-boundary defense:** Treat OS events, clipboard bytes, fonts, and embedded views as untrusted input. Isolate and validate fail-closed.
-* **Accessible Safety Capsules:** Keep high-contrast, colorblind-safe, and keyboard-reachable security boundaries locked across all `44` theme and `CVD` states.
-* **Semantic `StranglerSeam` portability:** Route domain state through `ViewModel` and `UiIntent` contracts so hosts switch backends with `SRX_GUI_BACKEND=gpui|srx-sbc`.
-* **Clean-room license boundary:** Build in pure Rust (`#![forbid(unsafe_code)]`) under `MIT` with permissive dependencies only.
 
 ---
 
 ## Architecture
 
-Prangri separates the semantic `StranglerSeam` from renderer backends. Desktop `srx-ui` stays on patched `gpui 0.3.x` during Phase B1. Track B `srx-sbc` serves `512 MiB` ARM SBCs under `G13` and `G14`. A conditional 3-crate desktop `srx-gui` triggers only if Phase B1 fails a Hard Fail gate.
+Prangri separates the semantic `StranglerSeam` from renderer backends. Desktop `srx-ui` stays on patched `gpui 0.3.x` during Phase B1. Track B `srx-sbc` serves `512 MiB` ARM SBCs under `G13` and `G14`. A conditional 3-crate desktop `srx-gui` triggers only if Phase B1 fails a Hard Fail gate:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./brand/assets/architecture-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./brand/assets/architecture-light.svg" />
+    <img alt="Prangri StranglerSeam and any-screen topology diagram showing pg-seam, core/layout/platform/widgets/diff crates, render/web/sbc backends, and pg-shell 20-gate runner" src="./brand/assets/architecture-dark.svg" width="100%" />
+  </picture>
+</p>
 
 ```mermaid
 flowchart TD
@@ -115,9 +109,39 @@ Ten temporary Rust bootstrap oracle crates share one workspace (`#![forbid(unsaf
 
 ---
 
+## Problem Statement
+
+Current GUI stacks for developer tools and code agents create five failures across desktop, web, and low-memory hardware:
+
+1. **Electron memory bloat:** Chromium and Node shells consume `741`-`2,397 MiB` idle RAM. That footprint fails on `512 MiB` ARM single-board computers without GPU drivers or Mesa `Lavapipe`.
+2. **Framework lock-in in specs:** Direct references to one UI toolkit's internal state types leak into domain specifications and block clean renderer swaps.
+3. **Oversized browser GPU bundles:** Compiling full GPU shader stacks to `wasm32` yields roughly `23 MB` compressed payloads and breaks native `Cmd+F`, IME, clipboard, and ARIA support.
+4. **Hostile OS input surfaces:** Unfiltered clipboard bytes, malformed font tables, untrusted control sequences, and occluded risk badges expose security boundaries to spoofing and crashes.
+5. **Incompatible transitive licenses:** Copyleft and excluded dependencies (`MPL-2.0`, `LGPL`, and bundled `OFL-1.1` fonts) violate the clean-room `MIT` license boundary.
+
+### How Prangri Compares
+
+| Dimension | Prangri (`pg`) | Electron / Chromium | Monolithic Rust GPU Toolkits | Full `wgpu` WASM Stacks |
+| :--- | :--- | :--- | :--- | :--- |
+| **Idle memory** | `<= 32 MiB` SBC; `<= 180 MiB` desktop PSS | `741`-`2,397 MiB` RAM | High GPU/driver footprint | Browser tab plus GPU runtime |
+| **Web gzip bundle** | `<= 2.0 MiB` (`pg-web`, zero `wgpu`) | Not applicable | Large or unsupported | Roughly `23 MB` compressed |
+| **Backend portability** | `StranglerSeam` (`gpui` or `srx-sbc`) | Locked to Chromium | Tied to one widget graph | Tied to shader translation |
+| **Hostile input defense** | Clipboard quarantine and locked capsules | Shared web/DOM surface | App-level responsibility | Breaks native ARIA and IME |
+| **License boundary** | Clean-room `MIT` (`forbid(unsafe_code)`) | Mixed/large dep tree | Often pulls `MPL-2.0` or `LGPL` | Transitive shader deps |
+
+---
+
 ## Performance and Gate Budgets
 
 All `20` automated gates run via `cargo run --bin srx-gui -- gates --json`, and SBC workloads run via `cargo run --bin srx-sbc -- workloads --json`:
+
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="./brand/assets/budgets-dark.svg" />
+    <source media="(prefers-color-scheme: light)" srcset="./brand/assets/budgets-light.svg" />
+    <img alt="Prangri any-screen memory and bundle budgets chart comparing desktop PSS, SBC VmRSS, and pg-web gzip payload against Electron and full wgpu stacks" src="./brand/assets/budgets-dark.svg" width="100%" />
+  </picture>
+</p>
 
 | Surface | Gate / Metric | Target | Hard Fail Limit |
 | :--- | :--- | :--- | :--- |
@@ -140,11 +164,11 @@ All `20` automated gates run via `cargo run --bin srx-gui -- gates --json`, and 
 
 Prangri treats every OS event, clipboard byte, font table, and embedded view as untrusted input:
 
-* **Hostile OS input quarantine (`INV-GUI-02`):** `pg-platform` and `pg-sbc` sanitize clipboard payloads, reject malformed fonts, and strip untrusted control sequences.
-* **Unoccludable Safety Capsules (`INV-GUI-08`):** `pg-sbc` enforces non-occlusion and locks `44` theme and `CVD` states to `WCAG 2.1` contrast rules.
-* **Web CSP airlock (`VER-SURF-67`):** `pg-web` enforces strict CSP isolation and links zero `wgpu` or `naga` code.
-* **Read-only shared memory framing:** `pg-platform` maps viewport frames read-only (`PROT_READ`) with bounded seqlock retries.
-* **Pure-Rust workspace boundary:** All `10` runtime crates enforce `#![forbid(unsafe_code)]`, `unwrap_used = "deny"`, and `expect_used = "deny"`.
+1. **Hostile OS input quarantine (`INV-GUI-02`):** `pg-platform` and `pg-sbc` sanitize clipboard payloads, reject malformed fonts, and strip untrusted control sequences.
+2. **Unoccludable Safety Capsules (`INV-GUI-08`):** `pg-sbc` enforces non-occlusion and locks `44` theme and `CVD` states to `WCAG 2.1` contrast rules.
+3. **Web CSP airlock (`VER-SURF-67`):** `pg-web` enforces strict CSP isolation and links zero `wgpu` or `naga` code.
+4. **Read-only shared memory framing:** `pg-platform` maps viewport frames read-only (`PROT_READ`) with bounded seqlock retries.
+5. **Zero-unsafe bootstrap boundary:** All `10` Rust bootstrap oracle crates enforce `#![forbid(unsafe_code)]`, `unwrap_used = "deny"`, and `expect_used = "deny"`.
 
 ---
 
@@ -184,7 +208,7 @@ cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
 
 | Path | Purpose |
 | :--- | :--- |
-| `brand/assets/` | Official Prangri hero, face card, emblem, app icon, vector marks, and Trinity banners. |
+| `brand/assets/` | Official Prangri hero, face card, marks, architecture/budget SVGs, and Trinity banners. |
 | `brand/social/` | Platform-sized social media kits for X, YouTube, Instagram, Threads, and LinkedIn. |
 | `brand/themes/prangri.toml` | Canonical `prangri-dark` and `prangri-light` OKLCH theme definitions. |
 | `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
@@ -217,9 +241,9 @@ Explore the full Trinity: [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`, cente
 
 ---
 
-## Documentation, Community, and License
+## Documentation
 
-| Document | Contents |
+| Doc | Contents |
 | :--- | :--- |
 | [AGENTS.md](./AGENTS.md) | Clean-room rules, license allowlist, naming, and ASD-STE100 standard. |
 | [design/README.md](./design/README.md) | Design documents and toolkit architecture index. |
@@ -227,9 +251,12 @@ Explore the full Trinity: [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`, cente
 | [adr/README.md](./adr/README.md) | Architecture Decision Records index. |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Contribution workflow, commit signing, and review rules. |
 | [SECURITY.md](./SECURITY.md) | Vulnerability reporting process and security scope. |
-| [CONDUCT.md](./CONDUCT.md) | Community code of conduct. |
-| [SUPPORT.md](./SUPPORT.md) | Help channels and maintainer contact details. |
-| [GOVERNANCE.md](./GOVERNANCE.md) | Project governance and maintainer model. |
-| [MAINTAINERS.md](./MAINTAINERS.md) | Current maintainers and contact addresses. |
-| [CHANGELOG.md](./CHANGELOG.md) | SemVer release and scaffold history. |
-| [LICENSE](./LICENSE) | MIT License (`Copyright (c) 2026 Sarvex ☠ Jatasra`). |
+
+---
+
+## License and Author
+
+MIT License — Copyright (c) 2026 Sarvex ☠ Jatasra (`sarvex.jatasra@gmail.com`). Zero CLA required. Permissive Cargo dependencies only ([LICENSE](./LICENSE)).
+
+* **Community:** [CONDUCT.md](./CONDUCT.md) · [SUPPORT.md](./SUPPORT.md) · [GOVERNANCE.md](./GOVERNANCE.md) · [MAINTAINERS.md](./MAINTAINERS.md) · [CHANGELOG.md](./CHANGELOG.md).
+* **Writing standard:** Version `0.0.1` · Active Scaffold · Simplified Technical English (`ASD-STE100 Issue 9`).

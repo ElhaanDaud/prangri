@@ -590,6 +590,21 @@ fn render_image(url: &str, alt: &str, ctx: &MarkdownContext<'_>) -> String {
 
 fn sanitize_raw_html(raw: &str, ctx: &MarkdownContext<'_>) -> String {
     let trimmed = raw.trim();
+    if trimmed.contains('\n') {
+        return trimmed
+            .lines()
+            .map(|line| sanitize_raw_html_line(line, ctx))
+            .collect::<Vec<_>>()
+            .join("\n");
+    }
+    sanitize_raw_html_line(raw, ctx)
+}
+
+fn sanitize_raw_html_line(raw: &str, ctx: &MarkdownContext<'_>) -> String {
+    let trimmed = raw.trim();
+    if trimmed.is_empty() {
+        return String::new();
+    }
     if trimmed.starts_with("<!--") && trimmed.ends_with("-->") {
         return String::new();
     }
@@ -600,9 +615,16 @@ fn sanitize_raw_html(raw: &str, ctx: &MarkdownContext<'_>) -> String {
     if lower == "</p>" {
         return "</div>".to_owned();
     }
+    if let Some(inner) = trimmed
+        .strip_prefix("<h1 align=\"center\">")
+        .and_then(|s| s.strip_suffix("</h1>"))
+    {
+        return format!("<h1 class=\"md-figure\">{}</h1>", html_escape(inner.trim()));
+    }
     match lower.as_str() {
         "<picture>" | "</picture>" | "<details>" | "</details>" | "<summary>" | "</summary>"
         | "<sub>" | "</sub>" => return lower,
+        "<br>" | "<br/>" | "<br />" => return "<br>".to_owned(),
         _ => {}
     }
     if lower.starts_with("<source ") && lower.ends_with('>') {
@@ -623,7 +645,53 @@ fn sanitize_raw_html(raw: &str, ctx: &MarkdownContext<'_>) -> String {
         }
         return String::new();
     }
+    if let Some(safe) = sanitize_inline_hero_line(trimmed, ctx) {
+        return protect_emails(&safe);
+    }
     protect_emails(&html_escape(raw))
+}
+
+fn sanitize_inline_hero_line(trimmed: &str, ctx: &MarkdownContext<'_>) -> Option<String> {
+    if !trimmed.contains('<') {
+        return None;
+    }
+    let mut out = String::with_capacity(trimmed.len());
+    let mut rest = trimmed;
+    while let Some(lt) = rest.find('<') {
+        let before = &rest[..lt];
+        if !before.is_empty() {
+            out.push_str(&before.replace("&nbsp;", "\u{00a0}"));
+        }
+        let after_lt = &rest[lt..];
+        let gt = after_lt.find('>')?;
+        let tag = &after_lt[..=gt];
+        let tag_lower = tag.to_ascii_lowercase();
+        match tag_lower.as_str() {
+            "<strong>" | "</strong>" | "<em>" | "</em>" | "<code>" | "</code>" | "</a>"
+            | "<sub>" | "</sub>" => {
+                out.push_str(&tag_lower);
+            }
+            "<br>" | "<br/>" | "<br />" => {
+                out.push_str("<br>");
+            }
+            _ if tag_lower.starts_with("<a ") => {
+                let href = extract_attr(tag, "href")?;
+                let safe_href = sanitize_href(&href, ctx);
+                out.push_str(&format!("<a href=\"{}\">", html_escape(&safe_href)));
+            }
+            _ if tag_lower.starts_with("<img ") => {
+                let src = extract_attr(tag, "src")?;
+                let alt = extract_attr(tag, "alt").unwrap_or_default();
+                out.push_str(&render_image(&src, &alt, ctx));
+            }
+            _ => return None,
+        }
+        rest = &after_lt[gt + 1..];
+    }
+    if !rest.is_empty() {
+        out.push_str(&rest.replace("&nbsp;", "\u{00a0}"));
+    }
+    Some(out)
 }
 
 fn extract_attr(tag: &str, attr: &str) -> Option<String> {
