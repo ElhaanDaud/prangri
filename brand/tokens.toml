@@ -1,0 +1,82 @@
+# Prangri wing design token manifest (schema_version = 2, strict TOML subset).
+# Canonical owner for the prangri family, Safety Capsule hardware banks, and RGB565/C8 quantization.
+# For the other 9 Sharbh Trinity theme families, see SharbhDev/sharbh brand/tokens.toml.
+
+schema_version = 2
+
+[meta]
+wing = "prangri"
+prefix = "pg"
+default_theme = "prangri-dark"
+light_theme = "prangri-light"
+theme_file = "brand/themes/prangri.toml"
+upstream_trinity_tokens = "https://github.com/SharbhDev/sharbh/blob/main/brand/tokens.toml"
+shared_trinity_families = ["sharbh", "patra", "sandhya", "shunya", "sutra", "aranya", "nalanda", "yantra", "shulni", "prangri"]
+min_delta_e_ok = 0.12
+spacing_unit_px = 4
+motion_fast_ms = 120
+motion_standard_ms = 200
+reduced_motion_ms = 0
+max_flash_hz = 3
+
+[anchors.oklch]
+indranila-abyss = [0.197, 0.042, 237.2]
+indranila-light = [0.955, 0.030, 236.5]
+flame-gold-dark = [0.752, 0.167, 73.1]
+flame-gold-light = [0.468, 0.112, 74.8]
+lion-crimson-dark = [0.648, 0.214, 12.6]
+lion-crimson-light = [0.402, 0.168, 358.4]
+celestial-cyan-dark = [0.772, 0.128, 229.8]
+celestial-cyan-light = [0.448, 0.104, 240.1]
+
+[anchors.prangri-dark]
+bg_canvas = "#051925"
+fg_primary = "#EBF3F9"
+accent_primary = "#ED9C0A"
+focus_ring = "#FDE68A"
+status_pass = "#4ADE80"
+status_warn = "#ED9C0A"
+status_fail = "#ED537C"
+status_info = "#38BDF8"
+
+[anchors.prangri-light]
+bg_canvas = "#E4F4FF"
+fg_primary = "#0D171E"
+accent_primary = "#7F5600"
+focus_ring = "#075985"
+status_pass = "#14532D"
+status_warn = "#7F5600"
+status_fail = "#980447"
+status_info = "#075985"
+
+[quantization.rgb565]
+r_shift = 3
+g_shift = 2
+b_shift = 3
+max_resolution = "1920x1080"
+double_buffer_bytes = 8294400
+
+[quantization.c8]
+bg_canvas_slot = 0
+max_entries = 256
+capsule_normal_bank_start = 0
+capsule_cvd_bank_start = 16
+capsule_bank_end_exclusive = 32
+requires_gamma_lut = true
+
+[safety_capsules]
+sigil_low = "[LOW]"
+sigil_med = "[MED]"
+sigil_high = "[HIGH]"
+sigil_blocked = "[BLKD]"
+contrast_floor_standard = 4.5
+contrast_floor_hc = 7.0
+graphics_floor = 3.0
+overlay_band = 2
+unoccludable = true
+
+[typography]
+default_profile = "system-native"
+sbc_bitmap_font = "pg-sbc-8x16-ascii-box"
+sbc_glyph_count = 95
+bundled_ofl_bytes = 0

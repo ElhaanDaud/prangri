@@ -1,0 +1,63 @@
+# Prangri Iconography and UI Glyph Specification
+
+* **Author:** Sarvex ☠ Jatasra
+* **Version:** `0.0.1`
+* **Status:** Active Standard
+* **Standard:** ASD-STE100 Issue 9
+* **Date:** 2026-12-22
+* **References:** [Visual Design System](./DESIGN.md) | [Tokens Manifest](./tokens.toml) | [Sharbh Iconography](https://github.com/SharbhDev/sharbh/blob/main/brand/ICONOGRAPHY.md)
+
+This specification defines Prangri's vector marks, UI icon rules, Safety Capsule sigils, and classical Trinity artwork rules. Brand mythology stays confined to Section 4 so technical docs stay clear for first-time engineers.
+
+---
+
+## 1. Official Vector Marks (`brand/assets/`)
+
+| Asset | File | Usage |
+| :--- | :--- | :--- |
+| Primary geometric mark | `brand/assets/mark.svg` | README header, `prangri.sharbh.dev` navbar, app icon overlay (`Indranila` sapphire wing blades + upright crescent moon). |
+| Monochrome mark | `brand/assets/mono.svg` | High-contrast documentation, CLI banners, single-color print, and dark/light mask templates. |
+| Social & portal previews | `brand/assets/social-preview.png`, `social-banner.jpg`, `trinity-banner.jpg` | Open Graph cards and cross-Trinity showcase strips. |
+
+Keep crisp vector proportions at `16 px`, `24 px`, `32 px`, and `76 px` render sizes. Never distort aspect ratios or apply drop shadows inside SVG files.
+
+---
+
+## 2. UI Icon Contract
+
+* **Permissive source:** Use inline `Lucide`-style geometric SVGs (`ISC` license) on a `24 x 24` viewBox with `2 px` rounded strokes.
+* **No emoji chrome:** Never substitute platform emoji for security warnings, status pills, or navigation icons.
+* **Accessible labels:** Pair decorative icons with `aria-hidden="true"`. Give standalone icon buttons an explicit accessible label (`aria-label` or `AccessKit` name).
+* **Terminal and SBC fallback:** Render crisp ASCII or clean-room `8x16` box-drawing glyphs when `TERM=dumb`, `NO_COLOR=1`, or KMS/DRM monochrome mode is active.
+
+---
+
+## 3. Safety Capsule and Diff Sigils
+
+Never encode security or diff semantics by color alone:
+
+| State | Text Sigil | Semantic Token | Purpose |
+| :--- | :--- | :--- | :--- |
+| Low risk | `[LOW]` | `status_info` | Informational action with zero privilege escalation. |
+| Medium risk | `[MED]` | `status_warn` | Scoped workspace mutation or soft gate notice. |
+| High risk | `[HIGH]` | `accent_primary` | External egress, FFI boundary, or destructive action. |
+| Blocked | `[BLKD]` | `status_fail` | Fail-closed denial by `INV-GUI-02`, `INV-GUI-08`, or CSP. |
+| Diff add | `+` | `diff.add_fg` | Inserted line or added test assertion. |
+| Diff delete | `-` | `diff.del_fg` | Removed line or retired duplicate code. |
+| Diff hunk | `@` | `diff.hunk_fg` | Hunk header delimiter (always non-color distinguishable). |
+
+---
+
+## 4. Classical Trinity Origin and Artwork Rules
+
+In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the fierce second wing of Sharabheshwara. Within the Sharbh Trinity, **Prangri (`pg`)** represents the Left-Hand Path (*Vamacara / Aghora*): confronting hostile external inputs directly and keeping every rendered surface strictly contained.
+
+| Rule | Specification |
+| :--- | :--- |
+| Core silhouette | Eight-armed cosmic sapphire-blue winged figure with hooked raptor wings over a burning coastal obsidian fortress and storm ocean. |
+| Crown and moon | War helmet-crown (`Kirita-Mukuta`) with an upright silver-white crescent moon on the viewer-right side. |
+| Boundary symbol | Hooded dark cobra coiled around a bare neck (no gold collar below it). |
+| Companions | Four winged cosmic sapphire-blue companions; zero animal mounts or chariots. |
+| Hard prohibitions | Do not place text, watermarks, or UI badges inside raster artwork. Do not rotate the crescent moon sideways or downward. Do not copy third-party copyrighted artwork. |
+
+Archived drafts live in `brand/drafts/` and platform social packs live in `brand/social/`. `pg-site` excludes both directories from public builds.
