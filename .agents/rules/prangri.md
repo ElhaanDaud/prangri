@@ -32,6 +32,7 @@ Every dossier MUST include: unique `# H1` title, ASD-STE100 header, multi-surfac
 * Standardize spelling to `Prangri` and `Shulni`. Confine classical mythology to origin/iconography sections.
 * Keep brand documentation inside `brand/DESIGN.md` and `brand/ICONOGRAPHY.md` (do not create `design/brand.md`). Keep `brand/themes/prangri.toml` synchronized with `brand/tokens.toml`.
 * Edit agent rules and doors strictly under `.agents/` (`13` doors, `3` hand-authored skills); run `cargo xtask agents render` to project `AGENTS.md`, `GEMINI.md`, and Core 6 runtime files.
+* **Pure-Rust tooling only:** Do not invoke ad-hoc `python`, `python3`, `ruby`, `perl`, `node`, or `php` one-liners for validation, parsing, or automation. Use `cargo xtask`, Rust tools, or minimal POSIX utilities.
 * Run `cargo xtask docs check`, `cargo xtask plan check`, `cargo xtask agents check`, `cargo xtask gates check`, `cargo xtask changelog check`, and `cargo xtask site check` before commits.
 * Check role-based onboarding and architecture guides under `learn/`.
 * Run `pn-site check --repo .` as the self-enforcing governance gate: zero `.js`/`.mjs`/`.wasm`, zero broken links, unique `<title>`, valid acyclic `plan/` DAG, required ASD-STE100 headers, and brand token parity.
