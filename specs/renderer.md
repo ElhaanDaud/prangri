@@ -125,3 +125,9 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `platform.sn`: pure `! {}` Shulni ports of `PackedViewportHeaderPod` seqlock validation (`MAX_SEQLOCK_RETRIES = 4`), clipboard byte/length/image magic quarantine (`INV-GUI-02`), `SafetyModal` keymap isolation, `ui-state.v1.json` header checks (`VER-SURF-29`), and `device_lost` burst rate limiting.
 * `abi/platform.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
 * `platform_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness verifying exact struct sizes, FNV-1a header hash, torn-read exhaustion, SVG blocking, shortcut isolation, and telemetry burst throttling.
+
+## 18. Shulni Retained Widget Geometry and Ranking (`wave2/widgets`)
+
+* `widgets.sn`: pure `! {}` Shulni ports of `ViewportScrollState`, proportional `ScrollbarThumbPod`, `UnifiedDiff` CVD sigils and `DiffSummaryPod`, `PaletteSelectionState` roving wrap, `FuzzyScoreState` ranking steps, `SafetyCapsule` tag lengths, and `tv_tile_cell_rect` (`5%` overscan plus OLED shift).
+* `abi/widgets.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
+* `widgets_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness verifying exact struct sizes, signed scroll clamps, `16 px` minimum scrollbar thumb, diff summaries, fuzzy scoring parity, and `1920 x 1080` TV tile geometry.
