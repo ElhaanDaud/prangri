@@ -12,9 +12,21 @@ pub const PROOF_PNG_HARD_CAP: u64 = 102_400;
 pub const SITE_TOTAL_HARD_CAP: u64 = 12 * 1024 * 1024;
 pub const ARCADE_WASM_GZIP_HARD_CAP: usize = 512_000;
 pub const ARCADE_BOOT_JS_GZIP_HARD_CAP: usize = 4_096;
-const ARCADE_ROUTE_REL: &str = "play/capsule/index.html";
+const ARCADE_ROUTES: &[(&str, &str, &str)] = &[
+    ("play/capsule/index.html", "/play/capsule/*", "1"),
+    ("play/tile/index.html", "/play/tile/*", "2"),
+    ("play/contrast/index.html", "/play/contrast/*", "3"),
+    ("play/seam/index.html", "/play/seam/*", "4"),
+];
 const ARCADE_BOOT_REL: &str = "assets/arcade/boot.js";
 const ARCADE_WASM_REL: &str = "assets/arcade/pn_arcade.wasm";
+
+fn arcade_route_meta(rel_out: &str) -> Option<(&'static str, &'static str, &'static str)> {
+    ARCADE_ROUTES
+        .iter()
+        .copied()
+        .find(|(r, _, _)| *r == rel_out)
+}
 
 #[derive(Debug, Clone)]
 pub struct VerifyStats {
@@ -189,8 +201,8 @@ pub fn verify_site_for_target(
             .to_string_lossy()
             .replace('\\', "/");
 
-        if arcade_active && rel_out == ARCADE_ROUTE_REL {
-            verify_arcade_script_tag(out_dir, &rel_out, &html)?;
+        if arcade_active && let Some((_, _, expected_gid)) = arcade_route_meta(&rel_out) {
+            verify_arcade_script_tag(out_dir, &rel_out, &html, expected_gid)?;
             if lower.contains("<noscript") {
                 return Err(SiteError::SecurityViolation(format!(
                     "{rel_out}: forbidden <noscript> tag; use normal-DOM fallback."
@@ -338,50 +350,60 @@ fn verify_cloudflare_headers(headers: &str, allow_arcade: bool) -> Result<(), Si
             )));
         }
     }
-    let arcade_sec = sections.iter().find(|(pat, _)| pat == "/play/capsule/*");
     if allow_arcade {
-        let (_, lines) = arcade_sec.ok_or_else(|| {
-            SiteError::SecurityViolation("_headers missing '/play/capsule/*' section.".to_owned())
-        })?;
-        let joined = lines.join("\n");
-        for req in [
-            "! Content-Security-Policy",
-            "'wasm-unsafe-eval'",
-            "connect-src 'self'",
-            "worker-src 'none'",
-            "frame-ancestors 'none'",
-        ] {
-            if !joined.contains(req) {
+        for &(_, pat, _) in ARCADE_ROUTES {
+            let (_, lines) = sections.iter().find(|(p, _)| p == pat).ok_or_else(|| {
+                SiteError::SecurityViolation(format!("_headers missing '{pat}' section."))
+            })?;
+            let joined = lines.join("\n");
+            for req in [
+                "! Content-Security-Policy",
+                "'wasm-unsafe-eval'",
+                "connect-src 'self'",
+                "worker-src 'none'",
+                "frame-ancestors 'none'",
+            ] {
+                if !joined.contains(req) {
+                    return Err(SiteError::SecurityViolation(format!(
+                        "_headers '{pat}' missing '{req}'."
+                    )));
+                }
+            }
+            if joined.contains("blob:") || joined.contains("data:") {
                 return Err(SiteError::SecurityViolation(format!(
-                    "_headers '/play/capsule/*' missing '{req}'."
+                    "_headers '{pat}' must not allow blob: or data:."
                 )));
             }
-        }
-        if joined.contains("blob:") || joined.contains("data:") {
-            return Err(SiteError::SecurityViolation(
-                "_headers '/play/capsule/*' must not allow blob: or data:.".to_owned(),
-            ));
-        }
-        for line in lines {
-            if let Some((name, _)) = line.split_once(':')
-                && !name.trim().eq_ignore_ascii_case("content-security-policy")
-            {
-                return Err(SiteError::SecurityViolation(format!(
-                    "_headers '/play/capsule/*' duplicates non-CSP header '{}'.",
-                    name.trim()
-                )));
+            for line in lines {
+                if let Some((name, _)) = line.split_once(':')
+                    && !name.trim().eq_ignore_ascii_case("content-security-policy")
+                {
+                    return Err(SiteError::SecurityViolation(format!(
+                        "_headers '{pat}' duplicates non-CSP header '{}'.",
+                        name.trim()
+                    )));
+                }
             }
         }
-    } else if headers.contains("wasm-unsafe-eval") || arcade_sec.is_some() {
+    } else if headers.contains("wasm-unsafe-eval")
+        || ARCADE_ROUTES
+            .iter()
+            .any(|&(_, pat, _)| sections.iter().any(|(p, _)| p == pat))
+    {
         return Err(SiteError::SecurityViolation(
-            "Non-arcade _headers must not contain wasm-unsafe-eval or /play/capsule/* override."
+            "Non-arcade _headers must not contain wasm-unsafe-eval or arcade route override."
                 .to_owned(),
         ));
     }
     Ok(())
 }
 
-fn verify_arcade_script_tag(out_dir: &Path, rel_out: &str, html: &str) -> Result<(), SiteError> {
+fn verify_arcade_script_tag(
+    out_dir: &Path,
+    rel_out: &str,
+    html: &str,
+    expected_gid: &str,
+) -> Result<(), SiteError> {
     let lower = html.to_ascii_lowercase();
     let count = lower.matches("<script").count();
     if count != 1 {
@@ -428,6 +450,12 @@ fn verify_arcade_script_tag(out_dir: &Path, rel_out: &str, html: &str) -> Result
     if boot_sri != expected_boot {
         return Err(SiteError::SecurityViolation(format!(
             "boot.js SRI mismatch: HTML has '{boot_sri}', disk is '{expected_boot}'."
+        )));
+    }
+    let expected_gid_attr = format!("data-game-id=\"{expected_gid}\"");
+    if !tag.contains(&expected_gid_attr) {
+        return Err(SiteError::SecurityViolation(format!(
+            "{rel_out}: missing expected '{expected_gid_attr}'."
         )));
     }
     if wasm_sri != expected_wasm {

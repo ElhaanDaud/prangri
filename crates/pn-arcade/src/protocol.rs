@@ -16,6 +16,12 @@ pub const RC_OVERFLOW: u32 = 3;
 
 /// Supported game identifier for Title 1 (`CAPSULE: OCCLUDE`).
 pub const GAME_ID_CAPSULE: u32 = 1;
+/// Supported game identifier for Title 2 (`TILE: PACER`).
+pub const GAME_ID_TILE: u32 = 2;
+/// Supported game identifier for Title 3 (`PALETTE: G13`).
+pub const GAME_ID_CONTRAST: u32 = 3;
+/// Supported game identifier for Title 4 (`SEAM: FAILOVER`).
+pub const GAME_ID_SEAM: u32 = 4;
 
 /// Size of the fixed input buffer exposed by `arcade_input_ptr`.
 pub const INPUT_BUF_LEN: usize = 64;

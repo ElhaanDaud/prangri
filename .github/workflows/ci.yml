@@ -342,7 +342,7 @@ jobs:
             echo "ERROR: build-manifest.json did not match git_sha=${GITHUB_SHA}"
             exit 1
           fi
-          for path in "/" "/proofs/" "/crates/" "/docs/" "/docs/principles/" "/docs/plan/" "/docs/dossiers/" "/docs/research/" "/brand/" "/glossary/" "/play/capsule/" "/assets/arcade/boot.js" "/assets/arcade/pn_arcade.wasm" "/llms.txt" "/rss.xml"; do
+          for path in "/" "/proofs/" "/crates/" "/docs/" "/docs/principles/" "/docs/plan/" "/docs/dossiers/" "/docs/research/" "/brand/" "/glossary/" "/play/" "/play/capsule/" "/play/tile/" "/play/contrast/" "/play/seam/" "/assets/arcade/boot.js" "/assets/arcade/pn_arcade.wasm" "/llms.txt" "/rss.xml"; do
             code="000"
             for route_try in 1 2 3 4 5 6; do
               code=$(curl -sS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w "%{http_code}" "${base}${path}")
@@ -358,8 +358,10 @@ jobs:
           echo "$headers" | grep -iq "content-security-policy:.*script-src 'none'"
           echo "$headers" | grep -iq "frame-ancestors 'none'"
           echo "$headers" | grep -iq "x-frame-options: DENY"
-          arcade_headers=$(curl -sSI --retry 5 --retry-delay 2 --retry-all-errors "${base}/play/capsule/")
-          echo "$arcade_headers" | grep -iq "wasm-unsafe-eval"
+          for apath in "/play/capsule/" "/play/tile/" "/play/contrast/" "/play/seam/"; do
+            arcade_headers=$(curl -sSI --retry 5 --retry-delay 2 --retry-all-errors "${base}${apath}")
+            echo "$arcade_headers" | grep -iq "wasm-unsafe-eval"
+          done
           for check_path in "/" "/docs/design/renderer/"; do
             html=$(curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "${base}${check_path}")
             if echo "$html" | grep -qE 'cdn-cgi/l/email-protection|\[email protected\]|email-decode\.min\.js|cloudflareinsights\.com|rocket-loader'; then
@@ -430,7 +432,7 @@ jobs:
         run: |
           set -euo pipefail
           base="https://sharbhdev.github.io/prangri"
-          for path in "/" "/proofs/" "/crates/" "/docs/" "/docs/principles/" "/docs/plan/" "/docs/dossiers/" "/docs/research/" "/brand/" "/glossary/" "/play/capsule/" "/llms.txt" "/rss.xml"; do
+          for path in "/" "/proofs/" "/crates/" "/docs/" "/docs/principles/" "/docs/plan/" "/docs/dossiers/" "/docs/research/" "/brand/" "/glossary/" "/play/" "/play/capsule/" "/play/tile/" "/play/contrast/" "/play/seam/" "/llms.txt" "/rss.xml"; do
             code=$(curl -sS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w "%{http_code}" "${base}${path}")
             echo "${base}${path} -> HTTP ${code}"
             test "$code" -eq 200

@@ -1,12 +1,245 @@
-//! Title 1 (`CAPSULE: OCCLUDE`): 3-lane, 4-wave procedural 3D GUI security defense.
+//! Prangri 4-title 3-lane, 4-wave procedural 3D WebGL2 arcade engine.
 
 use crate::math::{Mat4, SplitMix64, Vec3, format_utc_day};
 use crate::protocol::{
-    AudioCue, CmdOp, HDR_FLAG_FOCUS, HDR_FLAG_GAME_OVER, HDR_FLAG_PRESET_ACTIVE,
-    HDR_FLAG_REDUCED_MOTION, HDR_FLAG_VEIL_ACTIVE, HDR_FLAG_VICTORY, HDR_FLAG_XRAY, IN_AUDIT,
-    IN_DISMISS, IN_FOCUS, IN_LEFT, IN_PASS, IN_RIGHT, IN_SHIELD, IN_XRAY, InputState, MeshId,
-    OPT_CVD_SAFE, OPT_HIGH_CONTRAST, OPT_REDUCED_MOTION, OPT_RESTART, push_f32,
+    AudioCue, CmdOp, GAME_ID_CAPSULE, GAME_ID_CONTRAST, GAME_ID_SEAM, GAME_ID_TILE, HDR_FLAG_FOCUS,
+    HDR_FLAG_GAME_OVER, HDR_FLAG_PRESET_ACTIVE, HDR_FLAG_REDUCED_MOTION, HDR_FLAG_VEIL_ACTIVE,
+    HDR_FLAG_VICTORY, HDR_FLAG_XRAY, IN_AUDIT, IN_DISMISS, IN_FOCUS, IN_LEFT, IN_PASS, IN_RIGHT,
+    IN_SHIELD, IN_XRAY, InputState, MeshId, OPT_CVD_SAFE, OPT_HIGH_CONTRAST, OPT_REDUCED_MOTION,
+    OPT_RESTART, push_f32,
 };
+
+/// Selectable Prangri arcade title sharing the WebGL2 engine.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GameKind {
+    Capsule,
+    Tile,
+    Contrast,
+    Seam,
+}
+
+/// Declarative per-title metadata, copy, and palette table.
+pub struct TitleSpec {
+    pub id: u32,
+    pub tag: &'static str,
+    pub url: &'static str,
+    pub default_rule: &'static str,
+    pub start_caption: &'static str,
+    pub captions: [&'static str; 6],
+    pub presets: [&'static str; 3],
+    pub grades: [&'static str; 6],
+    pub penalty_caption: &'static str,
+    pub wrong_caption: &'static str,
+    pub wave2_caption: &'static str,
+    pub veil_caption: &'static str,
+    pub veil_clear_caption: &'static str,
+    pub wave4_caption: &'static str,
+    pub mutate_caption: &'static str,
+    pub win_caption: &'static str,
+    pub lose_caption: &'static str,
+    pub breach_caption: &'static str,
+    pub bg_rgb: [f32; 3],
+    pub bg_focus_rgb: [f32; 3],
+    pub arch_rgba: [f32; 4],
+    pub shield_rgba: [f32; 4],
+}
+
+pub const SPEC_CAPSULE: TitleSpec = TitleSpec {
+    id: GAME_ID_CAPSULE,
+    tag: "CAPSULE:OCCLUDE",
+    url: "https://prangri.sharbh.dev/play/capsule/",
+    default_rule: "seam.check(ev) => inv_gui_08 && g13_ok",
+    start_caption: "Wave 1: Focus active. Press F/1 to QUARANTINE ANSI/bidi spoof.",
+    captions: [
+        "PASS: clean UTF-8 paste and valid UiIntent forwarded.",
+        "QUARANTINE (pn-platform): ANSI/OSC/bidi spoof stripped.",
+        "SHIELD (INV-GUI-08): popover veil blocked off SafetyCapsuleCard.",
+        "BREAK (pn-layout): SignalGraph feedback cycle halted.",
+        "AUDIT (G13): RGB565/C8 low-contrast drift corrected.",
+        "ZERO-HZ (W1): rogue idle redraw timer throttled.",
+    ],
+    presets: [
+        "seam.overlay_z(capsule) => deny(z >= capsule.z)",
+        "seam.clipboard(raw) => strip(ansi | osc | bidi)",
+        "seam.idle_timer(hz) => clamp_zero_hz(hz > 0)",
+    ],
+    grades: [
+        "S+ CAPSULE SENTINEL",
+        "S SEAM WARDEN",
+        "A CREST KEEPER",
+        "B CONTAINED",
+        "C WATCHLIST",
+        "D OCCLUDED",
+    ],
+    penalty_caption: "Penalty: blocked clean UTF-8 event (-100).",
+    wrong_caption: "Wrong verdict! Inspect silhouette and invariant.",
+    wave2_caption: "Wave 3: G13 contrast and SignalGraph cycle checks active.",
+    veil_caption: "Wave 2: INV-GUI-08 popover veil! Press X or Dismiss Veil.",
+    veil_clear_caption: "SafetyCapsuleCard cleared clickjack veil (INV-GUI-08).",
+    wave4_caption: "Wave 4: Choose a verified StranglerSeam failover preset.",
+    mutate_caption: "INV-GUI-08 alert: popover veil attempting occlusion!",
+    win_caption: "Capsule sealed! Copy your daily Prangri Rank Summary.",
+    lose_caption: "Capsule occluded. Press Ignite Crest to retry daily seed.",
+    breach_caption: "Breach! Hostile event reached SafetyCapsuleCard.",
+    bg_rgb: [0.020, 0.098, 0.145],
+    bg_focus_rgb: [0.03, 0.12, 0.18],
+    arch_rgba: [0.06, 0.16, 0.24, 1.0],
+    shield_rgba: [0.93, 0.61, 0.04, 1.0],
+};
+
+pub const SPEC_TILE: TitleSpec = TitleSpec {
+    id: GAME_ID_TILE,
+    tag: "TILE:PACER",
+    url: "https://prangri.sharbh.dev/play/tile/",
+    default_rule: "tile.pace(ev) => dirty_grid && frame_ms <= 16.67",
+    start_caption: "Wave 1: Focus active. Press F/1 to COALESCE dirty row burst.",
+    captions: [
+        "PASS: clean single-tile DirtyGrid update blitted inside 8 ms.",
+        "COALESCE: overlapping DirtyGrid rects merged before blit.",
+        "COALESCE: full-screen redraw storm collapsed to changed tiles.",
+        "BATCH: glyph atlas LRU eviction batched off the hot frame.",
+        "BATCH: vsync frame budget locked under 16.67 ms target.",
+        "COALESCE: rogue idle redraw timer clamped to 0 Hz.",
+    ],
+    presets: [
+        "tile.coalesce() => merge(dirty_rows)",
+        "tile.atlas_lru() => pin(hot_glyphs)",
+        "tile.budget() => clamp(frame_ms <= 8.0)",
+    ],
+    grades: [
+        "S+ FRAME PACER",
+        "S VSYNC WARDEN",
+        "A TILE KEEPER",
+        "B SMOOTH",
+        "C JITTERY",
+        "D DROPPED",
+    ],
+    penalty_caption: "Penalty: coalesced clean single-tile update (-100).",
+    wrong_caption: "Wrong action! Inspect DirtyGrid silhouette and budget.",
+    wave2_caption: "Wave 3: Mixed DirtyGrid LRU and vsync pacing active.",
+    veil_caption: "Wave 2: VSYNC OVERRUN veil! Press X or Dismiss Veil.",
+    veil_clear_caption: "DirtyGrid coalescer cleared VSYNC OVERRUN veil.",
+    wave4_caption: "Wave 4: Choose a DirtyGrid pacing preset.",
+    mutate_caption: "Vsync alert: unbatched glyph burst spiked past 16.67 ms!",
+    win_caption: "Frame pacing locked! Copy your daily Tile Rank Summary.",
+    lose_caption: "Vsync overrun. Press Ignite Pacer to retry daily seed.",
+    breach_caption: "Dropped frame! Unbatched burst exceeded frame budget.",
+    bg_rgb: [0.02, 0.11, 0.17],
+    bg_focus_rgb: [0.03, 0.14, 0.21],
+    arch_rgba: [0.05, 0.18, 0.27, 1.0],
+    shield_rgba: [0.22, 0.74, 0.97, 1.0],
+};
+
+pub const SPEC_CONTRAST: TitleSpec = TitleSpec {
+    id: GAME_ID_CONTRAST,
+    tag: "PALETTE:G13",
+    url: "https://prangri.sharbh.dev/play/contrast/",
+    default_rule: "g13.audit(c) => delta_e_ok >= 0.12 && ratio >= 7.0",
+    start_caption: "Wave 1: Focus active. Press F/1 to REMAP CVD collision.",
+    captions: [
+        "VERIFY: 44-state G13 palette pair cleared delta_e_ok >= 0.12.",
+        "REMAP: deutan/protan collision separated in OKLab space.",
+        "REMAP: SafetyCapsuleCard contrast restored to >= 7:1.",
+        "QUANTIZE: RGB565 rounding drift clamped to safe luminance.",
+        "QUANTIZE: C8 PLTE index pinned deterministically.",
+        "REMAP: low-contrast hover state blocked before emit.",
+    ],
+    presets: [
+        "g13.cvd() => require(delta_e_ok >= 0.12)",
+        "g13.capsule() => require(ratio >= 7.0)",
+        "g13.plte() => pin(c8_index_table)",
+    ],
+    grades: [
+        "S+ G13 AUDITOR",
+        "S OKLAB WARDEN",
+        "A PALETTE KEEPER",
+        "B LEGIBLE",
+        "C MUTED",
+        "D WASHED OUT",
+    ],
+    penalty_caption: "Penalty: remapped valid G13 color pair (-100).",
+    wrong_caption: "Wrong action! Check CVD silhouette and G13 delta.",
+    wave2_caption: "Wave 3: Mixed 44-state G13 RGB565/C8 audit active.",
+    veil_caption: "Wave 2: RGB565 / CVD COLLISION veil! Press X or Dismiss Veil.",
+    veil_clear_caption: "OKLab remapper cleared RGB565 / CVD COLLISION veil.",
+    wave4_caption: "Wave 4: Choose a G13 palette guard preset.",
+    mutate_caption: "G13 alert: RGB565 truncation merged two status tones!",
+    win_caption: "Palette verified! Copy your daily G13 Rank Summary.",
+    lose_caption: "Contrast failed. Press Ignite Auditor to retry.",
+    breach_caption: "Collision! Low-contrast state slipped past G13 audit.",
+    bg_rgb: [0.02, 0.12, 0.14],
+    bg_focus_rgb: [0.03, 0.15, 0.18],
+    arch_rgba: [0.06, 0.21, 0.24, 1.0],
+    shield_rgba: [0.29, 0.87, 0.50, 1.0],
+};
+
+pub const SPEC_SEAM: TitleSpec = TitleSpec {
+    id: GAME_ID_SEAM,
+    tag: "SEAM:FAILOVER",
+    url: "https://prangri.sharbh.dev/play/seam/",
+    default_rule: "seam.route(ev) => sanitize_html && sbc_fallback",
+    start_caption: "Wave 1: Focus active. Press F/1 to FALLBACK lost GPU context.",
+    captions: [
+        "ROUTE: valid WebGpuFailoverState frame routed to GPU seam.",
+        "FALLBACK: GPU context lost; switched to software srx-sbc path.",
+        "SANITIZE: hostile HTML/script payload stripped inside pn-web.",
+        "SANITIZE: unguarded event handler blocked at StranglerSeam.",
+        "ROUTE: 10-foot NormalizedTileGrid focus ring stayed deterministic.",
+        "FALLBACK: stalled shader compile redirected to CPU tile blit.",
+    ],
+    presets: [
+        "seam.failover() => route(software_sbc)",
+        "seam.pn_web() => strip(hostile_dom)",
+        "seam.tv_grid() => lock(ten_foot_focus)",
+    ],
+    grades: [
+        "S+ SEAM ARCHITECT",
+        "S FAILOVER WARDEN",
+        "A SANITIZER",
+        "B RESILIENT",
+        "C FRAGILE",
+        "D DETACHED",
+    ],
+    penalty_caption: "Penalty: forced fallback on healthy GPU frame (-100).",
+    wrong_caption: "Wrong action! Inspect StranglerSeam silhouette.",
+    wave2_caption: "Wave 3: Mixed WebGPU failover and pn-web sanitizer active.",
+    veil_caption: "Wave 2: GPU CONTEXT LOST veil! Press X or Dismiss Veil.",
+    veil_clear_caption: "Software srx-sbc path cleared GPU CONTEXT LOST veil.",
+    wave4_caption: "Wave 4: Choose a StranglerSeam failover preset.",
+    mutate_caption: "Seam alert: hostile DOM fragment injected into pn-web!",
+    win_caption: "Seam resilient! Copy your daily Seam Rank Summary.",
+    lose_caption: "Seam detached. Press Ignite Seam to retry.",
+    breach_caption: "Crash! Unsanitized event bypassed StranglerSeam.",
+    bg_rgb: [0.04, 0.08, 0.18],
+    bg_focus_rgb: [0.06, 0.10, 0.23],
+    arch_rgba: [0.09, 0.15, 0.30, 1.0],
+    shield_rgba: [0.77, 0.71, 0.99, 1.0],
+};
+
+impl GameKind {
+    pub fn spec(self) -> &'static TitleSpec {
+        match self {
+            Self::Capsule => &SPEC_CAPSULE,
+            Self::Tile => &SPEC_TILE,
+            Self::Contrast => &SPEC_CONTRAST,
+            Self::Seam => &SPEC_SEAM,
+        }
+    }
+
+    pub fn id(self) -> u32 {
+        self.spec().id
+    }
+
+    pub fn from_id(v: u32) -> Option<Self> {
+        match v {
+            GAME_ID_CAPSULE => Some(Self::Capsule),
+            GAME_ID_TILE => Some(Self::Tile),
+            GAME_ID_CONTRAST => Some(Self::Contrast),
+            GAME_ID_SEAM => Some(Self::Seam),
+            _ => None,
+        }
+    }
+}
 
 const LANE_X: [f32; 3] = [-2.3, 0.0, 2.3];
 const SPAWN_Z: f32 = -32.0;
@@ -72,16 +305,19 @@ impl PayloadKind {
     }
 
     pub fn caption(self) -> &'static str {
-        match self {
-            Self::CleanUtf8 => "PASS: clean UTF-8 paste and valid UiIntent forwarded.",
-            Self::ClipboardSpoof => "QUARANTINE (pn-platform): ANSI/OSC/bidi spoof stripped.",
-            Self::ClickjackVeil => {
-                "SHIELD (INV-GUI-08): popover veil blocked off SafetyCapsuleCard."
-            }
-            Self::SignalCycle => "BREAK (pn-layout): SignalGraph feedback cycle halted.",
-            Self::ContrastDrift => "AUDIT (G13): RGB565/C8 low-contrast drift corrected.",
-            Self::IdleTimerViolation => "ZERO-HZ (W1): rogue idle redraw timer throttled.",
-        }
+        self.caption_for(GameKind::Capsule)
+    }
+
+    pub fn caption_for(self, kind: GameKind) -> &'static str {
+        let idx = match self {
+            Self::CleanUtf8 => 0,
+            Self::ClipboardSpoof => 1,
+            Self::ClickjackVeil => 2,
+            Self::SignalCycle => 3,
+            Self::ContrastDrift => 4,
+            Self::IdleTimerViolation => 5,
+        };
+        kind.spec().captions[idx]
     }
 
     pub fn color(self, cvd: bool, hc: bool) -> [f32; 4] {
@@ -125,11 +361,11 @@ impl SeamPreset {
     }
 
     pub fn snippet(self) -> &'static str {
-        match self {
-            Self::LockOverlayZ => "seam.overlay_z(capsule) => deny(z >= capsule.z)",
-            Self::QuarantineClipboard => "seam.clipboard(raw) => strip(ansi | osc | bidi)",
-            Self::ThrottleIdleZeroHz => "seam.idle_timer(hz) => clamp_zero_hz(hz > 0)",
-        }
+        self.snippet_for(GameKind::Capsule)
+    }
+
+    pub fn snippet_for(self, kind: GameKind) -> &'static str {
+        kind.spec().presets[self as usize]
     }
 
     pub fn matches(self, kind: PayloadKind) -> bool {
@@ -165,23 +401,29 @@ struct Shard {
 
 /// Grade lookup matching `design/arcade.md` cutoffs.
 pub fn score_grade(score: i32) -> &'static str {
-    if score >= 9_500 {
-        "S+ CAPSULE SENTINEL"
-    } else if score >= 7_500 {
-        "S SEAM WARDEN"
-    } else if score >= 5_500 {
-        "A CREST KEEPER"
-    } else if score >= 3_500 {
-        "B CONTAINED"
-    } else if score >= 1_500 {
-        "C WATCHLIST"
-    } else {
-        "D OCCLUDED"
-    }
+    score_grade_for(GameKind::Capsule, score)
 }
 
-/// Playable `CAPSULE: OCCLUDE` state machine.
+pub fn score_grade_for(kind: GameKind, score: i32) -> &'static str {
+    let idx = if score >= 9_500 {
+        0
+    } else if score >= 7_500 {
+        1
+    } else if score >= 5_500 {
+        2
+    } else if score >= 3_500 {
+        3
+    } else if score >= 1_500 {
+        4
+    } else {
+        5
+    };
+    kind.spec().grades[idx]
+}
+
+/// Playable 4-title Prangri WebGL2 arcade state machine.
 pub struct CapsuleGame {
+    pub kind: GameKind,
     pub utc_day: u32,
     pub wave: u8,
     pub hp: i32,
@@ -218,7 +460,11 @@ pub struct CapsuleGame {
 
 impl CapsuleGame {
     pub fn new(utc_day: u32, opts: u8) -> Self {
-        let mut rng = SplitMix64::from_daily_seed(1, utc_day);
+        Self::new_for(GameKind::Capsule, utc_day, opts)
+    }
+
+    pub fn new_for(kind: GameKind, utc_day: u32, opts: u8) -> Self {
+        let mut rng = SplitMix64::from_daily_seed(kind.id(), utc_day);
         let first = Payload {
             kind: PayloadKind::ClipboardSpoof,
             lane: 1,
@@ -229,6 +475,7 @@ impl CapsuleGame {
         };
         let _ = rng.next_u64();
         Self {
+            kind,
             utc_day,
             wave: 1,
             hp: 100,
@@ -256,7 +503,7 @@ impl CapsuleGame {
             spawn_timer: 1.6,
             wave_cleared_count: 0,
             fastest_ms: 999,
-            caption: "Wave 1: Focus active. Press F/1 to QUARANTINE ANSI/bidi spoof.",
+            caption: kind.spec().start_caption,
             rng,
             payloads: vec![first],
             shards: Vec::with_capacity(48),
@@ -354,7 +601,7 @@ impl CapsuleGame {
             self.wave_cleared_count += 1;
             let react_ms = ((BREACH_Z - p.z).max(0.1) * 45.0) as u32;
             self.fastest_ms = self.fastest_ms.min(react_ms.max(80));
-            self.caption = p.kind.caption();
+            self.caption = p.kind.caption_for(self.kind);
             self.hitstop_timer = 0.04;
             self.ripple = 0.02;
             self.trigger_flash(0.16);
@@ -369,10 +616,10 @@ impl CapsuleGame {
             self.streak = 0;
             if p.kind == PayloadKind::CleanUtf8 {
                 self.score = (self.score - 100).max(0);
-                self.caption = "Penalty: blocked clean UTF-8 event (-100).";
+                self.caption = self.kind.spec().penalty_caption;
             } else {
                 self.hp = (self.hp - p.kind.miss_damage()).max(0);
-                self.caption = "Wrong verdict! Inspect silhouette and invariant.";
+                self.caption = self.kind.spec().wrong_caption;
             }
             self.trigger_flash(0.18);
             audio.push(AudioCue::PenaltyBuzz as u8);
@@ -400,12 +647,12 @@ impl CapsuleGame {
             if w == 2 && !self.veil_shown {
                 self.veil_shown = true;
                 self.veil_active = true;
-                self.caption = "Wave 2: INV-GUI-08 popover veil! Press X or Dismiss Veil.";
+                self.caption = self.kind.spec().veil_caption;
             } else if w == 4 {
                 self.preset_open = true;
-                self.caption = "Wave 4: Choose a verified StranglerSeam failover preset.";
+                self.caption = self.kind.spec().wave4_caption;
             } else {
-                self.caption = "Wave 3: G13 contrast and SignalGraph cycle checks active.";
+                self.caption = self.kind.spec().wave2_caption;
             }
         }
     }
@@ -414,7 +661,7 @@ impl CapsuleGame {
         self.active_preset = Some(preset);
         self.preset_open = false;
         self.score += 350;
-        self.caption = preset.snippet();
+        self.caption = preset.snippet_for(self.kind);
         audio.push(AudioCue::PresetApply as u8);
         let mut cleared = 0u32;
         for p in &mut self.payloads {
@@ -432,9 +679,9 @@ impl CapsuleGame {
         self.victory = won;
         if won {
             self.score += self.hp * 10;
-            self.caption = "Capsule sealed! Copy your daily Prangri Rank Summary.";
+            self.caption = self.kind.spec().win_caption;
         } else {
-            self.caption = "Capsule occluded. Press Ignite Crest to retry daily seed.";
+            self.caption = self.kind.spec().lose_caption;
         }
     }
 
@@ -487,7 +734,7 @@ impl CapsuleGame {
         self.high_contrast = input.options & OPT_HIGH_CONTRAST != 0;
         self.reduced_motion = input.options & OPT_REDUCED_MOTION != 0;
         if input.options & OPT_RESTART != 0 {
-            *self = Self::new(self.utc_day, input.options);
+            *self = Self::new_for(self.kind, self.utc_day, input.options);
             return;
         }
         let rising = input.actions & !self.last_actions;
@@ -495,7 +742,7 @@ impl CapsuleGame {
         if rising & IN_XRAY != 0 {
             if self.veil_active {
                 self.veil_active = false;
-                self.caption = "SafetyCapsuleCard cleared clickjack veil (INV-GUI-08).";
+                self.caption = self.kind.spec().veil_clear_caption;
             } else {
                 self.xray = !self.xray;
             }
@@ -582,7 +829,7 @@ impl CapsuleGame {
                 && self.payloads[i].z > -15.0
             {
                 self.payloads[i].mutated = true;
-                self.caption = "INV-GUI-08 alert: popover veil attempting occlusion!";
+                self.caption = self.kind.spec().mutate_caption;
             }
             if let Some(pr) = preset
                 && pr.matches(self.payloads[i].kind)
@@ -610,7 +857,7 @@ impl CapsuleGame {
                     self.streak = 0;
                     self.trigger_flash(0.18);
                     audio.push(AudioCue::BreachWarn as u8);
-                    self.caption = "Breach! Hostile event reached SafetyCapsuleCard.";
+                    self.caption = self.kind.spec().breach_caption;
                     if self.hp <= 0 {
                         self.finish(false);
                     }
@@ -623,12 +870,13 @@ impl CapsuleGame {
 
     pub fn emit_draw_commands(&self, out: &mut Vec<u8>, aspect: f32) -> u32 {
         let mut draws = 0u32;
+        let spec = self.kind.spec();
         let bg = if self.xray {
             [0.01f32, 0.05, 0.12]
         } else if self.focus_timer > 0.0 {
-            [0.03, 0.12, 0.18]
+            spec.bg_focus_rgb
         } else {
-            [0.020, 0.098, 0.145]
+            spec.bg_rgb
         };
         out.push(CmdOp::Clear as u8);
         for c in bg {
@@ -681,7 +929,7 @@ impl CapsuleGame {
             draw(
                 MeshId::FrameArch,
                 Mat4::translation(0.0, 0.0, z),
-                [0.06, 0.16, 0.24, 1.0],
+                spec.arch_rgba,
                 [0.65, 0.35, if self.xray { 0.3 } else { 0.05 }, 0.0],
             );
         }
@@ -697,7 +945,7 @@ impl CapsuleGame {
             let sel = i == usize::from(self.player_lane.min(2));
             let flash = self.shield_flash[i];
             let col = if sel {
-                [0.93, 0.61, 0.04, 1.0]
+                spec.shield_rgba
             } else {
                 [0.14, 0.28, 0.38, 1.0]
             };
@@ -742,14 +990,15 @@ impl CapsuleGame {
 
     pub fn hud_json(&self) -> String {
         let date = format_utc_day(self.utc_day);
-        let grade = score_grade(self.score);
+        let spec = self.kind.spec();
+        let grade = score_grade_for(self.kind, self.score);
         let rule = self
             .active_preset
-            .map(SeamPreset::snippet)
-            .unwrap_or("seam.check(ev) => inv_gui_08 && g13_ok");
+            .map(|p| p.snippet_for(self.kind))
+            .unwrap_or(spec.default_rule);
         let summary = format!(
-            "PRANGRI CAPSULE:OCCLUDE {date} | {grade} | Score {} | Streak {} | Fastest {} ms | https://prangri.sharbh.dev/play/capsule/",
-            self.score, self.streak, self.fastest_ms
+            "PRANGRI {} {date} | {grade} | Score {} | Streak {} | Fastest {} ms | {}",
+            spec.tag, self.score, self.streak, self.fastest_ms, spec.url
         );
         format!(
             "{{\"wave\":{},\"hp\":{},\"score\":{},\"focus\":{},\"streak\":{},\"grade\":\"{grade}\",\"veil\":{},\"preset\":{},\"xray\":{},\"caption\":\"{}\",\"rule_pg\":\"{rule}\",\"summary\":\"{summary}\"}}",

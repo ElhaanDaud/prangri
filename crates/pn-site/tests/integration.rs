@@ -157,13 +157,21 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
         "index.html contains stray template backslash"
     );
     assert!(
-        index_html.contains("/play/capsule/"),
-        "index.html missing /play/capsule/ link"
+        index_html.contains("/play/"),
+        "index.html missing /play/ link"
     );
+    let play_hub_html = fs::read_to_string(out.join("play/index.html"))?;
+    assert!(!play_hub_html.contains("<script"));
+    for slug in ["capsule", "tile", "contrast", "seam"] {
+        assert!(
+            play_hub_html.contains(&format!("/play/{slug}/")),
+            "play/index.html missing /play/{slug}/"
+        );
+    }
     let cap_slim_html = fs::read_to_string(out.join("play/capsule/index.html"))?;
     for url in [
-        "https://sharbh.dev/learn/play/cedar/",
-        "https://shulni.sharbh.dev/learn/effects/",
+        "https://sharbh.dev/learn/play/",
+        "https://shulni.sharbh.dev/learn/",
     ] {
         assert!(
             cap_slim_html.contains(url),
@@ -288,10 +296,20 @@ fn arcade_airlock_pins_sri_and_blocks_tampering() -> Result<(), Box<dyn Error>> 
     assert!(manifest.extras.contains_key("arcade_wasm_gzip_bytes"));
     assert!(manifest.extras.contains_key("arcade_boot_js_gzip_bytes"));
 
-    let cap_html = fs::read_to_string(web_out.join("play/capsule/index.html"))?;
-    assert!(cap_html.contains("data-wasm-integrity=\"sha256-"));
-    assert!(cap_html.contains("integrity=\"sha256-"));
-    assert!(!cap_html.contains("<noscript"));
+    for (rel, gid) in [
+        ("play/capsule/index.html", "1"),
+        ("play/tile/index.html", "2"),
+        ("play/contrast/index.html", "3"),
+        ("play/seam/index.html", "4"),
+    ] {
+        let html = fs::read_to_string(web_out.join(rel))?;
+        assert!(html.contains("data-wasm-integrity=\"sha256-"), "{rel}");
+        assert!(html.contains("integrity=\"sha256-"), "{rel}");
+        assert!(html.contains(&format!("data-game-id=\"{gid}\"")), "{rel}");
+        assert!(!html.contains("<noscript"), "{rel}");
+    }
+    let play_hub = fs::read_to_string(web_out.join("play/index.html"))?;
+    assert!(!play_hub.contains("<script"));
     let proofs_html = fs::read_to_string(web_out.join("proofs/index.html"))?;
     assert!(!proofs_html.contains("<script"));
 

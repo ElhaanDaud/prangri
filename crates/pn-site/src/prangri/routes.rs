@@ -385,29 +385,36 @@ pub fn emit_site(
         ),
     );
 
-    // CAPSULE: OCCLUDE (progressive-enhancement WebGL2 arcade or pure-HTML/CSS drill)
-    let capsule_body = render_capsule_page(arcade.is_some(), resolver);
-    let mut capsule_html = page_shell(
-        &ctx,
-        "/play/capsule/",
-        "CAPSULE: OCCLUDE",
-        "Interactive INV-GUI-08 occlusion and clipboard quarantine arcade for Prangri.",
-        false,
-        &capsule_body,
+    // Zero-JS Prangri Arcade Hub (/play/) + 4 dedicated WebGL2 game routes
+    pages.insert(
+        "/play/".to_owned(),
+        page_shell(
+            &ctx,
+            "/play/",
+            "Prangri Arcade Hub",
+            "Four interactive 3D WebGL2 and pure-HTML/CSS safety games for Prangri.",
+            false,
+            &render_play_hub(resolver),
+        ),
     );
-    if let Some(assets) = arcade {
-        let script = format!(
-            "<script type=\"module\" src=\"{}\" integrity=\"{}\" crossorigin=\"anonymous\" data-wasm-url=\"{}\" data-wasm-integrity=\"{}\"></script>\n",
-            html_escape(&resolver.asset("arcade/boot.js")),
-            html_escape(&assets.boot_sri),
-            html_escape(&resolver.asset("arcade/pn_arcade.wasm")),
-            html_escape(&assets.wasm_sri),
-        );
-        capsule_html = capsule_html
-            .replace("0 B JS &middot; 0 B WASM", "Scoped WebGL2 Arcade")
-            .replace("</body>", &format!("{script}</body>"));
+    for &(slug, gid, title, desc) in ARCADE_TITLES {
+        let route = format!("/play/{slug}/");
+        let body = render_arcade_game_page(slug, arcade.is_some(), resolver);
+        let mut html = page_shell(&ctx, &route, title, desc, false, &body);
+        if let Some(assets) = arcade {
+            let script = format!(
+                "<script type=\"module\" src=\"{}\" integrity=\"{}\" crossorigin=\"anonymous\" data-game-id=\"{gid}\" data-wasm-url=\"{}\" data-wasm-integrity=\"{}\"></script>\n",
+                html_escape(&resolver.asset("arcade/boot.js")),
+                html_escape(&assets.boot_sri),
+                html_escape(&resolver.asset("arcade/pn_arcade.wasm")),
+                html_escape(&assets.wasm_sri),
+            );
+            html = html
+                .replace("0 B JS &middot; 0 B WASM", "Scoped WebGL2 Arcade")
+                .replace("</body>", &format!("{script}</body>"));
+        }
+        pages.insert(route, html);
     }
-    pages.insert("/play/capsule/".to_owned(), capsule_html);
 
     // 404
     let not_found = format!(
@@ -483,53 +490,164 @@ pub fn emit_site(
     Ok(pages.len())
 }
 
-fn render_capsule_page(arcade_enabled: bool, resolver: &UrlResolver) -> String {
+const ARCADE_TITLES: &[(&str, u32, &str, &str)] = &[
+    (
+        "capsule",
+        1,
+        "CAPSULE: OCCLUDE",
+        "Interactive INV-GUI-08 occlusion and clipboard quarantine arcade for Prangri.",
+    ),
+    (
+        "tile",
+        2,
+        "TILE: PACER",
+        "Interactive DirtyGrid coalescing, glyph atlas LRU, and vsync pacing arcade for Prangri.",
+    ),
+    (
+        "contrast",
+        3,
+        "PALETTE: G13",
+        "Interactive 44-state G13 CVD contrast, RGB565, and C8 PLTE arcade for Prangri.",
+    ),
+    (
+        "seam",
+        4,
+        "SEAM: FAILOVER",
+        "Interactive StranglerSeam WebGPU failover, pn-web sanitizer, and 10-foot TV arcade for Prangri.",
+    ),
+];
+
+fn trinity_arcades_section() -> &'static str {
+    "<section class=\"trinity-arcades\">\n\
+<div class=\"section-head\"><div><div class=\"eyebrow\">SHARBH TRINITY ARCADES</div><h2>Play Across All Three Repositories</h2></div></div>\n\
+<div class=\"grid grid-2\">\n\
+<a class=\"card-link\" href=\"https://sharbh.dev/learn/play/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHARBH ADE &middot; sr / srx</div><h3>4 Sharbh ADE Games</h3><p class=\"muted\">Play CEDAR: BREACH, UNDO: REWIND, TOKENS: CRUSH, and LATTICE: TRISHULA.</p></div><span class=\"card-foot\">sharbh.dev/learn/play/</span></a>\n\
+<a class=\"card-link\" href=\"https://shulni.sharbh.dev/learn/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHULNI COMPILER &middot; sn / .sn</div><h3>4 Shulni Compiler Games</h3><p class=\"muted\">Play EFFECT: BREAKER, ARENA: FLOOR, SECRET: OPAQUE, and CAS: LEASE.</p></div><span class=\"card-foot\">shulni.sharbh.dev/learn/</span></a>\n\
+</div>\n\
+</section>\n"
+}
+
+fn render_play_hub(resolver: &UrlResolver) -> String {
+    let mut cards = String::new();
+    for &(slug, gid, title, desc) in ARCADE_TITLES {
+        cards.push_str(&format!(
+            "<a class=\"card-link\" href=\"{}\"><div><div class=\"eyebrow\">GAME {gid} &middot; PN-ARCADE</div><h3>{title}</h3><p class=\"muted\">{desc}</p></div><span class=\"card-foot\">Launch {title}</span></a>\n",
+            html_escape(&resolver.href(&format!("/play/{slug}/"))),
+        ));
+    }
+    format!(
+        "<!--email_off-->\n<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / Play</p>\n\
+<div class=\"eyebrow\">PRANGRI ARCADE HUB &middot; 0 B JS &middot; 4 DEDICATED GAMES</div>\n\
+<h1>Prangri Toolkit Arcade</h1>\n\
+<p class=\"lead\">Four interactive WebGL2 games backed by real <code>pn-platform</code>, <code>pn-layout</code>, <code>pn-render</code>, and <code>pn-sbc</code> invariants, with pure-HTML/CSS fallback drills everywhere.</p>\n\
+<div class=\"grid grid-2\">\n{cards}</div>\n{}<!--/email_off-->\n",
+        html_escape(&resolver.href("/")),
+        trinity_arcades_section(),
+    )
+}
+
+fn render_arcade_game_page(slug: &str, arcade_enabled: bool, resolver: &UrlResolver) -> String {
+    let (title, lead, veil, start_note, start_btn, p0, p1, p2, rule_def, drill_head, cards) =
+        match slug {
+            "tile" => (
+                "TILE: PACER",
+                "Coalesce DirtyGrid bursts, batch glyph atlas LRU updates, and hold frames inside 8 ms / 16.67 ms.",
+                "VSYNC OVERRUN veil active. Press X or Dismiss Veil.",
+                "Press Ignite Pacer to start WebAudio cues and the daily UTC seed.",
+                "Ignite Pacer",
+                "CoalesceDirtyRows",
+                "PinGlyphAtlasLru",
+                "CapFrameBudget8Ms",
+                "tile.pace(ev) =&gt; dirty_grid &amp;&amp; frame_ms &lt;= 16.67",
+                "DirtyGrid &amp; Frame Pacing Check",
+                "<div class=\"card\"><h3>1. Overlapping Dirty Rows</h3><p>Coalesce adjacent dirty rects into one blit pass before submitting to the compositor.</p><span class=\"status-pill status-pill--ok\">Action: COALESCE (F/1)</span></div>\n\
+<div class=\"card\"><h3>2. Clean Single-Tile Update</h3><p>Pass minimal single-tile invalidations directly inside the 8 ms target window.</p><span class=\"status-pill status-pill--info\">Action: PASS (P/2)</span></div>\n\
+<div class=\"card\"><h3>3. Glyph Atlas LRU Spike</h3><p>Batch atlas evictions off the active frame to keep frametimes stable.</p><span class=\"status-pill status-pill--warn\">Action: BATCH (E/3)</span></div>\n\
+<div class=\"card\"><h3>4. Idle Redraw Storm</h3><p>Clamp idle redraw timers to 0 Hz when no input or animation runs.</p><span class=\"status-pill status-pill--danger\">Action: COALESCE (F/1)</span></div>\n",
+            ),
+            "contrast" => (
+                "PALETTE: G13",
+                "Keep 44-state G13 palettes legible across deutan/protan simulation, RGB565 quantization, and C8 PLTE tables.",
+                "RGB565 / CVD COLLISION veil active. Press X or Dismiss Veil.",
+                "Press Ignite Auditor to start WebAudio cues and the daily UTC seed.",
+                "Ignite Auditor",
+                "LockCvdDeltaE",
+                "GuardCapsule7To1",
+                "PinC8PlteIndex",
+                "g13.audit(c) =&gt; delta_e_ok &gt;= 0.12 &amp;&amp; ratio &gt;= 7.0",
+                "G13 44-State Contrast &amp; CVD Check",
+                "<div class=\"card\"><h3>1. Valid OKLab Pair</h3><p>Pairs clearing delta_e_ok &gt;= 0.12 under simulated CVD pass immediately.</p><span class=\"status-pill status-pill--ok\">Action: VERIFY (P/2)</span></div>\n\
+<div class=\"card\"><h3>2. Deutan Collision</h3><p>Remap colliding status tones so alerts never merge under colorblind simulation.</p><span class=\"status-pill status-pill--warn\">Action: REMAP (F/1)</span></div>\n\
+<div class=\"card\"><h3>3. RGB565 Rounding Drift</h3><p>Quantize back to safe luminance steps when 16-bit channels collapse contrast.</p><span class=\"status-pill status-pill--info\">Action: QUANTIZE (E/3)</span></div>\n\
+<div class=\"card\"><h3>4. SafetyCapsuleCard Ratio</h3><p>Enforce &gt;= 7:1 contrast on security-critical capsule labels.</p><span class=\"status-pill status-pill--danger\">Action: REMAP (F/1)</span></div>\n",
+            ),
+            "seam" => (
+                "SEAM: FAILOVER",
+                "Guard StranglerSeam with WebGPU failover, pn-web hostile-HTML sanitization, and 10-foot TV focus grids.",
+                "GPU CONTEXT LOST veil active. Press X or Dismiss Veil.",
+                "Press Ignite Seam to start WebAudio cues and the daily UTC seed.",
+                "Ignite Seam",
+                "FallbackSoftwareSbc",
+                "StripHostileDom",
+                "LockTenFootFocus",
+                "seam.route(ev) =&gt; sanitize_html &amp;&amp; sbc_fallback",
+                "StranglerSeam &amp; Failover Check",
+                "<div class=\"card\"><h3>1. Healthy GPU Frame</h3><p>Route valid WebGpuFailoverState frames directly through the active GPU backend.</p><span class=\"status-pill status-pill--ok\">Action: ROUTE (P/2)</span></div>\n\
+<div class=\"card\"><h3>2. Lost GPU Context</h3><p>Switch cleanly to the deterministic software srx-sbc tile renderer.</p><span class=\"status-pill status-pill--warn\">Action: FALLBACK (F/1)</span></div>\n\
+<div class=\"card\"><h3>3. Hostile DOM Injection</h3><p>Strip unsafe scripts and event handlers inside pn-web before rendering.</p><span class=\"status-pill status-pill--danger\">Action: SANITIZE (E/3)</span></div>\n\
+<div class=\"card\"><h3>4. 10-Foot Focus Grid</h3><p>Keep NormalizedTileGrid navigation deterministic across TV remotes.</p><span class=\"status-pill status-pill--info\">Action: ROUTE (P/2)</span></div>\n",
+            ),
+            _ => (
+                "CAPSULE: OCCLUDE",
+                "Defend SafetyCapsuleCard across 3 lanes and 4 waves against clipboard spoofs, clickjack veils, contrast drift, and idle timers.",
+                "INV-GUI-08 clickjack popover veil active. Press X or Dismiss Veil.",
+                "Press Ignite Crest to start WebAudio cues and the daily UTC seed.",
+                "Ignite Crest",
+                "LockOverlayZ",
+                "QuarantineClipboard",
+                "ThrottleIdleZeroHz",
+                "seam.check(ev) =&gt; inv_gui_08 &amp;&amp; g13_ok",
+                "INV-GUI-08 &amp; Clipboard Quarantine Check",
+                "<div class=\"card\"><h3>1. Malformed ANSI / OSC / Bidi Paste</h3><p><code>pn-platform</code> strips hostile escape and bidi control sequences before text reaches widgets.</p><span class=\"status-pill status-pill--ok\">Action: QUARANTINE (F/1)</span></div>\n\
+<div class=\"card\"><h3>2. Clickjack Popover Veil</h3><p><code>INV-GUI-08</code> rejects any untrusted overlay placed above a sealed <code>SafetyCapsuleCard</code>.</p><span class=\"status-pill status-pill--warn\">Action: SHIELD (F/1 or X)</span></div>\n\
+<div class=\"card\"><h3>3. SignalGraph Feedback Cycle</h3><p><code>pn-layout</code> breaks reactive graph cycles before they stall the frame budget.</p><span class=\"status-pill status-pill--info\">Action: BREAK (E/3)</span></div>\n\
+<div class=\"card\"><h3>4. Rogue Idle Redraw Timer</h3><p><code>W1</code> clamps idle redraws to 0 Hz when no input or animation runs.</p><span class=\"status-pill status-pill--danger\">Action: ZERO-HZ (F/1)</span></div>\n",
+            ),
+        };
     let classic = format!(
         "<div class=\"arcade-classic-drill\">\n\
 <div class=\"eyebrow\">PURE-HTML/CSS FALLBACK DRILL &middot; 0 B JS</div>\n\
-<h2>INV-GUI-08 &amp; Clipboard Quarantine Check</h2>\n\
-<p class=\"muted\">Zero JavaScript required. Inspect each hostile UI event and choose the rule that keeps <code>SafetyCapsuleCard</code> safe.</p>\n\
-<div class=\"grid grid-2\">\n\
-<div class=\"card\"><h3>1. Malformed ANSI / OSC / Bidi Paste</h3><p><code>pn-platform</code> strips hostile escape and bidi control sequences before text reaches widgets.</p><span class=\"status-pill status-pill--ok\">Action: QUARANTINE (F/1)</span></div>\n\
-<div class=\"card\"><h3>2. Clickjack Popover Veil</h3><p><code>INV-GUI-08</code> rejects any untrusted overlay placed above a sealed <code>SafetyCapsuleCard</code>.</p><span class=\"status-pill status-pill--warn\">Action: SHIELD (F/1 or X)</span></div>\n\
-<div class=\"card\"><h3>3. SignalGraph Feedback Cycle</h3><p><code>pn-layout</code> breaks reactive graph cycles before they stall the frame budget.</p><span class=\"status-pill status-pill--info\">Action: BREAK (E/3)</span></div>\n\
-<div class=\"card\"><h3>4. Rogue Idle Redraw Timer</h3><p><code>W1</code> clamps idle redraws to 0 Hz when no input or animation runs.</p><span class=\"status-pill status-pill--danger\">Action: ZERO-HZ (F/1)</span></div>\n\
-</div>\n\
-<p class=\"muted\">Review static visual proofs on <a href=\"{}\">/proofs/</a> or browse all crates on <a href=\"{}\">/crates/</a>.</p>\n\
+<h2>{drill_head}</h2>\n\
+<p class=\"muted\">Zero JavaScript required. Inspect each UI event and choose the rule that preserves Prangri invariants.</p>\n\
+<div class=\"grid grid-2\">\n{cards}</div>\n\
+<p class=\"muted\">Return to <a href=\"{}\">/play/</a>, inspect visual proofs on <a href=\"{}\">/proofs/</a>, or browse crates on <a href=\"{}\">/crates/</a>.</p>\n\
 </div>\n",
+        html_escape(&resolver.href("/play/")),
         html_escape(&resolver.href("/proofs/")),
         html_escape(&resolver.href("/crates/")),
     );
-
-    let trinity_arcades = "<section class=\"trinity-arcades\">\n\
-<div class=\"section-head\"><div><div class=\"eyebrow\">SHARBH TRINITY ARCADES</div><h2>Play Across All Three Repositories</h2></div></div>\n\
-<div class=\"grid grid-2\">\n\
-<a class=\"card-link\" href=\"https://sharbh.dev/learn/play/cedar/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHARBH ADE &middot; sr / srx</div><h3>CEDAR: BREACH</h3><p class=\"muted\">Defend an agent sandbox against secret leaks, DNS-rebind SSRF, and voice traps across 3 lanes.</p></div><span class=\"card-foot\">sharbh.dev/learn/play/cedar/</span></a>\n\
-<a class=\"card-link\" href=\"https://shulni.sharbh.dev/learn/effects/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHULNI COMPILER &middot; sn / .sn</div><h3>EFFECT: BREAKER</h3><p class=\"muted\">Triage sorted effect rows, RP2350 SRAM ceilings, affine Secret handles, and RCT/APT entropy drift.</p></div><span class=\"card-foot\">shulni.sharbh.dev/learn/effects/</span></a>\n\
-</div>\n\
-</section>\n";
-
+    let trinity = trinity_arcades_section();
     if !arcade_enabled {
         return format!(
-            "<!--email_off-->\n<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / Play / CAPSULE: OCCLUDE</p>\n\
+            "<!--email_off-->\n<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / <a href=\"{}\">Play</a> / {title}</p>\n\
 <div class=\"eyebrow\">PRANGRI ARCADE &middot; 0 B JS &middot; 0 B WASM</div>\n\
-<h1>CAPSULE: OCCLUDE</h1>\n\
-<p class=\"lead\">Static pure-HTML/CSS safety invariant drill for <code>pn-platform</code>, <code>pn-layout</code>, <code>pn-widgets</code>, and <code>pn-sbc</code>.</p>\n\
-{classic}{trinity_arcades}<!--/email_off-->\n",
+<h1>{title}</h1>\n\
+<p class=\"lead\">{lead}</p>\n\
+{classic}{trinity}<!--/email_off-->\n",
             html_escape(&resolver.href("/")),
+            html_escape(&resolver.href("/play/")),
         );
     }
-
     format!(
-        "<!--email_off-->\n<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / Play / CAPSULE: OCCLUDE</p>\n\
+        "<!--email_off-->\n<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / <a href=\"{}\">Play</a> / {title}</p>\n\
 <div class=\"eyebrow\">PRANGRI ARCADE &middot; SCOPED WEBGL2 WASM</div>\n\
-<h1>CAPSULE: OCCLUDE</h1>\n\
-<p class=\"lead\">Defend <code>SafetyCapsuleCard</code> across 3 lanes and 4 waves against clipboard spoofs, clickjack veils, contrast drift, and idle timers.</p>\n\
+<h1>{title}</h1>\n\
+<p class=\"lead\">{lead}</p>\n\
 <div id=\"arcade-root\" class=\"arcade-root\">\n\
-<div class=\"arcade-stage\" aria-label=\"CAPSULE: OCCLUDE 3D WebGL2 Arcade\">\n\
+<div class=\"arcade-stage\" aria-label=\"{title} 3D WebGL2 Arcade\">\n\
 <div class=\"arcade-canvas-wrap\">\n\
-<canvas id=\"arcade-canvas\" class=\"arcade-canvas\" width=\"960\" height=\"540\" aria-label=\"CAPSULE: OCCLUDE 3D sapphire viewport\"></canvas>\n\
-<div class=\"arcade-veil\" role=\"alert\">INV-GUI-08 clickjack popover veil active. Press X or Dismiss Veil.</div>\n\
+<canvas id=\"arcade-canvas\" class=\"arcade-canvas\" width=\"960\" height=\"540\" aria-label=\"{title} 3D viewport\"></canvas>\n\
+<div class=\"arcade-veil\" role=\"alert\">{veil}</div>\n\
 </div>\n\
 <div class=\"arcade-hud\">\n\
 <div class=\"arcade-hud-metrics\">\n\
@@ -540,28 +658,29 @@ fn render_capsule_page(arcade_enabled: bool, resolver: &UrlResolver) -> String {
 </div>\n\
 <span class=\"badge-pill\">Arcade Telemetry (pn-sbc ABI v1 Schema)</span>\n\
 </div>\n\
-<p id=\"arcade-status\" class=\"arcade-status\" role=\"status\" aria-live=\"polite\">Press Ignite Crest to start WebAudio cues and the daily UTC seed.</p>\n\
+<p id=\"arcade-status\" class=\"arcade-status\" role=\"status\" aria-live=\"polite\">{start_note}</p>\n\
 <div class=\"arcade-controls\">\n\
-<button type=\"button\" id=\"arcade-start\" class=\"btn btn-primary\">Ignite Crest</button>\n\
+<button type=\"button\" id=\"arcade-start\" class=\"btn btn-primary\">{start_btn}</button>\n\
 <button type=\"button\" id=\"arcade-xray-btn\" class=\"btn\">X-Ray Blueprint (X)</button>\n\
 <button type=\"button\" id=\"arcade-copy\" class=\"btn\">Copy Rank Summary</button>\n\
 <button type=\"button\" id=\"arcade-classic\" class=\"btn\">Classic Pure-CSS Drill</button>\n\
 </div>\n\
 <div class=\"arcade-presets\" role=\"group\" aria-label=\"Wave-4 StranglerSeam presets\">\n\
-<button type=\"button\" class=\"btn\" data-preset=\"0\">LockOverlayZ</button>\n\
-<button type=\"button\" class=\"btn\" data-preset=\"1\">QuarantineClipboard</button>\n\
-<button type=\"button\" class=\"btn\" data-preset=\"2\">ThrottleIdleZeroHz</button>\n\
+<button type=\"button\" class=\"btn\" data-preset=\"0\">{p0}</button>\n\
+<button type=\"button\" class=\"btn\" data-preset=\"1\">{p1}</button>\n\
+<button type=\"button\" class=\"btn\" data-preset=\"2\">{p2}</button>\n\
 </div>\n\
 <aside class=\"arcade-xray\" aria-label=\"X-Ray Blueprint rule inspector\">\n\
-<strong>Active Rule:</strong> <code id=\"arcade-rule\">seam.check(ev) =&gt; inv_gui_08 &amp;&amp; g13_ok</code>\n\
-<p class=\"muted\">Controls: A/D or Arrows switch lanes &middot; F/1 Shield/Quarantine &middot; P/2 Pass &middot; E/3 Break/Audit &middot; Space Focus &middot; X X-Ray &middot; Esc Dismiss.</p>\n\
+<strong>Active Rule:</strong> <code id=\"arcade-rule\">{rule_def}</code>\n\
+<p class=\"muted\">Controls: A/D or Arrows switch lanes &middot; F/1 Shield/Remap &middot; P/2 Pass &middot; E/3 Audit/Batch &middot; Space Focus &middot; X X-Ray &middot; Esc Dismiss.</p>\n\
 </aside>\n\
 </div>\n\
 <div class=\"arcade-classic-wrap\">\n\
 {classic}\n\
 </div>\n\
-</div>\n{trinity_arcades}<!--/email_off-->\n",
+</div>\n{trinity}<!--/email_off-->\n",
         html_escape(&resolver.href("/")),
+        html_escape(&resolver.href("/play/")),
     )
 }
 
@@ -593,7 +712,7 @@ fn page_shell(
         ("/proofs/", "Proofs"),
         ("/crates/", "Crates"),
         ("/docs/", "Docs"),
-        ("/play/capsule/", "Play"),
+        ("/play/", "Play"),
         ("/brand/", "Brand"),
         ("/glossary/", "Glossary"),
     ];
@@ -688,7 +807,7 @@ fn page_shell(
         html_escape(&resolver.href("/")),
         html_escape(&resolver.href("/proofs/")),
         html_escape(&resolver.href("/crates/")),
-        html_escape(&resolver.href("/play/capsule/")),
+        html_escape(&resolver.href("/play/")),
         html_escape(&resolver.href("/glossary/")),
         html_escape(&resolver.href("/docs/")),
         html_escape(&resolver.href("/docs/design/")),
@@ -963,7 +1082,7 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
         html_escape(&resolver.href("/crates/")),
         icon("cpu"),
         data.crates.len(),
-        html_escape(&resolver.href("/play/capsule/")),
+        html_escape(&resolver.href("/play/")),
         icon("zap"),
         html_escape(&resolver.href("/docs/")),
         render_strangler_seam_svg(),
