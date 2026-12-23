@@ -40,7 +40,7 @@ jobs:
           rm -f /tmp/sbc_smoke
 
       - name: Cache Shulni compiler build
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: /tmp/shulni/target
           key: shulni-${{ runner.os }}-d1a38871f73fff6f1861e21e033039291746d752
@@ -331,8 +331,15 @@ jobs:
             exit 1
           fi
           for path in "/" "/proofs/" "/crates/" "/docs/" "/docs/principles/" "/docs/plan/" "/docs/dossiers/" "/docs/research/" "/brand/" "/glossary/" "/play/capsule/" "/assets/arcade/boot.js" "/assets/arcade/pn_arcade.wasm" "/llms.txt" "/rss.xml"; do
-            code=$(curl -sS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w "%{http_code}" "${base}${path}")
-            echo "${base}${path} -> HTTP ${code}"
+            code="000"
+            for route_try in 1 2 3 4 5 6; do
+              code=$(curl -sS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w "%{http_code}" "${base}${path}")
+              echo "${base}${path} -> HTTP ${code} (attempt ${route_try})"
+              if [ "$code" -eq 200 ]; then
+                break
+              fi
+              sleep 5
+            done
             test "$code" -eq 200
           done
           headers=$(curl -sSI --retry 5 --retry-delay 2 --retry-all-errors "${base}/")
