@@ -53,6 +53,7 @@ pub struct SiteData {
     pub feature_docs: Vec<DocPage>,
     pub brand_docs: Vec<DocPage>,
     pub dossier_docs: Vec<DocPage>,
+    pub research_docs: Vec<DocPage>,
     pub plan_nodes: Vec<PlanMeta>,
 }
 
@@ -87,6 +88,7 @@ pub fn ingest_repo(repo_root: &Path) -> Result<SiteData, SiteError> {
         ("README.md", "overview"),
         ("AGENTS.md", "agents"),
         ("CONTRIBUTING.md", "contributing"),
+        ("DEFERRED.md", "deferred"),
         ("SECURITY.md", "security"),
         ("GOVERNANCE.md", "governance"),
     ];
@@ -105,6 +107,7 @@ pub fn ingest_repo(repo_root: &Path) -> Result<SiteData, SiteError> {
     let feature_docs = ingest_dir_docs(repo_root, "features")?;
     let brand_docs = ingest_brand_docs(repo_root)?;
     let dossier_docs = ingest_dossiers(repo_root)?;
+    let research_docs = ingest_dir_docs(repo_root, "research")?;
     let (plan_docs, plan_nodes) = ingest_plan_docs(repo_root)?;
 
     Ok(SiteData {
@@ -125,6 +128,7 @@ pub fn ingest_repo(repo_root: &Path) -> Result<SiteData, SiteError> {
         feature_docs,
         brand_docs,
         dossier_docs,
+        research_docs,
         plan_nodes,
     })
 }

@@ -64,6 +64,7 @@ pub fn build_site(opts: &BuildOptions) -> Result<BuildManifest, SiteError> {
     verify_doc_headers(&data.feature_docs)?;
     verify_doc_headers(&data.brand_docs)?;
     verify_doc_headers(&data.dossier_docs)?;
+    verify_doc_headers(&data.research_docs)?;
     verify_brand_token_parity(&opts.repo, &data.themes)?;
 
     if opts.out.exists() {
