@@ -8,7 +8,7 @@
 ## 1. Product Posture and Layered Shulni Evolution
 
 * Build **Prangri (`pn`)** as the Left Wing GUI toolkit of the Sharbh Trinity (`Sharbh` center ADE, `Shulni` Right Wing language, `Prangri` Left Wing GUI toolkit).
-* Keep core code under the `MIT` license (`LICENSE`). Zero embedded commercial fees.
+* Keep core code under the `Apache-2.0` license (`LICENSE`). Zero embedded commercial fees.
 * Allow only permissive Cargo dependencies (`MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `Unlicense`, `CC0-1.0`, `Apache-2.0 WITH LLVM-exception`).
 * Do not copy copyleft (`GPL`, `AGPL`, `LGPL`, `MPL-2.0`, `EPL`), proprietary, or source-available code, prompts, shaders, fonts, or templates.
 * Keep the ten runtime crates zero-dependency and `#![forbid(unsafe_code)]` until upstream Shulni compiler prerequisites (`SN-PREREQ-1..3`) pass. Isolate future `.sn` C11 `extern "C"` and OS leaves inside one `#![deny(unsafe_code)]` crate (`pn-ffi`) per [ADR-0004](./adr/0004-shulni-evolution.md).
