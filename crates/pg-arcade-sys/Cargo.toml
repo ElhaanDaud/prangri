@@ -18,7 +18,7 @@ crate-type = ["cdylib", "rlib"]
 path = "src/lib.rs"
 
 [dependencies]
-pg-arcade = { path = "../pg-arcade" }
+pg-arcade = { path = "../pg-arcade", version = "0.0.1" }
 
 [profile.release]
 opt-level = "z"
