@@ -411,3 +411,55 @@ fn gh_pages_target_rewrites_base_path_and_sets_meta_csp() -> Result<(), Box<dyn 
     let _ = fs::remove_dir_all(&out);
     Ok(())
 }
+
+#[test]
+fn pages_deploy_dry_run_builds_valid_manifest_without_edge_configs() -> Result<(), Box<dyn Error>> {
+    use pn_site::core::pages_deploy::collect_deploy_bundle;
+    use pn_site::{DeployOptions, deploy_pages};
+
+    let out = temp_out("deploy-dry");
+    build_site(&BuildOptions {
+        repo: repo_root(),
+        out: out.clone(),
+        origin: "https://prangri.sharbh.dev".to_owned(),
+        base_path: "/".to_owned(),
+        arcade_dir: None,
+        target: SiteTarget::Website,
+    })?;
+
+    let bundle = collect_deploy_bundle(&out)?;
+    assert!(bundle.headers_path.is_some());
+    assert!(bundle.redirects_path.is_some());
+    assert!(!bundle.manifest.contains_key("/_headers"));
+    assert!(!bundle.manifest.contains_key("/_redirects"));
+    assert!(bundle.manifest.contains_key("/index.html"));
+    for (path, hash) in &bundle.manifest {
+        assert!(
+            path.starts_with('/'),
+            "manifest key missing leading slash: {path}"
+        );
+        assert_eq!(hash.len(), 32, "hash length must be 32 hex chars: {hash}");
+        assert!(
+            hash.chars().all(|c| c.is_ascii_hexdigit()),
+            "hash must be hex: {hash}"
+        );
+    }
+
+    let report = deploy_pages(&DeployOptions {
+        dir: out.clone(),
+        project: "prangri-web".to_owned(),
+        branch: "main".to_owned(),
+        account_id: None,
+        commit_hash: Some("0123456789abcdef".to_owned()),
+        dry_run: true,
+    })?;
+    assert!(report.dry_run);
+    assert!(report.total_files > 20);
+    assert!(report.batch_count >= 1);
+    assert!(report.has_headers);
+    assert!(report.has_redirects);
+    assert_eq!(report.uploaded_assets, 0);
+
+    let _ = fs::remove_dir_all(&out);
+    Ok(())
+}

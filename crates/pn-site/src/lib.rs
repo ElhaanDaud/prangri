@@ -5,6 +5,7 @@ pub mod prangri;
 
 use crate::core::edge::{BuildManifest, ManifestVal, SiteTarget, resolve_git_sha, sha256_sri};
 use crate::core::error::SiteError;
+pub use crate::core::pages_deploy::{DeployOptions, DeployReport, deploy_pages};
 use crate::core::url::{UrlResolver, compute_asset_versions};
 use crate::core::verify::{
     deterministic_gzip_len, verify_brand_token_parity, verify_doc_headers, verify_plan_dag,

@@ -10,6 +10,7 @@ pub enum SiteError {
     BrokenLink(String),
     BudgetExceeded(String),
     GateFailure(String),
+    DeployFailure(String),
 }
 
 impl fmt::Display for SiteError {
@@ -22,6 +23,7 @@ impl fmt::Display for SiteError {
             Self::BrokenLink(msg) => write!(f, "Broken link: {msg}"),
             Self::BudgetExceeded(msg) => write!(f, "Budget exceeded: {msg}"),
             Self::GateFailure(msg) => write!(f, "Verification gate failed: {msg}"),
+            Self::DeployFailure(msg) => write!(f, "Deploy failed: {msg}"),
         }
     }
 }
