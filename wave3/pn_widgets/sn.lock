@@ -1,0 +1,28 @@
+schema_version = 1
+package_name = "pn_widgets"
+package_version = "0.0.1"
+manifest_sha256 = "e1f1d33fd5a2632ea825bfce947204d69bd6336d793020c33a68b08122888a3c"
+
+[[module]]
+name = "diff"
+path = "src/diff.sn"
+sha256 = "be36ebdc487920dc425eaaae4394ccb75459877ef9e329e3abcf0173accd903e"
+imports = []
+
+[[module]]
+name = "palette"
+path = "src/palette.sn"
+sha256 = "d62526099c74a5013810bdd6e1793f6d8b68005448b324ae8095dca0399e6595"
+imports = []
+
+[[module]]
+name = "pn_widgets"
+path = "src/lib.sn"
+sha256 = "9b810f821d864848203b8ffad9cd5e18949a56730ea43374f6ad7470b949960f"
+imports = ["diff", "palette", "viewport"]
+
+[[module]]
+name = "viewport"
+path = "src/viewport.sn"
+sha256 = "1b6858a619095e260525fef2c15aa8672e286854f8fd9aa15fbe83033818b88d"
+imports = []

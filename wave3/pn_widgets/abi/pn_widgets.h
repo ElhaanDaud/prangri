@@ -1,0 +1,163 @@
+#ifndef SRX_ABI_PN_WIDGETS_H
+#define SRX_ABI_PN_WIDGETS_H
+
+#include <stddef.h>
+#include <stdint.h>
+
+#define SRX_ABI_VERSION 1u
+
+typedef struct srx_slice {
+    uint32_t arena_id;
+    uint32_t offset;
+    uint32_t len;
+    uint32_t reserved;
+} srx_slice_t;
+_Static_assert(sizeof(srx_slice_t) == 16u, "srx_slice_t size");
+_Static_assert(offsetof(srx_slice_t, offset) == 4u, "srx_slice_t offset");
+
+typedef struct srx_diff__DiffSummary {
+    uint32_t additions;
+    uint32_t deletions;
+    uint32_t hunks;
+    uint32_t context_lines;
+} srx_diff__DiffSummary_t;
+_Static_assert(sizeof(srx_diff__DiffSummary_t) == 16u, "srx_diff__DiffSummary_t size");
+_Static_assert(offsetof(srx_diff__DiffSummary_t, additions) == 0u, "srx_diff__DiffSummary_t.additions");
+_Static_assert(offsetof(srx_diff__DiffSummary_t, deletions) == 4u, "srx_diff__DiffSummary_t.deletions");
+_Static_assert(offsetof(srx_diff__DiffSummary_t, hunks) == 8u, "srx_diff__DiffSummary_t.hunks");
+_Static_assert(offsetof(srx_diff__DiffSummary_t, context_lines) == 12u, "srx_diff__DiffSummary_t.context_lines");
+
+typedef struct srx_arr_u8_64 {
+    uint8_t data[64u];
+} srx_arr_u8_64_t;
+_Static_assert(sizeof(srx_arr_u8_64_t) == 64u, "srx_arr_u8_64_t size");
+
+typedef struct srx_diff__UnifiedDiff64 {
+    srx_arr_u8_64_t kinds;
+    srx_arr_u8_64_t sigils;
+    uint32_t count;
+    srx_diff__DiffSummary_t summary;
+} srx_diff__UnifiedDiff64_t;
+_Static_assert(sizeof(srx_diff__UnifiedDiff64_t) == 148u, "srx_diff__UnifiedDiff64_t size");
+_Static_assert(offsetof(srx_diff__UnifiedDiff64_t, kinds) == 0u, "srx_diff__UnifiedDiff64_t.kinds");
+_Static_assert(offsetof(srx_diff__UnifiedDiff64_t, sigils) == 64u, "srx_diff__UnifiedDiff64_t.sigils");
+_Static_assert(offsetof(srx_diff__UnifiedDiff64_t, count) == 128u, "srx_diff__UnifiedDiff64_t.count");
+_Static_assert(offsetof(srx_diff__UnifiedDiff64_t, summary) == 132u, "srx_diff__UnifiedDiff64_t.summary");
+
+typedef struct srx_palette__PaletteMatch {
+    uint32_t item_idx;
+    int32_t score;
+    uint8_t matched;
+} srx_palette__PaletteMatch_t;
+_Static_assert(sizeof(srx_palette__PaletteMatch_t) == 12u, "srx_palette__PaletteMatch_t size");
+_Static_assert(offsetof(srx_palette__PaletteMatch_t, item_idx) == 0u, "srx_palette__PaletteMatch_t.item_idx");
+_Static_assert(offsetof(srx_palette__PaletteMatch_t, score) == 4u, "srx_palette__PaletteMatch_t.score");
+_Static_assert(offsetof(srx_palette__PaletteMatch_t, matched) == 8u, "srx_palette__PaletteMatch_t.matched");
+
+typedef struct srx_arr_u8_512 {
+    uint8_t data[512u];
+} srx_arr_u8_512_t;
+_Static_assert(sizeof(srx_arr_u8_512_t) == 512u, "srx_arr_u8_512_t size");
+
+typedef struct srx_arr_u8_32 {
+    uint8_t data[32u];
+} srx_arr_u8_32_t;
+_Static_assert(sizeof(srx_arr_u8_32_t) == 32u, "srx_arr_u8_32_t size");
+
+typedef struct srx_arr_u32_32 {
+    uint32_t data[32u];
+} srx_arr_u32_32_t;
+_Static_assert(sizeof(srx_arr_u32_32_t) == 128u, "srx_arr_u32_32_t size");
+
+typedef struct srx_arr_i32_32 {
+    int32_t data[32u];
+} srx_arr_i32_32_t;
+_Static_assert(sizeof(srx_arr_i32_32_t) == 128u, "srx_arr_i32_32_t size");
+
+typedef struct srx_palette__Palette32 {
+    uint32_t item_count;
+    srx_arr_u8_512_t labels;
+    srx_arr_u8_32_t label_lens;
+    uint32_t match_count;
+    srx_arr_u32_32_t match_idx;
+    srx_arr_i32_32_t match_score;
+    uint32_t selected;
+    uint32_t max_visible;
+} srx_palette__Palette32_t;
+_Static_assert(sizeof(srx_palette__Palette32_t) == 816u, "srx_palette__Palette32_t size");
+_Static_assert(offsetof(srx_palette__Palette32_t, item_count) == 0u, "srx_palette__Palette32_t.item_count");
+_Static_assert(offsetof(srx_palette__Palette32_t, labels) == 4u, "srx_palette__Palette32_t.labels");
+_Static_assert(offsetof(srx_palette__Palette32_t, label_lens) == 516u, "srx_palette__Palette32_t.label_lens");
+_Static_assert(offsetof(srx_palette__Palette32_t, match_count) == 548u, "srx_palette__Palette32_t.match_count");
+_Static_assert(offsetof(srx_palette__Palette32_t, match_idx) == 552u, "srx_palette__Palette32_t.match_idx");
+_Static_assert(offsetof(srx_palette__Palette32_t, match_score) == 680u, "srx_palette__Palette32_t.match_score");
+_Static_assert(offsetof(srx_palette__Palette32_t, selected) == 808u, "srx_palette__Palette32_t.selected");
+_Static_assert(offsetof(srx_palette__Palette32_t, max_visible) == 812u, "srx_palette__Palette32_t.max_visible");
+
+typedef struct srx_viewport__VisibleRange {
+    uint32_t start_line;
+    uint32_t end_line;
+} srx_viewport__VisibleRange_t;
+_Static_assert(sizeof(srx_viewport__VisibleRange_t) == 8u, "srx_viewport__VisibleRange_t size");
+_Static_assert(offsetof(srx_viewport__VisibleRange_t, start_line) == 0u, "srx_viewport__VisibleRange_t.start_line");
+_Static_assert(offsetof(srx_viewport__VisibleRange_t, end_line) == 4u, "srx_viewport__VisibleRange_t.end_line");
+
+typedef struct srx_viewport__ThumbRect {
+    uint8_t visible;
+    int32_t bar_x;
+    int32_t thumb_y;
+    uint32_t thumb_h;
+} srx_viewport__ThumbRect_t;
+_Static_assert(sizeof(srx_viewport__ThumbRect_t) == 16u, "srx_viewport__ThumbRect_t size");
+_Static_assert(offsetof(srx_viewport__ThumbRect_t, visible) == 0u, "srx_viewport__ThumbRect_t.visible");
+_Static_assert(offsetof(srx_viewport__ThumbRect_t, bar_x) == 4u, "srx_viewport__ThumbRect_t.bar_x");
+_Static_assert(offsetof(srx_viewport__ThumbRect_t, thumb_y) == 8u, "srx_viewport__ThumbRect_t.thumb_y");
+_Static_assert(offsetof(srx_viewport__ThumbRect_t, thumb_h) == 12u, "srx_viewport__ThumbRect_t.thumb_h");
+
+typedef struct srx_arr_u32_129 {
+    uint32_t data[129u];
+} srx_arr_u32_129_t;
+_Static_assert(sizeof(srx_arr_u32_129_t) == 516u, "srx_arr_u32_129_t size");
+
+typedef struct srx_viewport__VirtualViewport128 {
+    uint32_t line_count;
+    srx_arr_u32_129_t prefix;
+    uint32_t scroll_y_px;
+    uint32_t viewport_h_px;
+} srx_viewport__VirtualViewport128_t;
+_Static_assert(sizeof(srx_viewport__VirtualViewport128_t) == 528u, "srx_viewport__VirtualViewport128_t size");
+_Static_assert(offsetof(srx_viewport__VirtualViewport128_t, line_count) == 0u, "srx_viewport__VirtualViewport128_t.line_count");
+_Static_assert(offsetof(srx_viewport__VirtualViewport128_t, prefix) == 4u, "srx_viewport__VirtualViewport128_t.prefix");
+_Static_assert(offsetof(srx_viewport__VirtualViewport128_t, scroll_y_px) == 520u, "srx_viewport__VirtualViewport128_t.scroll_y_px");
+_Static_assert(offsetof(srx_viewport__VirtualViewport128_t, viewport_h_px) == 524u, "srx_viewport__VirtualViewport128_t.viewport_h_px");
+
+uint8_t sn_diff__diff_sigil(uint8_t sn_v_kind);
+srx_diff__UnifiedDiff64_t sn_diff__diff_new(void);
+uint8_t sn_diff__diff_push_line(srx_diff__UnifiedDiff64_t * sn_v_d, uint8_t sn_v_kind);
+srx_diff__DiffSummary_t sn_diff__diff_summary(const srx_diff__UnifiedDiff64_t * sn_v_d);
+srx_palette__Palette32_t sn_palette__palette_new(uint32_t sn_v_max_visible);
+uint32_t sn_palette__palette_push_empty_item(srx_palette__Palette32_t * sn_v_p);
+uint8_t sn_palette__palette_append_label_byte(srx_palette__Palette32_t * sn_v_p, uint32_t sn_v_item_idx, uint8_t sn_v_b);
+typedef struct srx_arr_u8_16 {
+    uint8_t data[16u];
+} srx_arr_u8_16_t;
+_Static_assert(sizeof(srx_arr_u8_16_t) == 16u, "srx_arr_u8_16_t size");
+
+srx_palette__PaletteMatch_t sn_palette__palette_score_item(const srx_palette__Palette32_t * sn_v_p, uint32_t sn_v_item_idx, srx_arr_u8_16_t sn_v_query, uint32_t sn_v_qlen);
+uint32_t sn_palette__palette_filter(srx_palette__Palette32_t * sn_v_p, srx_arr_u8_16_t sn_v_query, uint32_t sn_v_qlen);
+uint32_t sn_palette__palette_move_down(srx_palette__Palette32_t * sn_v_p);
+uint32_t sn_palette__palette_move_up(srx_palette__Palette32_t * sn_v_p);
+uint32_t sn_palette__palette_selected_item(const srx_palette__Palette32_t * sn_v_p);
+srx_viewport__VirtualViewport128_t sn_viewport__viewport_new(uint32_t sn_v_viewport_h_px);
+uint8_t sn_viewport__viewport_push_line(srx_viewport__VirtualViewport128_t * sn_v_v, uint32_t sn_v_height_px);
+uint32_t sn_viewport__viewport_total_height(const srx_viewport__VirtualViewport128_t * sn_v_v);
+uint32_t sn_viewport__viewport_max_scroll(const srx_viewport__VirtualViewport128_t * sn_v_v);
+uint32_t sn_viewport__viewport_scroll_by(srx_viewport__VirtualViewport128_t * sn_v_v, int32_t sn_v_delta_px);
+uint32_t sn_viewport__viewport_ensure_line_visible(srx_viewport__VirtualViewport128_t * sn_v_v, uint32_t sn_v_line_idx);
+srx_viewport__VisibleRange_t sn_viewport__viewport_visible_range(const srx_viewport__VirtualViewport128_t * sn_v_v);
+srx_viewport__ThumbRect_t sn_viewport__viewport_scrollbar_thumb(const srx_viewport__VirtualViewport128_t * sn_v_v, int32_t sn_v_bx, int32_t sn_v_by, uint32_t sn_v_bw, uint32_t sn_v_bh);
+uint32_t sn_widgets_viewport_verify(void);
+uint32_t sn_widgets_diff_verify(void);
+uint32_t sn_widgets_palette_verify(void);
+
+#endif /* SRX_ABI_PN_WIDGETS_H */

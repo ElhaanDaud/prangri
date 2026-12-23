@@ -48,7 +48,7 @@ All ten Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 1. Compile all emitted C11 code with `-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined`.
 2. Never pass raw host pointers or unvalidated heap graphs across the C11 boundary at `120 Hz`.
 3. `crates/pn-ffi::trampoline::srx_ffi_invoke_guarded` wraps every Rust-to-C callback with `std::panic::catch_unwind` to block unwinding across `extern "C"`.
-4. Non-POD widget and tree migration stays gated on upstream `SN-PREREQ-1` and `SN-PREREQ-2` ([DEFERRED.md](../DEFERRED.md)).
+4. Upstream prerequisites `SN-PREREQ-1`, `SN-PREREQ-2`, and `SN-PREREQ-3` are closed (`plan/epics/e-pn03-shulni-prereqs.md`).
 5. Under `--features link-wave2`, `crates/pn-ffi/build.rs` invokes `SRX_SN_BIN emit-c11` on all ten Wave 2 modules, verifies each header byte-for-byte, and archives `libprangri_wave2.a` for live dual-run differential parity tests in `crates/pn-ffi/tests/dual_run_parity.rs`. Default `pn-ffi` builds stay standalone without `srx-sn` or a C compiler.
 6. `pn-ffi-bench` (under `--features link-wave2`) benchmarks `12,000` zero-allocation `120 Hz` flat-slab marshaling frames (`64` aligned slab ops plus handle check and `FNV-1a` frame seal) and fails closed if `p99` reaches `8,333 us`.
 
@@ -56,3 +56,5 @@ All ten Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 
 * `wave3/pn_seam/`: multi-module `sn.toml` package (`sn.lock`, tracked `abi/pn_seam.h`, and `pn_seam_harness.c`) implementing mutable `IntentRing256`, `FrameSlab4096`, and `ObserverTable64` (`Handle<U64>`) contracts against `G11` and `W4`.
 * `wave3/pn_core/`: multi-module `sn.toml` package (`sn.lock`, tracked `abi/pn_core.h`, and `pn_core_harness.c`) implementing mutable `SignalGraph64` (`G12`), `OverlayStack32` (`INV-GUI-08`), and `TvGrid16` (`VER-SURF-50` and `VER-SURF-49`).
+* `wave3/pn_widgets/`: multi-module `sn.toml` package (`sn.lock`, tracked `abi/pn_widgets.h`, and `pn_widgets_harness.c`) implementing mutable `VirtualViewport128`, `UnifiedDiff64`, and `Palette32` with ASCII fuzzy scoring and roving wrap.
+* Backend Tier 2 `wasm32` gate (`SN-PREREQ-3`): CI compiles all 10 `wave2/*` modules and all 3 `wave3/*` packages to valid `.wasm` artifacts with zero `wgpu`/`naga` references and total `gzip -9` size at or below `2,097,152` bytes (`65,339` bytes measured under `SHULNI_SHA=314bb166b7ccda0c841f2da3c9320a77baa86ee5`).

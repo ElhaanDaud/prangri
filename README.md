@@ -236,6 +236,7 @@ cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .
 | `wave2/slab/` | Wave 2 `SN-PREREQ-2` handle-indexed flat-slab table, aligned bump arena, and `FNV-1a` frame batch ABI (`slab.sn`), tracked ABI header (`abi/slab.h`), and UBSan harness (`slab_harness.c`). |
 | `wave3/pn_seam/` | First Wave 3 multi-module `sn.toml` package (`IntentRing256`, `FrameSlab4096`, `ObserverTable64` with `Handle<U64>`), deterministic `sn.lock`, tracked `abi/pn_seam.h`, and UBSan harness (`pn_seam_harness.c`). |
 | `wave3/pn_core/` | Second Wave 3 multi-module `sn.toml` package (`SignalGraph64`, `OverlayStack32`, `TvGrid16` SCC graph), deterministic `sn.lock`, tracked `abi/pn_core.h`, and UBSan harness (`pn_core_harness.c`). |
+| `wave3/pn_widgets/` | Third Wave 3 multi-module `sn.toml` package (`VirtualViewport128`, `UnifiedDiff64`, `Palette32` fuzzy scoring), deterministic `sn.lock`, tracked `abi/pn_widgets.h`, and UBSan harness (`pn_widgets_harness.c`). |
 | `crates/pn-ffi/` | Excluded `#![deny(unsafe_code)]` FFI leaf mirroring all ten Wave 2 C11 ABI headers with `size_of`/`offset_of!` parity, `catch_unwind` guard, opt-in `--features link-wave2` live dual-run tests, and `pn-ffi-bench`. |
 | `crates/` | Ten temporary Rust bootstrap oracle crates and excluded `pn-site` build tooling (see [Crate Architecture](#crate-architecture) and [ADR-0003](./adr/0003-shulni-exclusive.md)). |
 

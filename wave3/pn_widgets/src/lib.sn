@@ -1,0 +1,137 @@
+pub use diff::DIFF_ADDED
+pub use diff::DIFF_CONTEXT
+pub use diff::DIFF_HUNK
+pub use diff::DIFF_REMOVED
+pub use diff::DiffSummary
+pub use diff::UnifiedDiff64
+pub use diff::diff_new
+pub use diff::diff_push_line
+pub use diff::diff_sigil
+pub use diff::diff_summary
+pub use palette::MAX_LABEL_BYTES
+pub use palette::MAX_PALETTE_ITEMS
+pub use palette::NO_SELECTION
+pub use palette::Palette32
+pub use palette::PaletteMatch
+pub use palette::palette_append_label_byte
+pub use palette::palette_filter
+pub use palette::palette_move_down
+pub use palette::palette_move_up
+pub use palette::palette_new
+pub use palette::palette_push_empty_item
+pub use palette::palette_score_item
+pub use palette::palette_selected_item
+pub use viewport::MAX_VIEWPORT_LINES
+pub use viewport::MIN_THUMB_H_PX
+pub use viewport::SCROLLBAR_W_PX
+pub use viewport::ThumbRect
+pub use viewport::VirtualViewport128
+pub use viewport::VisibleRange
+pub use viewport::viewport_ensure_line_visible
+pub use viewport::viewport_max_scroll
+pub use viewport::viewport_new
+pub use viewport::viewport_push_line
+pub use viewport::viewport_scroll_by
+pub use viewport::viewport_scrollbar_thumb
+pub use viewport::viewport_total_height
+pub use viewport::viewport_visible_range
+
+pub fn widgets_viewport_verify() -> U32 ! {} {
+    let v = viewport_new(60)
+    for _i in 0..10 {
+        if !viewport_push_line(&mut v, 20) {
+            return 0
+        }
+    }
+    if viewport_total_height(&v) != 200 || viewport_max_scroll(&v) != 140 {
+        return 0
+    }
+    let vr0 = viewport_visible_range(&v)
+    if vr0.start_line != 0 || vr0.end_line != 3 {
+        return 0
+    }
+    if viewport_scroll_by(&mut v, 500) != 140 {
+        return 0
+    }
+    if viewport_ensure_line_visible(&mut v, 1) != 20 {
+        return 0
+    }
+    let thumb = viewport_scrollbar_thumb(&v, 0, 0, 400, 60)
+    if !thumb.visible || thumb.bar_x != 394 || thumb.thumb_h < MIN_THUMB_H_PX {
+        return 0
+    }
+    1
+}
+
+pub fn widgets_diff_verify() -> U32 ! {} {
+    let d = diff_new()
+    if !diff_push_line(&mut d, DIFF_HUNK) {
+        return 0
+    }
+    if !diff_push_line(&mut d, DIFF_REMOVED) {
+        return 0
+    }
+    if !diff_push_line(&mut d, DIFF_ADDED) {
+        return 0
+    }
+    if !diff_push_line(&mut d, DIFF_CONTEXT) {
+        return 0
+    }
+    let s = diff_summary(&d)
+    if s.hunks != 1 || s.deletions != 1 || s.additions != 1 || s.context_lines != 1 {
+        return 0
+    }
+    if d.sigils[0] != 64 || d.sigils[1] != 45 || d.sigils[2] != 43 || d.sigils[3] != 32 {
+        return 0
+    }
+    1
+}
+
+pub fn widgets_palette_verify() -> U32 ! {} {
+    let p = palette_new(4)
+    let i0 = palette_push_empty_item(&mut p)
+    let i1 = palette_push_empty_item(&mut p)
+    let i2 = palette_push_empty_item(&mut p)
+    if i0 != 0 || i1 != 1 || i2 != 2 {
+        return 0
+    }
+    let _a0 = palette_append_label_byte(&mut p, i0, 111)
+    let _a1 = palette_append_label_byte(&mut p, i0, 112)
+    let _a2 = palette_append_label_byte(&mut p, i0, 101)
+    let _a3 = palette_append_label_byte(&mut p, i0, 110)
+    let _b0 = palette_append_label_byte(&mut p, i1, 103)
+    let _b1 = palette_append_label_byte(&mut p, i1, 105)
+    let _b2 = palette_append_label_byte(&mut p, i1, 116)
+    let _b3 = palette_append_label_byte(&mut p, i1, 95)
+    let _b4 = palette_append_label_byte(&mut p, i1, 111)
+    let _b5 = palette_append_label_byte(&mut p, i1, 112)
+    let _b6 = palette_append_label_byte(&mut p, i1, 101)
+    let _b7 = palette_append_label_byte(&mut p, i1, 110)
+    let _c0 = palette_append_label_byte(&mut p, i2, 103)
+    let _c1 = palette_append_label_byte(&mut p, i2, 105)
+    let _c2 = palette_append_label_byte(&mut p, i2, 116)
+    let _c3 = palette_append_label_byte(&mut p, i2, 95)
+    let _c4 = palette_append_label_byte(&mut p, i2, 111)
+    let _c5 = palette_append_label_byte(&mut p, i2, 116)
+    let _c6 = palette_append_label_byte(&mut p, i2, 104)
+    let _c7 = palette_append_label_byte(&mut p, i2, 101)
+    let _c8 = palette_append_label_byte(&mut p, i2, 114)
+    let q: [U8; 16] = [103, 111, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]
+    let m1 = palette_score_item(&p, i1, q, 2)
+    if !m1.matched || m1.score != 47 {
+        return 0
+    }
+    if palette_filter(&mut p, q, 2) != 2 {
+        return 0
+    }
+    if palette_selected_item(&p) != i1 {
+        return 0
+    }
+    if palette_move_up(&mut p) != 1 || palette_selected_item(&p) != i2 {
+        return 0
+    }
+    if palette_move_down(&mut p) != 0 || palette_selected_item(&p) != i1 {
+        return 0
+    }
+    1
+}

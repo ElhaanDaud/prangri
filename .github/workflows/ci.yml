@@ -66,13 +66,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: /tmp/shulni/target
-          key: shulni-${{ runner.os }}-c73ee9859d5f6246ef9da960a59d468183fc5c60
+          key: shulni-${{ runner.os }}-314bb166b7ccda0c841f2da3c9320a77baa86ee5
 
       - name: Build srx-sn from SharbhDev/shulni and verify SBC ABI and UBSan parity
         shell: bash
         run: |
           set -euo pipefail
-          SHULNI_SHA="c73ee9859d5f6246ef9da960a59d468183fc5c60"
+          SHULNI_SHA="314bb166b7ccda0c841f2da3c9320a77baa86ee5"
           if [ ! -d /tmp/shulni/.git ]; then
             git init /tmp/shulni
             git -C /tmp/shulni remote add origin https://github.com/SharbhDev/shulni.git
@@ -168,7 +168,51 @@ jobs:
           diff -u wave3/pn_core/abi/pn_core.h /tmp/w3_core/abi/pn_core.h
           cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/w3_core/abi /tmp/w3_core/out/pn_core.c wave3/pn_core/pn_core_harness.c -o /tmp/w3_core/pn_core_parity
           /tmp/w3_core/pn_core_parity
-          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2 /tmp/platform_w2 /tmp/widgets_w2 /tmp/text_w2 /tmp/slab_w2 /tmp/w3_seam /tmp/w3_core
+          "$SN_BIN" fmt --check wave3/pn_widgets/src/viewport.sn
+          "$SN_BIN" fmt --check wave3/pn_widgets/src/diff.sn
+          "$SN_BIN" fmt --check wave3/pn_widgets/src/palette.sn
+          "$SN_BIN" fmt --check wave3/pn_widgets/src/lib.sn
+          "$SN_BIN" pkg-lock --check wave3/pn_widgets/sn.toml
+          "$SN_BIN" pkg-check wave3/pn_widgets/sn.toml
+          "$SN_BIN" pkg-emit-c11 --out-dir /tmp/w3_widgets/out --abi-dir /tmp/w3_widgets/abi wave3/pn_widgets/sn.toml
+          diff -u wave3/pn_widgets/abi/pn_widgets.h /tmp/w3_widgets/abi/pn_widgets.h
+          cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/w3_widgets/abi /tmp/w3_widgets/out/pn_widgets.c wave3/pn_widgets/pn_widgets_harness.c -o /tmp/w3_widgets/pn_widgets_parity
+          /tmp/w3_widgets/pn_widgets_parity
+          RAW_TOTAL=0
+          GZ_TOTAL=0
+          for mod in sbc runtime layout seam render web platform widgets text slab; do
+            "$SN_BIN" emit-wasm --out-dir "/tmp/pn_wasm_gate/w2_${mod}" "wave2/${mod}/${mod}.sn"
+            wf="/tmp/pn_wasm_gate/w2_${mod}/${mod}.wasm"
+            test -f "$wf"
+            magic="$(od -An -tx1 -N8 "$wf" | tr -d ' \n')"
+            test "$magic" = "0061736d01000000"
+            if strings "$wf" | grep -qiE 'wgpu|naga'; then
+              echo "ERROR: forbidden wgpu/naga string in $wf"
+              exit 1
+            fi
+            rb="$(wc -c < "$wf" | tr -d ' ')"
+            gb="$(gzip -9 -c "$wf" | wc -c | tr -d ' ')"
+            RAW_TOTAL=$((RAW_TOTAL + rb))
+            GZ_TOTAL=$((GZ_TOTAL + gb))
+          done
+          for pkg in pn_seam pn_core pn_widgets; do
+            "$SN_BIN" pkg-emit-wasm --locked --out-dir "/tmp/pn_wasm_gate/w3_${pkg}" "wave3/${pkg}/sn.toml"
+            wf="/tmp/pn_wasm_gate/w3_${pkg}/${pkg}.wasm"
+            test -f "$wf"
+            magic="$(od -An -tx1 -N8 "$wf" | tr -d ' \n')"
+            test "$magic" = "0061736d01000000"
+            if strings "$wf" | grep -qiE 'wgpu|naga'; then
+              echo "ERROR: forbidden wgpu/naga string in $wf"
+              exit 1
+            fi
+            rb="$(wc -c < "$wf" | tr -d ' ')"
+            gb="$(gzip -9 -c "$wf" | wc -c | tr -d ' ')"
+            RAW_TOTAL=$((RAW_TOTAL + rb))
+            GZ_TOTAL=$((GZ_TOTAL + gb))
+          done
+          echo "SN-PREREQ-3 wasm32 total: raw=${RAW_TOTAL} gz=${GZ_TOTAL} limit=2097152"
+          test "$GZ_TOTAL" -le 2097152
+          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2 /tmp/platform_w2 /tmp/widgets_w2 /tmp/text_w2 /tmp/slab_w2 /tmp/w3_seam /tmp/w3_core /tmp/w3_widgets /tmp/pn_wasm_gate
 
   rust-workspace:
     name: rust-${{ matrix.os }}

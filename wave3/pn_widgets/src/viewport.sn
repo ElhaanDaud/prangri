@@ -1,0 +1,188 @@
+pub struct VisibleRange {
+    start_line: U32,
+    end_line: U32,
+}
+
+pub struct ThumbRect {
+    visible: Bool,
+    bar_x: I32,
+    thumb_y: I32,
+    thumb_h: U32,
+}
+
+pub struct VirtualViewport128 {
+    line_count: U32,
+    prefix: [U32; 129],
+    scroll_y_px: U32,
+    viewport_h_px: U32,
+}
+
+pub const MAX_VIEWPORT_LINES: U32 = 128
+
+pub const SCROLLBAR_W_PX: U32 = 6
+
+pub const MIN_THUMB_H_PX: U32 = 16
+
+pub fn viewport_new(viewport_h_px: U32) -> VirtualViewport128 ! {} {
+    VirtualViewport128 { line_count: 0, prefix: [0; 129], scroll_y_px: 0, viewport_h_px: viewport_h_px }
+}
+
+pub fn viewport_push_line(v: &mut VirtualViewport128, height_px: U32) -> Bool ! {} {
+    if v.line_count >= MAX_VIEWPORT_LINES {
+        return false
+    }
+    let idx: U32 = v.line_count
+    let cur: U32 = v.prefix[idx]
+    let sum_u64: U64 = cur
+    let h_u64: U64 = height_px
+    let next_u64: U64 = sum_u64 + h_u64
+    let next: U32 = if next_u64 > 4294967295 {
+        4294967295
+    } else {
+        next_u64
+    }
+    v.prefix[idx + 1] = next
+    v.line_count = idx + 1
+    true
+}
+
+pub fn viewport_total_height(v: &VirtualViewport128) -> U32 ! {} {
+    v.prefix[v.line_count]
+}
+
+pub fn viewport_max_scroll(v: &VirtualViewport128) -> U32 ! {} {
+    let total = viewport_total_height(v)
+    if total > v.viewport_h_px {
+        total - v.viewport_h_px
+    } else {
+        0
+    }
+}
+
+pub fn viewport_scroll_by(v: &mut VirtualViewport128, delta_px: I32) -> U32 ! {} {
+    let cur: I64 = v.scroll_y_px
+    let d: I64 = delta_px
+    let max_s: I64 = viewport_max_scroll(v)
+    let next: I64 = cur + d
+    let clamped: I64 = if next < 0 {
+        0
+    } else {
+        if next > max_s {
+            max_s
+        } else {
+            next
+        }
+    }
+    v.scroll_y_px = clamped
+    v.scroll_y_px
+}
+
+fn line_at_y(v: &VirtualViewport128, y_px: U32) -> U32 {
+    let total = viewport_total_height(v)
+    if v.line_count == 0 || y_px >= total {
+        return v.line_count
+    }
+    let lo: U32 = 0
+    let hi: U32 = v.line_count
+    while lo < hi {
+        let mid: U32 = lo + (hi - lo) / 2
+        if v.prefix[mid + 1] <= y_px {
+            lo = mid + 1
+        } else {
+            hi = mid
+        }
+    }
+    lo
+}
+
+pub fn viewport_ensure_line_visible(v: &mut VirtualViewport128, line_idx: U32) -> U32 ! {} {
+    if line_idx >= v.line_count {
+        return v.scroll_y_px
+    }
+    let top: U32 = v.prefix[line_idx]
+    let next_top: U32 = v.prefix[line_idx + 1]
+    let max_s: U32 = viewport_max_scroll(v)
+    if top < v.scroll_y_px {
+        v.scroll_y_px = if top > max_s {
+            max_s
+        } else {
+            top
+        }
+    } else {
+        let vis_bot_u64: U64 = v.scroll_y_px
+        let vh_u64: U64 = v.viewport_h_px
+        let nt_u64: U64 = next_top
+        if nt_u64 > vis_bot_u64 + vh_u64 {
+            let target: U32 = if next_top > v.viewport_h_px {
+                next_top - v.viewport_h_px
+            } else {
+                0
+            }
+            v.scroll_y_px = if target > max_s {
+                max_s
+            } else {
+                target
+            }
+        }
+    }
+    v.scroll_y_px
+}
+
+pub fn viewport_visible_range(v: &VirtualViewport128) -> VisibleRange ! {} {
+    let total = viewport_total_height(v)
+    if v.line_count == 0 || v.viewport_h_px == 0 || v.scroll_y_px >= total {
+        return VisibleRange { start_line: 0, end_line: 0 }
+    }
+    let start = line_at_y(v, v.scroll_y_px)
+    let bot_u64: U64 = v.scroll_y_px
+    let vh_u64: U64 = v.viewport_h_px
+    let end_y_u64: U64 = bot_u64 + vh_u64 - 1
+    let end_y: U32 = if end_y_u64 > 4294967295 {
+        4294967295
+    } else {
+        end_y_u64
+    }
+    let end_idx = line_at_y(v, end_y)
+    let end = if end_idx < v.line_count {
+        end_idx + 1
+    } else {
+        v.line_count
+    }
+    VisibleRange { start_line: start, end_line: end }
+}
+
+pub fn viewport_scrollbar_thumb(v: &VirtualViewport128, bx: I32, by: I32, bw: U32, bh: U32) -> ThumbRect ! {} {
+    let total = viewport_total_height(v)
+    if total <= v.viewport_h_px || bw < SCROLLBAR_W_PX || bh == 0 {
+        return ThumbRect { visible: false, bar_x: 0, thumb_y: 0, thumb_h: 0 }
+    }
+    let bar_x: I32 = bx + bw - SCROLLBAR_W_PX
+    let bh64: U64 = bh
+    let vh64: U64 = v.viewport_h_px
+    let tot64: U64 = total
+    let raw_h: U64 = bh64 * vh64 / tot64
+    let min_h: U64 = if bh < MIN_THUMB_H_PX {
+        bh
+    } else {
+        MIN_THUMB_H_PX
+    }
+    let thumb_h64: U64 = if raw_h < min_h {
+        min_h
+    } else {
+        if raw_h > bh64 {
+            bh64
+        } else {
+            raw_h
+        }
+    }
+    let max_s: U64 = viewport_max_scroll(v)
+    let track: U64 = bh64 - thumb_h64
+    let off64: U64 = if max_s > 0 {
+        let sy64: U64 = v.scroll_y_px
+        track * sy64 / max_s
+    } else {
+        0
+    }
+    let thumb_y: I32 = by + off64
+    ThumbRect { visible: true, bar_x: bar_x, thumb_y: thumb_y, thumb_h: thumb_h64 }
+}

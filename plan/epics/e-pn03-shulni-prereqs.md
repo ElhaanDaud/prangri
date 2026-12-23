@@ -5,7 +5,7 @@ id = "pn-e-03"
 key = "e-pn03-shulni-prereqs"
 kind = "epic"
 title = "Upstream Shulni Prerequisites and Flat-Slab C11 ABI"
-status = "todo"
+status = "done"
 priority = "p1"
 
 [ext]
@@ -17,7 +17,7 @@ wave = "2-3"
 
 * **Author:** Sarvex ☠ Jatasra
 * **Version:** `0.0.1`
-* **Status:** Planned
+* **Status:** Done
 * **Standard:** ASD-STE100 Issue 9
 
 ## Scope
