@@ -19,7 +19,7 @@ This specification defines the handle-indexed flat-slab C11 ABI shared between *
 
 ## 2. Shared Flat-Slab Slice Handle
 
-All three Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
+All six Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 
 | Field | C Type | Offset | Role |
 | :--- | :--- | ---: | :--- |
@@ -35,6 +35,9 @@ All three Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 | `wave2/sbc` | `wave2/sbc/abi/sbc.h` | `srx_PlaneCaps_t`, `srx_SwapchainSpec_t`, `srx_DirtyRowSpan_t`, `srx_DamageRect_t`, `srx_LayoutMetricsPod_t`, `srx_SafetyBadgePod_t`, `srx_FrameSwapState_t` | `sn_sbc_select_format`, `sn_sbc_pack_rgb565`, `sn_sbc_coalesce_row_span`, `sn_sbc_safety_badge`, `sn_sbc_swap_*` |
 | `wave2/runtime` | `wave2/runtime/abi/runtime.h` | `srx_FramePacerState_t`, `srx_FailoverState_t`, `srx_A11yCoalescerState_t`, `srx_OledShiftPod_t` (`int32_t dx, dy`), `srx_GpuRecoveryState_t` | `sn_pacer_*`, `sn_failover_*`, `sn_a11y_*`, `sn_tv_oled_shift`, `sn_recovery_*`, `sn_overlay_*` |
 | `wave2/layout` | `wave2/layout/abi/layout.h` | `srx_RectPod_t`, `srx_InsetsPod_t`, `srx_SplitPairPod_t` | `sn_rect_*`, `sn_split_rect_2`, `sn_scroll_clamp_signed`, `sn_tv_safe_inset_rect` |
+| `wave2/seam` | `wave2/seam/abi/seam.h` | `srx_IntentQueueState_t`, `srx_IntentOpResult_t`, `srx_FrameArenaState_t`, `srx_FrameAllocResult_t`, `srx_PaneEpochState_t`, `srx_RenderGuardState_t` | `sn_intent_queue_*`, `sn_frame_arena_*`, `sn_epoch_*`, `sn_guard_*` |
+| `wave2/render` | `wave2/render/abi/render.h` | `srx_DisplayListState_t`, `srx_RenderBandKind`, `srx_DisplayOpKind`, `srx_DisplayListStatus` | `sn_dl_*`, `sn_argb_blend_source_over`, `sn_fnv1a64_*`, `sn_pixel_max_channel_delta`, `sn_diff_ratio_ppm` |
+| `wave2/web` | `wave2/web/abi/web.h` | `srx_BrowserCapsPod_t`, `srx_WebBundleMetricsPod_t`, `srx_CameraGuardState_t`, `srx_CameraRequestResult_t`, `srx_ImeCaretState_t`, `srx_AriaLiveState_t` | `sn_web_validate_*`, `sn_web_check_*`, `sn_web_camera_*`, `sn_web_ime_*`, `sn_web_aria_*` |
 
 ## 4. Panic, UB, and `SN-PREREQ-2` Rules
 

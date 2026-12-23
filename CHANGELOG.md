@@ -11,7 +11,7 @@ All notable changes to Prangri are documented in this file. This project follows
 * Added unified 20-gate verification suite (`srx-gui gates --json`) and SBC workload runner (`srx-sbc workloads --json`).
 * Added standalone `crates/pn-site` static generator (`prangri.sharbh.dev` + `gh-pages` mirror) with build-time PNG proof renders, `G13` palette audit, Mermaid inline SVG compiler, and strict `0 B JS` / `0 B WASM` core guarantees.
 * Added standalone procedural WebGL2 arcade crates (`crates/pn-arcade`, `crates/pn-arcade-sys`) behind the scoped `/play/capsule/` airlock.
-* Added Wave 0 probe (`probes/sbc/`) and Wave 2 Shulni C11 ABI modules (`wave2/sbc/`, `wave2/runtime/`, `wave2/layout/`) with byte-exact header diffs and UBSan harnesses.
+* Added Wave 0 probe (`probes/sbc/`) and Wave 2 Shulni C11 ABI modules (`wave2/sbc/`, `wave2/runtime/`, `wave2/layout/`, `wave2/seam/`, `wave2/render/`, `wave2/web/`) with byte-exact header diffs and UBSan harnesses.
 * Added `ADR-0001` through `ADR-0005`, ten normative principles (`principles/P-01`..`P-10`) with verified literature citations, `brand/{tokens.toml,DESIGN.md,ICONOGRAPHY.md}`, and `features/{matrix,defaults,freeze}.md` + `features/ledger.yaml`.
 * Added `design/` canon (`prangri`, `architecture`, `roadmap`, `gtm`, `workflows`, `journeys`, `landscape`) and normative specs (`renderer`, `sbc`, `abi`, `seam`, `web`).
 * Added 16 contemporary GUI toolkit dossiers under `dossiers/`, verified literature corpus under `research/` (`20` `T1`–`T5` records), shrink-only `DEFERRED.md` register, and `.srx/gates.yaml`.
