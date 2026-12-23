@@ -9,12 +9,13 @@ use crate::{
     SrxDiffSummaryPod, SrxDirtyRowSpan, SrxDisplayListState, SrxFailoverState, SrxFrameAllocResult,
     SrxFrameArenaState, SrxFramePacerState, SrxFrameSwapState, SrxFuzzyScoreState,
     SrxGpuRecoveryState, SrxImeCaretState, SrxInsetsPod, SrxIntentOpResult, SrxIntentQueueState,
-    SrxKeyChordPod, SrxLayoutMetricsPod, SrxLineYLookupPod, SrxOledShiftPod,
-    SrxPackedViewportHeaderPod, SrxPaletteSelectionState, SrxPaneEpochState, SrxPlaneCaps,
-    SrxRectPod, SrxRenderGuardState, SrxSafetyBadgePod, SrxScrollbarThumbPod,
-    SrxSeqlockReaderState, SrxSeqlockStepResult, SrxSplitPairPod, SrxSwapchainSpec,
-    SrxTelemetryDecision, SrxTelemetryRateState, SrxTileCellPod, SrxViewportScrollState,
-    SrxVisibleRangePod, SrxWebBundleMetricsPod,
+    SrxKeyChordPod, SrxLayoutMetricsPod, SrxLineYLookupPod, SrxMarshalFrameBatchPod,
+    SrxOledShiftPod, SrxPackedViewportHeaderPod, SrxPaletteSelectionState, SrxPaneEpochState,
+    SrxPlaneCaps, SrxRectPod, SrxRenderGuardState, SrxSafetyBadgePod, SrxScrollbarThumbPod,
+    SrxSeqlockReaderState, SrxSeqlockStepResult, SrxSlabAllocResult, SrxSlabArenaAllocResult,
+    SrxSlabArenaCursor, SrxSlabHandlePod, SrxSlabRegionPod, SrxSlabTableState, SrxSplitPairPod,
+    SrxSwapchainSpec, SrxTelemetryDecision, SrxTelemetryRateState, SrxTileCellPod,
+    SrxViewportScrollState, SrxVisibleRangePod, SrxWebBundleMetricsPod,
 };
 
 #[allow(unsafe_code)]
@@ -260,6 +261,40 @@ unsafe extern "C" {
         scroll_y_px: u32,
         viewport_h_px: u32,
     ) -> SrxVisibleRangePod;
+
+    // wave2/slab
+    fn sn_slab_is_power_of_two(v: u32) -> u8;
+    fn sn_slab_align_up(offset: u32, align: u32) -> u64;
+    fn sn_slab_table_init(capacity: u32) -> SrxSlabTableState;
+    fn sn_slab_table_alloc(st: SrxSlabTableState, kind: u16, flags: u16) -> SrxSlabAllocResult;
+    fn sn_slab_table_validate_handle(
+        st: SrxSlabTableState,
+        h: SrxSlabHandlePod,
+        slot_gen: u32,
+        slot_live: u8,
+    ) -> u32;
+    fn sn_slab_table_free(
+        st: SrxSlabTableState,
+        h: SrxSlabHandlePod,
+        slot_gen: u32,
+        slot_live: u8,
+    ) -> SrxSlabAllocResult;
+    fn sn_slab_table_reset_epoch(st: SrxSlabTableState) -> SrxSlabTableState;
+    fn sn_slab_arena_init(arena_id: u32, cap_bytes: u32) -> SrxSlabArenaCursor;
+    fn sn_slab_arena_alloc_aligned(
+        cur: SrxSlabArenaCursor,
+        byte_len: u32,
+        align_bytes: u32,
+    ) -> SrxSlabArenaAllocResult;
+    fn sn_slab_arena_reset(cur: SrxSlabArenaCursor) -> SrxSlabArenaCursor;
+    fn sn_slab_region_valid(reg: SrxSlabRegionPod, cap_bytes: u32) -> u8;
+    fn sn_slab_marshal_frame_batch(
+        frame_seq: u64,
+        op_count: u32,
+        dirty_panes: u32,
+        slab_bytes_used: u32,
+        handle_epoch_lo: u32,
+    ) -> SrxMarshalFrameBatchPod;
 }
 
 // ---------------------------------------------------------------------------
@@ -1041,5 +1076,97 @@ pub fn text_height_uniform_visible_range(
     // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
     unsafe {
         sn_text_height_uniform_visible_range(line_count, line_height_px, scroll_y_px, viewport_h_px)
+    }
+}
+
+// ---------------------------------------------------------------------------
+// wave2/slab safe wrappers (SN-PREREQ-2)
+// ---------------------------------------------------------------------------
+
+pub fn slab_is_power_of_two(v: u32) -> bool {
+    // SAFETY: Pure value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_is_power_of_two(v) != 0 }
+}
+
+pub fn slab_align_up(offset: u32, align: u32) -> u64 {
+    // SAFETY: Pure value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_align_up(offset, align) }
+}
+
+pub fn slab_table_init(capacity: u32) -> SrxSlabTableState {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_table_init(capacity) }
+}
+
+pub fn slab_table_alloc(st: SrxSlabTableState, kind: u16, flags: u16) -> SrxSlabAllocResult {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_table_alloc(st, kind, flags) }
+}
+
+pub fn slab_table_validate_handle(
+    st: SrxSlabTableState,
+    h: SrxSlabHandlePod,
+    slot_gen: u32,
+    slot_live: bool,
+) -> u32 {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_table_validate_handle(st, h, slot_gen, u8::from(slot_live)) }
+}
+
+pub fn slab_table_free(
+    st: SrxSlabTableState,
+    h: SrxSlabHandlePod,
+    slot_gen: u32,
+    slot_live: bool,
+) -> SrxSlabAllocResult {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_table_free(st, h, slot_gen, u8::from(slot_live)) }
+}
+
+pub fn slab_table_reset_epoch(st: SrxSlabTableState) -> SrxSlabTableState {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_table_reset_epoch(st) }
+}
+
+pub fn slab_arena_init(arena_id: u32, cap_bytes: u32) -> SrxSlabArenaCursor {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_arena_init(arena_id, cap_bytes) }
+}
+
+pub fn slab_arena_alloc_aligned(
+    cur: SrxSlabArenaCursor,
+    byte_len: u32,
+    align_bytes: u32,
+) -> SrxSlabArenaAllocResult {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_arena_alloc_aligned(cur, byte_len, align_bytes) }
+}
+
+pub fn slab_arena_reset(cur: SrxSlabArenaCursor) -> SrxSlabArenaCursor {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_arena_reset(cur) }
+}
+
+pub fn slab_region_valid(reg: SrxSlabRegionPod, cap_bytes: u32) -> bool {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe { sn_slab_region_valid(reg, cap_bytes) != 0 }
+}
+
+pub fn slab_marshal_frame_batch(
+    frame_seq: u64,
+    op_count: u32,
+    dirty_panes: u32,
+    slab_bytes_used: u32,
+    handle_epoch_lo: u32,
+) -> SrxMarshalFrameBatchPod {
+    // SAFETY: Pure POD value call into build-verified `libprangri_wave2.a`.
+    unsafe {
+        sn_slab_marshal_frame_batch(
+            frame_seq,
+            op_count,
+            dirty_panes,
+            slab_bytes_used,
+            handle_epoch_lo,
+        )
     }
 }

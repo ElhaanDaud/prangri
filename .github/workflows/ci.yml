@@ -43,13 +43,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: /tmp/shulni/target
-          key: shulni-${{ runner.os }}-a1e2e5d003591c285699707421b2b4a45d4a3c3c
+          key: shulni-${{ runner.os }}-4a9cb807a3d73b0e7cbdfdb60b0de5ad7d428333
 
       - name: Build srx-sn from SharbhDev/shulni and verify SBC ABI and UBSan parity
         shell: bash
         run: |
           set -euo pipefail
-          SHULNI_SHA="a1e2e5d003591c285699707421b2b4a45d4a3c3c"
+          SHULNI_SHA="4a9cb807a3d73b0e7cbdfdb60b0de5ad7d428333"
           if [ ! -d /tmp/shulni/.git ]; then
             git init /tmp/shulni
             git -C /tmp/shulni remote add origin https://github.com/SharbhDev/shulni.git
@@ -116,9 +116,16 @@ jobs:
           diff -u wave2/text/abi/text.h /tmp/text_w2/abi/text.h
           cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/text_w2/abi /tmp/text_w2/out/text.c wave2/text/text_harness.c -o /tmp/text_w2/text_parity
           /tmp/text_w2/text_parity
+          "$SN_BIN" fmt --check wave2/slab/slab.sn
+          "$SN_BIN" check wave2/slab/slab.sn
+          "$SN_BIN" emit-c11 --out-dir /tmp/slab_w2/out --abi-dir /tmp/slab_w2/abi wave2/slab/slab.sn
+          diff -u wave2/slab/abi/slab.h /tmp/slab_w2/abi/slab.h
+          cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/slab_w2/abi /tmp/slab_w2/out/slab.c wave2/slab/slab_harness.c -o /tmp/slab_w2/slab_parity
+          /tmp/slab_w2/slab_parity
           SRX_SN_BIN="$SN_BIN" cargo clippy --manifest-path crates/pn-ffi/Cargo.toml --features link-wave2 --all-targets -- -D warnings
           SRX_SN_BIN="$SN_BIN" cargo test --manifest-path crates/pn-ffi/Cargo.toml --features link-wave2
-          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2 /tmp/platform_w2 /tmp/widgets_w2 /tmp/text_w2
+          SRX_SN_BIN="$SN_BIN" cargo run --release --manifest-path crates/pn-ffi/Cargo.toml --features link-wave2 --bin pn-ffi-bench
+          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2 /tmp/platform_w2 /tmp/widgets_w2 /tmp/text_w2 /tmp/slab_w2
 
   rust-workspace:
     name: rust-${{ matrix.os }}

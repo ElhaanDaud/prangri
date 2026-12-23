@@ -516,6 +516,99 @@ pub struct SrxVisibleRangePod {
     pub end_line: u32,
 }
 
+// ---------------------------------------------------------------------------
+// wave2/slab (SN-PREREQ-2)
+// ---------------------------------------------------------------------------
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxSlabHandlePod {
+    pub index: u32,
+    pub generation: u32,
+    pub kind: u16,
+    pub flags: u16,
+    pub reserved: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxSlabRegionPod {
+    pub arena_id: u32,
+    pub byte_offset: u32,
+    pub byte_len: u32,
+    pub align_bytes: u32,
+}
+
+impl SrxSlabRegionPod {
+    /// Converts this flat-slab region into the canonical 16-byte [`SrxSlice`] descriptor.
+    #[must_use]
+    pub const fn to_slice(self) -> SrxSlice {
+        SrxSlice {
+            arena_id: self.arena_id,
+            offset: self.byte_offset,
+            len: self.byte_len,
+            reserved: 0,
+        }
+    }
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxSlabTableState {
+    pub capacity: u32,
+    pub live_count: u32,
+    pub free_count: u32,
+    pub next_bump_slot: u32,
+    pub epoch: u64,
+    pub alloc_ops: u64,
+    pub free_ops: u64,
+    pub stale_rejects: u64,
+    pub oob_rejects: u64,
+    pub overflow_rejects: u64,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxSlabAllocResult {
+    pub state: SrxSlabTableState,
+    pub handle: SrxSlabHandlePod,
+    pub status: u32,
+    pub pad0: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxSlabArenaCursor {
+    pub arena_id: u32,
+    pub cap_bytes: u32,
+    pub cursor_bytes: u32,
+    pub peak_bytes: u32,
+    pub alloc_count: u32,
+    pub reset_count: u32,
+    pub oom_rejects: u32,
+    pub pad0: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxSlabArenaAllocResult {
+    pub cursor: SrxSlabArenaCursor,
+    pub region: SrxSlabRegionPod,
+    pub status: u32,
+    pub pad0: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxMarshalFrameBatchPod {
+    pub frame_seq: u64,
+    pub op_count: u32,
+    pub dirty_panes: u32,
+    pub slab_bytes_used: u32,
+    pub handle_epoch_lo: u32,
+    pub fnv1a64: u64,
+}
+
 // Compile-time layout assertions mirroring every wave2/*/abi/*.h _Static_assert.
 const _: () = {
     assert!(size_of::<SrxSlice>() == 16);
@@ -574,6 +667,17 @@ const _: () = {
     assert!(size_of::<SrxCellWrapStepResult>() == 24);
     assert!(size_of::<SrxLineYLookupPod>() == 16);
     assert!(size_of::<SrxVisibleRangePod>() == 8);
+
+    assert!(size_of::<SrxSlabHandlePod>() == 16);
+    assert!(size_of::<SrxSlabRegionPod>() == 16);
+    assert!(size_of::<SrxSlabTableState>() == 64);
+    assert!(size_of::<SrxSlabAllocResult>() == 88);
+    assert!(offset_of!(SrxSlabAllocResult, handle) == 64);
+    assert!(size_of::<SrxSlabArenaCursor>() == 32);
+    assert!(size_of::<SrxSlabArenaAllocResult>() == 56);
+    assert!(offset_of!(SrxSlabArenaAllocResult, region) == 32);
+    assert!(size_of::<SrxMarshalFrameBatchPod>() == 32);
+    assert!(offset_of!(SrxMarshalFrameBatchPod, fnv1a64) == 24);
 };
 
 /// Executes a Rust callback behind `catch_unwind` so panics never cross `extern "C"`.

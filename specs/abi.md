@@ -19,7 +19,7 @@ This specification defines the handle-indexed flat-slab C11 ABI shared between *
 
 ## 2. Shared Flat-Slab Slice Handle
 
-All nine Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
+All ten Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 
 | Field | C Type | Offset | Role |
 | :--- | :--- | ---: | :--- |
@@ -41,6 +41,7 @@ All nine Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 | `wave2/platform` | `wave2/platform/abi/platform.h` | `srx_PackedViewportHeaderPod_t`, `srx_SeqlockReaderState_t`, `srx_SeqlockStepResult_t`, `srx_KeyChordPod_t`, `srx_TelemetryRateState_t`, `srx_TelemetryDecision_t` | `sn_shm_*`, `sn_clip_*`, `sn_keymap_resolve_default`, `sn_ui_state_validate_header`, `sn_telemetry_*` |
 | `wave2/widgets` | `wave2/widgets/abi/widgets.h` | `srx_ViewportScrollState_t`, `srx_ScrollbarThumbPod_t`, `srx_DiffSummaryPod_t`, `srx_PaletteSelectionState_t`, `srx_FuzzyScoreState_t`, `srx_TileCellPod_t` | `sn_viewport_*`, `sn_diff_*`, `sn_palette_*`, `sn_fuzzy_*`, `sn_safety_risk_tag_len`, `sn_tv_tile_cell_rect` |
 | `wave2/text` | `wave2/text/abi/text.h` | `srx_CellWrapState_t`, `srx_CellWrapStepResult_t`, `srx_LineYLookupPod_t`, `srx_VisibleRangePod_t` | `sn_text_is_complex_codepoint`, `sn_text_display_cell_width`, `sn_text_utf16_len`, `sn_text_utf8_len`, `sn_text_wrap_*`, `sn_text_height_uniform_*` |
+| `wave2/slab` | `wave2/slab/abi/slab.h` | `srx_SlabHandlePod_t`, `srx_SlabRegionPod_t`, `srx_SlabTableState_t`, `srx_SlabAllocResult_t`, `srx_SlabArenaCursor_t`, `srx_SlabArenaAllocResult_t`, `srx_MarshalFrameBatchPod_t` | `sn_slab_table_*`, `sn_slab_arena_*`, `sn_slab_region_valid`, `sn_slab_marshal_frame_batch` |
 
 ## 4. Panic, UB, and `SN-PREREQ-2` Rules
 
@@ -48,4 +49,5 @@ All nine Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 2. Never pass raw host pointers or unvalidated heap graphs across the C11 boundary at `120 Hz`.
 3. `crates/pn-ffi::trampoline::srx_ffi_invoke_guarded` wraps every Rust-to-C callback with `std::panic::catch_unwind` to block unwinding across `extern "C"`.
 4. Non-POD widget and tree migration stays gated on upstream `SN-PREREQ-1` and `SN-PREREQ-2` ([DEFERRED.md](../DEFERRED.md)).
-5. Under `--features link-wave2`, `crates/pn-ffi/build.rs` invokes `SRX_SN_BIN emit-c11` on all nine Wave 2 modules, verifies each header byte-for-byte, and archives `libprangri_wave2.a` for live dual-run differential parity tests in `crates/pn-ffi/tests/dual_run_parity.rs`. Default `pn-ffi` builds stay standalone without `srx-sn` or a C compiler.
+5. Under `--features link-wave2`, `crates/pn-ffi/build.rs` invokes `SRX_SN_BIN emit-c11` on all ten Wave 2 modules, verifies each header byte-for-byte, and archives `libprangri_wave2.a` for live dual-run differential parity tests in `crates/pn-ffi/tests/dual_run_parity.rs`. Default `pn-ffi` builds stay standalone without `srx-sn` or a C compiler.
+6. `pn-ffi-bench` (under `--features link-wave2`) benchmarks `12,000` zero-allocation `120 Hz` flat-slab marshaling frames (`64` aligned slab ops plus handle check and `FNV-1a` frame seal) and fails closed if `p99` reaches `8,333 us`.

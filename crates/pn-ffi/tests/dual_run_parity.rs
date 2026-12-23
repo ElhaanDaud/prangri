@@ -1080,3 +1080,112 @@ fn dual_run_text_matches_pn_layout_text() {
         assert_eq!(sn_r.start_line as usize..sn_r.end_line as usize, rs_r);
     }
 }
+
+#[test]
+fn dual_run_slab_matches_flat_slab_abi_and_120hz_marshaling_budget() {
+    // Power-of-two and overflow-safe alignment sweep
+    for v in 0u32..=256 {
+        assert_eq!(wave2::slab_is_power_of_two(v), v.is_power_of_two());
+    }
+    for offset in [0u32, 1, 7, 15, 16, 17, 1023, u32::MAX] {
+        for align in [1u32, 4, 8, 16, 64, 4096] {
+            let expected = if align <= 1 {
+                u64::from(offset)
+            } else {
+                let o = u64::from(offset);
+                let a = u64::from(align);
+                o.div_ceil(a) * a
+            };
+            assert_eq!(wave2::slab_align_up(offset, align), expected);
+        }
+    }
+
+    // Generational handle table lifecycle + O(1) epoch reset
+    let mut tbl = wave2::slab_table_init(4);
+    let a0 = wave2::slab_table_alloc(tbl, 3, 1);
+    assert_eq!(a0.status, 0);
+    assert_eq!((a0.handle.index, a0.handle.generation), (0, 1));
+    assert_eq!(
+        wave2::slab_table_validate_handle(a0.state, a0.handle, 1, true),
+        0
+    );
+    assert_eq!(
+        wave2::slab_table_validate_handle(a0.state, a0.handle, 2, true),
+        3
+    );
+    let freed = wave2::slab_table_free(a0.state, a0.handle, 1, true);
+    assert_eq!(freed.status, 0);
+    tbl = wave2::slab_table_reset_epoch(freed.state);
+    assert_eq!((tbl.live_count, tbl.free_count, tbl.epoch), (0, 0, 2));
+
+    // Aligned flat-slab arena + SrxSlice conversion + FNV-1a batch checksum
+    let mut arena = wave2::slab_arena_init(9, 4096);
+    let r1 = wave2::slab_arena_alloc_aligned(arena, 128, 64);
+    assert_eq!(r1.status, 0);
+    assert!(wave2::slab_region_valid(r1.region, 4096));
+    let slice = r1.region.to_slice();
+    assert_eq!(
+        (slice.arena_id, slice.offset, slice.len, slice.reserved),
+        (9, 0, 128, 0)
+    );
+    arena = wave2::slab_arena_reset(r1.cursor);
+    assert_eq!(
+        (arena.cursor_bytes, arena.peak_bytes, arena.reset_count),
+        (0, 128, 1)
+    );
+
+    let mut expected_hash = 0xcbf2_9ce4_8422_2325u64;
+    let seq = 42u64;
+    let ops = 64u32;
+    let panes = 1u32;
+    let used = 3072u32;
+    let epoch_lo = 2u32;
+    for b in seq
+        .to_le_bytes()
+        .into_iter()
+        .chain(ops.to_le_bytes())
+        .chain(panes.to_le_bytes())
+        .chain(used.to_le_bytes())
+        .chain(epoch_lo.to_le_bytes())
+    {
+        expected_hash ^= u64::from(b);
+        expected_hash = expected_hash.wrapping_mul(0x0000_0100_0000_01b3);
+    }
+    let batch = wave2::slab_marshal_frame_batch(seq, ops, panes, used, epoch_lo);
+    assert_eq!(batch.fnv1a64, expected_hash);
+
+    // 1,200-frame (10 s @ 120 Hz) zero-malloc live C11 marshaling loop
+    let start = std::time::Instant::now();
+    let mut loop_tbl = wave2::slab_table_init(256);
+    let mut loop_arena = wave2::slab_arena_init(1, 65_536);
+    for frame in 0u64..1_200 {
+        let al = wave2::slab_table_alloc(loop_tbl, 1, 0);
+        assert_eq!(al.status, 0);
+        let fr = wave2::slab_table_free(al.state, al.handle, al.handle.generation, true);
+        assert_eq!(fr.status, 0);
+        loop_tbl = fr.state;
+
+        let b_chrome = wave2::slab_arena_alloc_aligned(loop_arena, 64, 16);
+        let b_glyph = wave2::slab_arena_alloc_aligned(b_chrome.cursor, 256, 64);
+        let b_overlay = wave2::slab_arena_alloc_aligned(b_glyph.cursor, 32, 8);
+        assert_eq!(
+            (b_chrome.status, b_glyph.status, b_overlay.status),
+            (0, 0, 0)
+        );
+        let _ = b_overlay.region.to_slice();
+        let sealed = wave2::slab_marshal_frame_batch(
+            frame,
+            3,
+            1,
+            b_overlay.cursor.cursor_bytes,
+            loop_tbl.epoch as u32,
+        );
+        assert_ne!(sealed.fnv1a64, 0);
+        loop_arena = wave2::slab_arena_reset(b_overlay.cursor);
+    }
+    let mean_us = start.elapsed().as_micros() / 1_200;
+    assert!(
+        mean_us < 500,
+        "120 Hz marshaling mean latency too high: {mean_us} us"
+    );
+}

@@ -11,6 +11,11 @@ description = "Isolated deny(unsafe_code) C11 ABI mirror, catch_unwind trampolin
 default = []
 link-wave2 = []
 
+[[bin]]
+name = "pn-ffi-bench"
+path = "src/bin/pn_ffi_bench.rs"
+required-features = ["link-wave2"]
+
 [dependencies]
 
 [dev-dependencies]

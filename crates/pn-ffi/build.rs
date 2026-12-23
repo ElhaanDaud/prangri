@@ -9,7 +9,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 const WAVE2_MODULES: &[&str] = &[
-    "sbc", "runtime", "layout", "seam", "render", "web", "platform", "widgets", "text",
+    "sbc", "runtime", "layout", "seam", "render", "web", "platform", "widgets", "text", "slab",
 ];
 
 fn main() {

@@ -9,7 +9,7 @@ use std::path::PathBuf;
 use pn_ffi::*;
 
 const WAVE2_MODULES: &[&str] = &[
-    "sbc", "runtime", "layout", "seam", "render", "web", "platform", "widgets", "text",
+    "sbc", "runtime", "layout", "seam", "render", "web", "platform", "widgets", "text", "slab",
 ];
 
 struct StructLayout {
@@ -817,6 +817,122 @@ fn rust_layouts() -> BTreeMap<&'static str, StructLayout> {
             offsets: &[
                 ("start_line", offset_of!(SrxVisibleRangePod, start_line)),
                 ("end_line", offset_of!(SrxVisibleRangePod, end_line)),
+            ],
+        },
+    );
+    // slab (SN-PREREQ-2)
+    m.insert(
+        "srx_SlabHandlePod_t",
+        StructLayout {
+            size: size_of::<SrxSlabHandlePod>(),
+            offsets: &[
+                ("index", offset_of!(SrxSlabHandlePod, index)),
+                ("generation", offset_of!(SrxSlabHandlePod, generation)),
+                ("kind", offset_of!(SrxSlabHandlePod, kind)),
+                ("flags", offset_of!(SrxSlabHandlePod, flags)),
+                ("reserved", offset_of!(SrxSlabHandlePod, reserved)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SlabRegionPod_t",
+        StructLayout {
+            size: size_of::<SrxSlabRegionPod>(),
+            offsets: &[
+                ("arena_id", offset_of!(SrxSlabRegionPod, arena_id)),
+                ("byte_offset", offset_of!(SrxSlabRegionPod, byte_offset)),
+                ("byte_len", offset_of!(SrxSlabRegionPod, byte_len)),
+                ("align_bytes", offset_of!(SrxSlabRegionPod, align_bytes)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SlabTableState_t",
+        StructLayout {
+            size: size_of::<SrxSlabTableState>(),
+            offsets: &[
+                ("capacity", offset_of!(SrxSlabTableState, capacity)),
+                ("live_count", offset_of!(SrxSlabTableState, live_count)),
+                ("free_count", offset_of!(SrxSlabTableState, free_count)),
+                (
+                    "next_bump_slot",
+                    offset_of!(SrxSlabTableState, next_bump_slot),
+                ),
+                ("epoch", offset_of!(SrxSlabTableState, epoch)),
+                ("alloc_ops", offset_of!(SrxSlabTableState, alloc_ops)),
+                ("free_ops", offset_of!(SrxSlabTableState, free_ops)),
+                (
+                    "stale_rejects",
+                    offset_of!(SrxSlabTableState, stale_rejects),
+                ),
+                ("oob_rejects", offset_of!(SrxSlabTableState, oob_rejects)),
+                (
+                    "overflow_rejects",
+                    offset_of!(SrxSlabTableState, overflow_rejects),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SlabAllocResult_t",
+        StructLayout {
+            size: size_of::<SrxSlabAllocResult>(),
+            offsets: &[
+                ("state", offset_of!(SrxSlabAllocResult, state)),
+                ("handle", offset_of!(SrxSlabAllocResult, handle)),
+                ("status", offset_of!(SrxSlabAllocResult, status)),
+                ("pad0", offset_of!(SrxSlabAllocResult, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SlabArenaCursor_t",
+        StructLayout {
+            size: size_of::<SrxSlabArenaCursor>(),
+            offsets: &[
+                ("arena_id", offset_of!(SrxSlabArenaCursor, arena_id)),
+                ("cap_bytes", offset_of!(SrxSlabArenaCursor, cap_bytes)),
+                ("cursor_bytes", offset_of!(SrxSlabArenaCursor, cursor_bytes)),
+                ("peak_bytes", offset_of!(SrxSlabArenaCursor, peak_bytes)),
+                ("alloc_count", offset_of!(SrxSlabArenaCursor, alloc_count)),
+                ("reset_count", offset_of!(SrxSlabArenaCursor, reset_count)),
+                ("oom_rejects", offset_of!(SrxSlabArenaCursor, oom_rejects)),
+                ("pad0", offset_of!(SrxSlabArenaCursor, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SlabArenaAllocResult_t",
+        StructLayout {
+            size: size_of::<SrxSlabArenaAllocResult>(),
+            offsets: &[
+                ("cursor", offset_of!(SrxSlabArenaAllocResult, cursor)),
+                ("region", offset_of!(SrxSlabArenaAllocResult, region)),
+                ("status", offset_of!(SrxSlabArenaAllocResult, status)),
+                ("pad0", offset_of!(SrxSlabArenaAllocResult, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_MarshalFrameBatchPod_t",
+        StructLayout {
+            size: size_of::<SrxMarshalFrameBatchPod>(),
+            offsets: &[
+                ("frame_seq", offset_of!(SrxMarshalFrameBatchPod, frame_seq)),
+                ("op_count", offset_of!(SrxMarshalFrameBatchPod, op_count)),
+                (
+                    "dirty_panes",
+                    offset_of!(SrxMarshalFrameBatchPod, dirty_panes),
+                ),
+                (
+                    "slab_bytes_used",
+                    offset_of!(SrxMarshalFrameBatchPod, slab_bytes_used),
+                ),
+                (
+                    "handle_epoch_lo",
+                    offset_of!(SrxMarshalFrameBatchPod, handle_epoch_lo),
+                ),
+                ("fnv1a64", offset_of!(SrxMarshalFrameBatchPod, fnv1a64)),
             ],
         },
     );
