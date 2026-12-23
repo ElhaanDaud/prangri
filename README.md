@@ -7,7 +7,8 @@
 <p align="center">
   <strong>Security-hardened UI toolkit in Shulni (<code>.sn</code>) for every screen.</strong><br />
   <code>512 MiB</code> ARM boards, mobile, tablet, <code>120 Hz</code> desktops, thin Web (<code>&lt;= 2.0 MiB</code> gzip), and <code>10-foot</code> TV &mdash; zero Electron bloat, zero embedded royalties.<br />
-  Built as the <strong>Left Wing (<code>pn</code>)</strong> of the Sharbh Trinity under <a href="./adr/0003-shulni-exclusive.md"><strong>ADR-0003</strong></a> and <a href="./adr/0004-shulni-evolution.md"><strong>ADR-0004</strong></a>.
+  Pronounced <strong><code>PRAHN-gree</code></strong> (<code>/ˈprɑːŋɡriː/</code>) · <a href="./brand/VOICE.md">Verbal Identity Kit</a>.<br />
+  Built as the <strong>gated Act-2 UI toolkit (<code>pn</code>)</strong> of the Sharbh Trinity under <a href="./adr/0003-shulni-exclusive.md"><strong>ADR-0003</strong></a> and <a href="./adr/0004-shulni-evolution.md"><strong>ADR-0004</strong></a>.
 </p>
 
 <p align="center">
@@ -36,7 +37,7 @@
 
 > **In one line:** Security-hardened `Apache-2.0` UI toolkit in **Shulni (`.sn`)** for every screen — from `512 MiB` ARM boards to mobile, tablet, `120 Hz` desktops, browsers (`<= 2.0 MiB` gzip), and TV — with zero Electron bloat, zero embedded royalties, and unspoofable Safety Capsules.
 
-**Prangri (`pn`)** forms the **Left Wing (*Vamacara / Aghora*)** of the **Sharbh Trinity**, paired with [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`) and [**Shulni**](https://shulni.dev/) (`sn` / `.sn`).
+**Prangri (`pn`, pronounced `PRAHN-gree`)** is the gated Act-2 UI toolkit in the **Sharbh Trinity**, paired with [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`) and [**Shulni**](https://shulni.dev/) (`sn` / `.sn`).
 
 * **Any-screen footprint & zero royalties (`Apache-2.0`):** Targets `512 MiB` SBCs (`<= 32 MiB` RSS, `Target`), mobile (`>= 44 pt`), tablet, `120 Hz` desktops (`<= 180 MiB` PSS, `Target`), thin Web (`<= 2.0 MiB` gzip, `Target`), and `10-foot` TV (`>= 64 pt`).
 * **Shulni (`.sn`) core + thin native leaves (`ADR-0003` / `ADR-0004`):** `10` Wave 2 `.sn` modules, `3` Wave 3 multi-module `.sn` packages (`pn_seam`, `pn_core`, `pn_widgets`), and the `120 Hz` `pn-ffi` dual-run leaf ship today; OS, GPU, IME, and ARIA leaves stay native.
@@ -246,14 +247,14 @@ cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .
 ## Why the Name Prangri
 
 <p align="center">
-  <img src="./brand/assets/hero.jpg" alt="Prangri: Eight-armed cosmic sapphire-blue winged living-human goddess with hooked raptor wings, viewer-right silver crescent moon, bare-neck cobra, single Mundamala skull garland, and four winged companions over a burning coastal obsidian fortress and storm-ocean" width="100%" />
+  <img src="./brand/assets/hero.jpg" alt="Prangri: Eight-armed cosmic sapphire-blue winged guardian with hooked raptor wings, viewer-right silver crescent moon, hooded cobra, and four winged companions" width="100%" />
 </p>
 
 <p align="center">
   <img src="./brand/assets/face.jpg" alt="Prangri close-up dark-oil face card portrait in cosmic sapphire-blue living-human realism with viewer-right silver crescent moon and bare-neck cobra" width="360" />
 </p>
 
-In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the fierce second wing of Sharabheshwara. In the Sharbh Trinity, Prangri stands for the Left-Hand Path (*Vamacara / Aghora*): confronting untrusted external inputs directly and keeping every rendered surface strictly contained.
+In classical Indian iconography, **Pratyangira** is a fierce guardian that confronts threats directly. **Prangri** (`PRAHN-gree`) applies that discipline to user interfaces: it isolates untrusted external inputs and keeps every rendered surface strictly contained. See [brand/ICONOGRAPHY.md](./brand/ICONOGRAPHY.md) for artwork and token rules.
 
 <p align="center">
   <img src="./brand/assets/trinity-banner.jpg" alt="Sharbh Trinity banner showing emerald-green winged Shulni on the viewer-left, marbled emerald-sapphire Sharbh at the center apex, and cosmic sapphire-blue winged Prangri on the viewer-right" width="100%" />
@@ -273,6 +274,7 @@ Explore the full Trinity: [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`, cente
 | [dossiers/README.md](./dossiers/README.md) | Sixteen contemporary GUI toolkit dossiers and verdict matrix. |
 | [plan/README.md](./plan/README.md) | Git-native backlog (`8` epics, `18` tasks) and Mermaid dependency DAG. |
 | [brand/DESIGN.md](./brand/DESIGN.md) | Prangri visual design system, quantized palette rules, and iconography. |
+| [brand/VOICE.md](./brand/VOICE.md) | Canonical verbal identity kit, locked taglines, phonetics, and copy caps. |
 | [specs/README.md](./specs/README.md) | Normative `pn` toolkit specification index. |
 | [adr/README.md](./adr/README.md) | Architecture Decision Records (`0001`–`0005`). |
 | [AGENTS.md](./AGENTS.md) | Clean-room rules, license allowlist, naming, and ASD-STE100 standard. |
