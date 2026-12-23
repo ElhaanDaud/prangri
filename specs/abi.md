@@ -1,0 +1,44 @@
+# Prangri Flat-Slab C11 and Shulni ABI Specification
+
+* **Author:** Sarvex ☠ Jatasra
+* **Version:** `0.0.1`
+* **Status:** Normative
+* **Standard:** ASD-STE100 Issue 9
+* **Date:** 2026-12-23
+* **References:** [ADR-0004](../adr/0004-shulni-evolution.md) | [SBC Spec](./sbc.md) | [Architecture](./../design/architecture.md) | [P-06 Shulni](../principles/shulni.md)
+
+This specification defines the handle-indexed flat-slab C11 ABI shared between **Shulni (`.sn`)** modules under `wave2/` and future Rust host calls inside `pg-ffi`.
+
+## 1. Versioning and Header Rules (`G16`)
+
+1. Every emitted header defines `#define SRX_ABI_VERSION 1u`.
+2. Zero `cbindgen` usage (`MPL-2.0` excluded under `P-01`).
+3. Every `wave2/<mod>/abi/<mod>.h` header is checked into Git and verified byte-for-byte with `diff -u` in `.github/workflows/ci.yml`.
+4. Every struct includes `_Static_assert` checks for both total byte size and every field offset.
+5. Future Rust FFI bindings in `pg-ffi` (`#![deny(unsafe_code)]`) must mirror every assertion with `core::mem::size_of` and `core::mem::offset_of!`.
+
+## 2. Shared Flat-Slab Slice Handle
+
+All three Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
+
+| Field | C Type | Offset | Role |
+| :--- | :--- | ---: | :--- |
+| `arena_id` | `uint32_t` | `0` | Identifies the owning arena slab. |
+| `offset` | `uint32_t` | `4` | Byte offset from slab base. |
+| `len` | `uint32_t` | `8` | Valid byte count within the slab. |
+| `reserved` | `uint32_t` | `12` | Must be zero in `SRX_ABI_VERSION = 1u`. |
+
+## 3. Active Wave 2 ABI Modules
+
+| Module | Header | Primary POD Types | Core Entry Points |
+| :--- | :--- | :--- | :--- |
+| `wave2/sbc` | `wave2/sbc/abi/sbc.h` | `srx_PlaneCaps_t`, `srx_SwapchainSpec_t`, `srx_DirtyRowSpan_t`, `srx_DamageRect_t`, `srx_LayoutMetricsPod_t`, `srx_SafetyBadgePod_t`, `srx_FrameSwapState_t` | `sn_sbc_select_format`, `sn_sbc_pack_rgb565`, `sn_sbc_coalesce_row_span`, `sn_sbc_safety_badge`, `sn_sbc_swap_*` |
+| `wave2/runtime` | `wave2/runtime/abi/runtime.h` | `srx_FramePacerState_t`, `srx_FailoverState_t`, `srx_A11yCoalescerState_t`, `srx_OledShiftPod_t` (`int32_t dx, dy`), `srx_GpuRecoveryState_t` | `sn_pacer_*`, `sn_failover_*`, `sn_a11y_*`, `sn_tv_oled_shift`, `sn_recovery_*`, `sn_overlay_*` |
+| `wave2/layout` | `wave2/layout/abi/layout.h` | `srx_RectPod_t`, `srx_InsetsPod_t`, `srx_SplitPairPod_t` | `sn_rect_*`, `sn_split_rect_2`, `sn_scroll_clamp_signed`, `sn_tv_safe_inset_rect` |
+
+## 4. Panic, UB, and `SN-PREREQ-2` Rules
+
+1. Compile all emitted C11 code with `-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined`.
+2. Never pass raw host pointers or unvalidated heap graphs across the C11 boundary at `120 Hz`.
+3. Wrap every future Rust-to-C callback inside `pg-ffi` with `std::panic::catch_unwind` to block unwinding across `extern "C"`.
+4. Non-POD widget and tree migration stays gated on upstream `SN-PREREQ-1` and `SN-PREREQ-2` ([DEFERRED.md](../DEFERRED.md)).

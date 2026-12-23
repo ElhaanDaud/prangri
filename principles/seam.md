@@ -49,4 +49,4 @@ Domain crates, daemon IPC schemas, and behavioral specifications must never refe
 | :--- | :--- | :--- | :--- |
 | Supporting | [Parnas (1972)](https://doi.org/10.1145/361598.361623) | `T1` | Information hiding isolates volatile backend details behind narrow module contracts. |
 | Supporting | [Myers, Hudson & Pausch (2000)](https://doi.org/10.1145/344949.344959) | `T1` | Semantic UI boundaries outlast individual graphics APIs and widget generations. |
-| Limit | [specs/renderer.md](../specs/renderer.md) | `T5` | Extra translation layers add minor snapshot overhead versus direct framework calls. |
+| Limit | [specs/seam.md](../specs/seam.md) | `T5` | Extra translation layers add minor snapshot overhead versus direct framework calls. |
