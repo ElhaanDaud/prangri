@@ -1,0 +1,184 @@
+pub struct DisplayListState {
+    op_count: U32,
+    clip_depth: U16,
+    pad0: U16,
+    band_chrome: U32,
+    band_glyph: U32,
+    band_overlay: U32,
+    status: U32,
+}
+
+pub enum RenderBandKind {
+    BandChrome,
+    BandGlyphGrid,
+    BandOverlay,
+}
+
+pub enum DisplayOpKind {
+    OpFillRect,
+    OpShadowRect,
+    OpHairlineRule,
+    OpClipPush,
+    OpClipPop,
+    OpGlyphSlab,
+    OpShapedRun,
+    OpImeUnderline,
+    OpAtlasQuad,
+    OpOverlaySurface,
+}
+
+pub enum DisplayListStatus {
+    DlOk,
+    DlCapacityExceeded,
+    DlClipStackOverflow,
+    DlUnbalancedClipPop,
+    DlUnclosedClips,
+}
+
+const MAX_DISPLAY_OPS: U32 = 65536
+
+const MAX_CLIP_DEPTH: U16 = 32
+
+const FNV1A_BASIS_HI: U64 = 3421674724
+
+const FNV1A_BASIS_LO: U64 = 2216829733
+
+const FNV1A_PRIME: U64 = 1099511628211
+
+pub fn dl_init() -> DisplayListState ! {} {
+    DisplayListState { op_count: 0, clip_depth: 0, pad0: 0, band_chrome: 0, band_glyph: 0, band_overlay: 0, status: DlOk }
+}
+
+pub fn dl_push(st: DisplayListState, band: U32, op_kind: U32) -> DisplayListState ! {} {
+    if st.op_count >= MAX_DISPLAY_OPS {
+        DisplayListState { op_count: st.op_count, clip_depth: st.clip_depth, pad0: 0, band_chrome: st.band_chrome, band_glyph: st.band_glyph, band_overlay: st.band_overlay, status: DlCapacityExceeded }
+    } else {
+        if op_kind == OpClipPush && st.clip_depth >= MAX_CLIP_DEPTH {
+            DisplayListState { op_count: st.op_count, clip_depth: st.clip_depth, pad0: 0, band_chrome: st.band_chrome, band_glyph: st.band_glyph, band_overlay: st.band_overlay, status: DlClipStackOverflow }
+        } else {
+            if op_kind == OpClipPop && st.clip_depth == 0 {
+                DisplayListState { op_count: st.op_count, clip_depth: st.clip_depth, pad0: 0, band_chrome: st.band_chrome, band_glyph: st.band_glyph, band_overlay: st.band_overlay, status: DlUnbalancedClipPop }
+            } else {
+                let next_clip: U16 = if op_kind == OpClipPush {
+                    st.clip_depth + 1
+                } else {
+                    if op_kind == OpClipPop {
+                        st.clip_depth - 1
+                    } else {
+                        st.clip_depth
+                    }
+                }
+                let bc = if band == BandChrome {
+                    st.band_chrome + 1
+                } else {
+                    st.band_chrome
+                }
+                let bg = if band == BandGlyphGrid {
+                    st.band_glyph + 1
+                } else {
+                    st.band_glyph
+                }
+                let bo = if band == BandOverlay {
+                    st.band_overlay + 1
+                } else {
+                    st.band_overlay
+                }
+                DisplayListState { op_count: st.op_count + 1, clip_depth: next_clip, pad0: 0, band_chrome: bc, band_glyph: bg, band_overlay: bo, status: DlOk }
+            }
+        }
+    }
+}
+
+pub fn dl_finalize(st: DisplayListState) -> U32 ! {} {
+    if st.clip_depth != 0 {
+        DlUnclosedClips
+    } else {
+        DlOk
+    }
+}
+
+pub fn argb_blend_source_over(dst_argb: U32, src_argb: U32) -> U32 ! {} {
+    let sa: U32 = src_argb >> 24 & 255
+    if sa == 0 {
+        dst_argb
+    } else {
+        if sa == 255 {
+            255 << 24 | src_argb & 16777215
+        } else {
+            let sr: U32 = src_argb >> 16 & 255
+            let sg: U32 = src_argb >> 8 & 255
+            let sb: U32 = src_argb & 255
+            let da: U32 = dst_argb >> 24 & 255
+            let dr: U32 = dst_argb >> 16 & 255
+            let dg: U32 = dst_argb >> 8 & 255
+            let db: U32 = dst_argb & 255
+            let inv: U32 = 255 - sa
+            let out_r: U32 = (sr * sa + dr * inv + 127) / 255
+            let out_g: U32 = (sg * sa + dg * inv + 127) / 255
+            let out_b: U32 = (sb * sa + db * inv + 127) / 255
+            let out_a_raw: U32 = (sa * 255 + da * inv + 127) / 255
+            let out_a: U32 = if out_a_raw > 255 {
+                255
+            } else {
+                out_a_raw
+            }
+            out_a << 24 | out_r << 16 | out_g << 8 | out_b
+        }
+    }
+}
+
+pub fn fnv1a64_init() -> U64 ! {} {
+    FNV1A_BASIS_HI << 32 | FNV1A_BASIS_LO
+}
+
+pub fn fnv1a64_step(hash: U64, byte: U8) -> U64 ! {} {
+    let b: U64 = byte
+    let mixed: U64 = hash ^ b
+    mixed * FNV1A_PRIME
+}
+
+fn abs_diff_u8(a: U32, b: U32) -> U8 ! {} {
+    if a >= b {
+        a - b
+    } else {
+        b - a
+    }
+}
+
+pub fn pixel_max_channel_delta(a_argb: U32, b_argb: U32) -> U8 ! {} {
+    let da = abs_diff_u8(a_argb >> 24 & 255, b_argb >> 24 & 255)
+    let dr = abs_diff_u8(a_argb >> 16 & 255, b_argb >> 16 & 255)
+    let dg = abs_diff_u8(a_argb >> 8 & 255, b_argb >> 8 & 255)
+    let db = abs_diff_u8(a_argb & 255, b_argb & 255)
+    let m0 = if da > dr {
+        da
+    } else {
+        dr
+    }
+    let m1 = if dg > db {
+        dg
+    } else {
+        db
+    }
+    if m0 > m1 {
+        m0
+    } else {
+        m1
+    }
+}
+
+pub fn diff_ratio_ppm(diff_pixels: U64, total_pixels: U64) -> U32 ! {} {
+    if total_pixels == 0 {
+        0
+    } else {
+        if diff_pixels >= total_pixels {
+            1000000
+        } else {
+            if diff_pixels > 18446744073709 {
+                1000000
+            } else {
+                diff_pixels * 1000000 / total_pixels
+            }
+        }
+    }
+}

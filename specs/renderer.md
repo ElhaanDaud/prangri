@@ -107,3 +107,15 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `layout.sn`: pure `! {}` Shulni ports of signed `RectPod`, `InsetsPod`, nested `SplitPairPod`, point containment, rectangle intersection, clipping, inset saturation, `split_rect_2` remainder conservation, signed scroll clamping, and `5%` TV safe insets.
 * `abi/layout.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
 * `layout_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness covering negative coordinates, disjoint clips, exact split conservation, `INT32_MIN`/`INT32_MAX` scroll bounds, and `1920 x 1080` TV overscan insets.
+
+## 15. Shulni StranglerSeam State Machines (`wave2/seam`)
+
+* `seam.sn`: pure `! {}` Shulni ports of `IntentQueueState` (`MAX_INTENT_QUEUE = 256`, non-reentrant drain), `FrameArenaState` (overflow-safe alloc and reset), `PaneEpochState` (`50`-morph zero-leak loop via `for`), and `RenderGuardState` (IME preedit freeze, pane repaint counters, dormant frame count).
+* `abi/seam.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
+* `seam_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness verifying exact struct sizes and `G11`/`W4`/`VER-SURF-26` invariants.
+
+## 16. Shulni Display-List and Pixel Math (`wave2/render`)
+
+* `render.sn`: pure `! {}` Shulni ports of `DisplayListState` (`65_536` ops, `32`-level clip balance, band counters), integer source-over `argb_blend_source_over`, `fnv1a64` hash steps, `pixel_max_channel_delta`, and `diff_ratio_ppm`.
+* `abi/render.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
+* `render_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness verifying clip balance, capacity overflow, exact alpha blending, FNV-1a 64-bit digest, and PPM diff ratios.

@@ -1,0 +1,240 @@
+pub struct IntentQueueState {
+    len: U32,
+    cap: U32,
+    draining: Bool,
+    pad0: U8,
+    pad1: U16,
+    total_pushed: U64,
+    total_drained: U64,
+    rejected_full: U64,
+    rejected_reentrant: U64,
+}
+
+pub struct IntentOpResult {
+    state: IntentQueueState,
+    status: U32,
+    pad0: U32,
+}
+
+pub struct FrameArenaState {
+    capacity: U64,
+    used: U64,
+    peak_used: U64,
+    resets: U64,
+    oom_rejects: U64,
+}
+
+pub struct FrameAllocResult {
+    state: FrameArenaState,
+    offset: U64,
+    status: U32,
+    pad0: U32,
+}
+
+pub struct PaneEpochState {
+    epoch_rail: U64,
+    epoch_editor: U64,
+    epoch_diff: U64,
+    epoch_terminal: U64,
+    workspace: U32,
+    active_observers: U32,
+    total_reclaimed: U64,
+}
+
+pub struct RenderGuardState {
+    buffer_rev: U64,
+    dormant_frames: U64,
+    repaints_rail: U64,
+    repaints_editor: U64,
+    repaints_diff: U64,
+    repaints_terminal: U64,
+    ime_preedit_active: Bool,
+    pad0: U8,
+    pad1: U16,
+    pad2: U32,
+}
+
+pub enum SeamStatus {
+    SeamOk,
+    SeamQueueFull,
+    SeamReentrantDrain,
+    SeamOutOfMemory,
+}
+
+pub enum SeamPaneId {
+    PaneRail,
+    PaneEditor,
+    PaneDiff,
+    PaneTerminal,
+}
+
+const MAX_INTENT_QUEUE: U32 = 256
+
+pub fn intent_queue_init() -> IntentQueueState ! {} {
+    IntentQueueState { len: 0, cap: MAX_INTENT_QUEUE, draining: false, pad0: 0, pad1: 0, total_pushed: 0, total_drained: 0, rejected_full: 0, rejected_reentrant: 0 }
+}
+
+pub fn intent_queue_push(st: IntentQueueState) -> IntentOpResult ! {} {
+    if st.len >= st.cap {
+        let next = IntentQueueState { len: st.len, cap: st.cap, draining: st.draining, pad0: 0, pad1: 0, total_pushed: st.total_pushed, total_drained: st.total_drained, rejected_full: st.rejected_full + 1, rejected_reentrant: st.rejected_reentrant }
+        IntentOpResult { state: next, status: SeamQueueFull, pad0: 0 }
+    } else {
+        let next = IntentQueueState { len: st.len + 1, cap: st.cap, draining: st.draining, pad0: 0, pad1: 0, total_pushed: st.total_pushed + 1, total_drained: st.total_drained, rejected_full: st.rejected_full, rejected_reentrant: st.rejected_reentrant }
+        IntentOpResult { state: next, status: SeamOk, pad0: 0 }
+    }
+}
+
+pub fn intent_queue_begin_drain(st: IntentQueueState) -> IntentOpResult ! {} {
+    if st.draining {
+        let next = IntentQueueState { len: st.len, cap: st.cap, draining: st.draining, pad0: 0, pad1: 0, total_pushed: st.total_pushed, total_drained: st.total_drained, rejected_full: st.rejected_full, rejected_reentrant: st.rejected_reentrant + 1 }
+        IntentOpResult { state: next, status: SeamReentrantDrain, pad0: 0 }
+    } else {
+        let next = IntentQueueState { len: st.len, cap: st.cap, draining: true, pad0: 0, pad1: 0, total_pushed: st.total_pushed, total_drained: st.total_drained, rejected_full: st.rejected_full, rejected_reentrant: st.rejected_reentrant }
+        IntentOpResult { state: next, status: SeamOk, pad0: 0 }
+    }
+}
+
+pub fn intent_queue_finish_drain(st: IntentQueueState, drained_count: U32) -> IntentQueueState ! {} {
+    let actual: U32 = if drained_count < st.len {
+        drained_count
+    } else {
+        st.len
+    }
+    let actual_u64: U64 = actual
+    IntentQueueState { len: st.len - actual, cap: st.cap, draining: false, pad0: 0, pad1: 0, total_pushed: st.total_pushed, total_drained: st.total_drained + actual_u64, rejected_full: st.rejected_full, rejected_reentrant: st.rejected_reentrant }
+}
+
+pub fn frame_arena_init(capacity: U64) -> FrameArenaState ! {} {
+    FrameArenaState { capacity: capacity, used: 0, peak_used: 0, resets: 0, oom_rejects: 0 }
+}
+
+pub fn frame_arena_alloc(st: FrameArenaState, bytes: U64) -> FrameAllocResult ! {} {
+    let avail = st.capacity - st.used
+    if bytes > avail {
+        let next = FrameArenaState { capacity: st.capacity, used: st.used, peak_used: st.peak_used, resets: st.resets, oom_rejects: st.oom_rejects + 1 }
+        FrameAllocResult { state: next, offset: 0, status: SeamOutOfMemory, pad0: 0 }
+    } else {
+        let next_used = st.used + bytes
+        let next_peak = if next_used > st.peak_used {
+            next_used
+        } else {
+            st.peak_used
+        }
+        let next = FrameArenaState { capacity: st.capacity, used: next_used, peak_used: next_peak, resets: st.resets, oom_rejects: st.oom_rejects }
+        FrameAllocResult { state: next, offset: st.used, status: SeamOk, pad0: 0 }
+    }
+}
+
+pub fn frame_arena_reset(st: FrameArenaState) -> FrameArenaState ! {} {
+    FrameArenaState { capacity: st.capacity, used: 0, peak_used: st.peak_used, resets: st.resets + 1, oom_rejects: st.oom_rejects }
+}
+
+pub fn epoch_init(workspace: U32) -> PaneEpochState ! {} {
+    PaneEpochState { epoch_rail: 1, epoch_editor: 1, epoch_diff: 1, epoch_terminal: 1, workspace: workspace, active_observers: 0, total_reclaimed: 0 }
+}
+
+pub fn epoch_register_observer(st: PaneEpochState) -> PaneEpochState ! {} {
+    PaneEpochState { epoch_rail: st.epoch_rail, epoch_editor: st.epoch_editor, epoch_diff: st.epoch_diff, epoch_terminal: st.epoch_terminal, workspace: st.workspace, active_observers: st.active_observers + 1, total_reclaimed: st.total_reclaimed }
+}
+
+pub fn epoch_invalidate_pane(st: PaneEpochState, pane: U32, pane_observers: U32) -> PaneEpochState ! {} {
+    let reclaimed: U32 = if pane_observers < st.active_observers {
+        pane_observers
+    } else {
+        st.active_observers
+    }
+    let reclaimed_u64: U64 = reclaimed
+    let er = if pane == PaneRail {
+        st.epoch_rail + 1
+    } else {
+        st.epoch_rail
+    }
+    let ee = if pane == PaneEditor {
+        st.epoch_editor + 1
+    } else {
+        st.epoch_editor
+    }
+    let ed = if pane == PaneDiff {
+        st.epoch_diff + 1
+    } else {
+        st.epoch_diff
+    }
+    let et = if pane == PaneTerminal {
+        st.epoch_terminal + 1
+    } else {
+        st.epoch_terminal
+    }
+    PaneEpochState { epoch_rail: er, epoch_editor: ee, epoch_diff: ed, epoch_terminal: et, workspace: st.workspace, active_observers: st.active_observers - reclaimed, total_reclaimed: st.total_reclaimed + reclaimed_u64 }
+}
+
+pub fn epoch_morph_workspace(st: PaneEpochState, next_workspace: U32) -> PaneEpochState ! {} {
+    let reclaimed_u64: U64 = st.active_observers
+    PaneEpochState { epoch_rail: st.epoch_rail + 1, epoch_editor: st.epoch_editor + 1, epoch_diff: st.epoch_diff + 1, epoch_terminal: st.epoch_terminal + 1, workspace: next_workspace, active_observers: 0, total_reclaimed: st.total_reclaimed + reclaimed_u64 }
+}
+
+pub fn epoch_simulate_morphs(morphs: U32, observers_per_morph: U32) -> PaneEpochState ! {} {
+    let st = epoch_init(0)
+    for i in 0..morphs {
+        for j in 0..observers_per_morph {
+            st = epoch_register_observer(st)
+        }
+        st = epoch_morph_workspace(st, (i + 1) % 4)
+    }
+    for j in 0..observers_per_morph {
+        st = epoch_register_observer(st)
+    }
+    st
+}
+
+pub fn guard_init() -> RenderGuardState ! {} {
+    RenderGuardState { buffer_rev: 0, dormant_frames: 0, repaints_rail: 0, repaints_editor: 0, repaints_diff: 0, repaints_terminal: 0, ime_preedit_active: false, pad0: 0, pad1: 0, pad2: 0 }
+}
+
+pub fn guard_begin_ime_preedit(st: RenderGuardState) -> RenderGuardState ! {} {
+    RenderGuardState { buffer_rev: st.buffer_rev, dormant_frames: st.dormant_frames, repaints_rail: st.repaints_rail, repaints_editor: st.repaints_editor, repaints_diff: st.repaints_diff, repaints_terminal: st.repaints_terminal, ime_preedit_active: true, pad0: 0, pad1: 0, pad2: 0 }
+}
+
+pub fn guard_commit_ime_preedit(st: RenderGuardState) -> RenderGuardState ! {} {
+    RenderGuardState { buffer_rev: st.buffer_rev + 1, dormant_frames: st.dormant_frames, repaints_rail: st.repaints_rail, repaints_editor: st.repaints_editor, repaints_diff: st.repaints_diff, repaints_terminal: st.repaints_terminal, ime_preedit_active: false, pad0: 0, pad1: 0, pad2: 0 }
+}
+
+pub fn guard_record_edit(st: RenderGuardState) -> RenderGuardState ! {} {
+    if st.ime_preedit_active {
+        st
+    } else {
+        RenderGuardState { buffer_rev: st.buffer_rev + 1, dormant_frames: st.dormant_frames, repaints_rail: st.repaints_rail, repaints_editor: st.repaints_editor, repaints_diff: st.repaints_diff, repaints_terminal: st.repaints_terminal, ime_preedit_active: false, pad0: 0, pad1: 0, pad2: 0 }
+    }
+}
+
+pub fn guard_record_pane_repaint(st: RenderGuardState, pane: U32) -> RenderGuardState ! {} {
+    let rr = if pane == PaneRail {
+        st.repaints_rail + 1
+    } else {
+        st.repaints_rail
+    }
+    let re = if pane == PaneEditor {
+        st.repaints_editor + 1
+    } else {
+        st.repaints_editor
+    }
+    let rd = if pane == PaneDiff {
+        st.repaints_diff + 1
+    } else {
+        st.repaints_diff
+    }
+    let rt = if pane == PaneTerminal {
+        st.repaints_terminal + 1
+    } else {
+        st.repaints_terminal
+    }
+    RenderGuardState { buffer_rev: st.buffer_rev, dormant_frames: st.dormant_frames, repaints_rail: rr, repaints_editor: re, repaints_diff: rd, repaints_terminal: rt, ime_preedit_active: st.ime_preedit_active, pad0: 0, pad1: 0, pad2: 0 }
+}
+
+pub fn guard_record_frame(st: RenderGuardState, panes_repainted: U32) -> RenderGuardState ! {} {
+    let dormant_add: U64 = if panes_repainted == 0 {
+        1
+    } else {
+        0
+    }
+    RenderGuardState { buffer_rev: st.buffer_rev, dormant_frames: st.dormant_frames + dormant_add, repaints_rail: st.repaints_rail, repaints_editor: st.repaints_editor, repaints_diff: st.repaints_diff, repaints_terminal: st.repaints_terminal, ime_preedit_active: st.ime_preedit_active, pad0: 0, pad1: 0, pad2: 0 }
+}

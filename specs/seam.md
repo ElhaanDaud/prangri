@@ -20,14 +20,20 @@ This specification defines the headless `pn-seam` boundary that decouples domain
 | `AtlasSlab` | Strict LRU cap prevents unbounded glyph memory growth. | `W4-morph-50-zero-leak` |
 | `RingTelemetrySink` | Scrubs secret values before bytes enter the ring (`K-INV-12`). | `P-02` |
 
-## 2. Backend Switching and Rollback
+## 2. Wave 2 Shulni Module (`wave2/seam`)
+
+* `wave2/seam/seam.sn` implements pure `! {}` state machines for `IntentQueueState`, `FrameArenaState`, `PaneEpochState`, and `RenderGuardState`.
+* `wave2/seam/abi/seam.h` tracks the `SRX_ABI_VERSION = 1u` C11 ABI header verified against `srx-sn emit-c11`.
+* `wave2/seam/seam_harness.c` verifies `G11`, `W4`, and `VER-SURF-26` invariants under strict ISO C11 `-fsanitize=undefined`.
+
+## 3. Backend Switching and Rollback
 
 1. Select the active backend explicitly via `SRX_GUI_BACKEND` (`gpui` or `srx-sbc`, expanding to `prangri` after Track A graduation).
 2. Preserve `ui-state.v1.json` layout state, active sessions, and sealed Safety Capsules across backend switches (`VER-SURF-29-ui-state`).
 3. Keep rollback cost to `<= 1` process restart during every `.sn` module soak period (`P-06`).
 4. Never expose `gpui::Entity`, `wgpu::Device`, or raw C11 pointers inside `ViewModel` or `UiIntent`.
 
-## 3. Graduation Gate for Replacing `gpui 0.3.x`
+## 4. Graduation Gate for Replacing `gpui 0.3.x`
 
 Prangri replaces `gpui 0.3.x` in Sharbh Track A only after clearing:
 

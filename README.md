@@ -227,6 +227,8 @@ cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .
 | `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
 | `wave2/runtime/` | Wave 2 Shulni runtime state machines (`runtime.sn`), tracked ABI header (`abi/runtime.h`), and UBSan parity harness (`runtime_harness.c`). |
 | `wave2/layout/` | Wave 2 Shulni layout geometry (`layout.sn`), tracked ABI header (`abi/layout.h`), and UBSan parity harness (`layout_harness.c`). |
+| `wave2/seam/` | Wave 2 Shulni `StranglerSeam` state machines (`seam.sn`), tracked ABI header (`abi/seam.h`), and UBSan parity harness (`seam_harness.c`). |
+| `wave2/render/` | Wave 2 Shulni display-list and pixel math (`render.sn`), tracked ABI header (`abi/render.h`), and UBSan parity harness (`render_harness.c`). |
 | `crates/` | Ten temporary Rust bootstrap oracle crates and excluded `pn-site` build tooling (see [Crate Architecture](#crate-architecture) and [ADR-0003](./adr/0003-shulni-exclusive.md)). |
 
 ---
