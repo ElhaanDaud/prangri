@@ -1,0 +1,54 @@
+[workspace]
+
+[package]
+name = "pn-fuzz"
+version = "0.0.1"
+edition = "2024"
+publish = false
+license = "MIT"
+description = "Out-of-workspace cargo-fuzz harnesses for Prangri hostile-input boundaries."
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+pn-diff = { path = "../crates/pn-diff" }
+pn-layout = { path = "../crates/pn-layout" }
+pn-platform = { path = "../crates/pn-platform" }
+pn-web = { path = "../crates/pn-web" }
+
+[[bin]]
+name = "clipboard_quarantine"
+path = "fuzz_targets/clipboard_quarantine.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ppm_decode"
+path = "fuzz_targets/ppm_decode.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ui_state_json"
+path = "fuzz_targets/ui_state_json.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "text_offsets"
+path = "fuzz_targets/text_offsets.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "web_policy"
+path = "fuzz_targets/web_policy.rs"
+test = false
+doc = false
+bench = false

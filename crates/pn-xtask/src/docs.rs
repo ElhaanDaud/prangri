@@ -14,6 +14,8 @@ const DOC_DIRS: &[&str] = &[
     "dossiers",
     "research",
     "plan",
+    "learn",
+    "CHANGELOG.d",
 ];
 
 const ROOT_DOCS: &[&str] = &[
@@ -178,6 +180,26 @@ pub fn validate_markdown_doc(
         }
         check_bare_arxiv(rel, line_no, &prose, errors);
         check_relative_links(repo_root, path, rel, line_no, &prose, errors);
+    }
+
+    if rel.starts_with("dossiers/") && rel != "dossiers/README.md" && rel.ends_with("/README.md") {
+        check_dossier_frameworks(rel, content, errors);
+    }
+}
+
+pub fn check_dossier_frameworks(rel: &str, content: &str, errors: &mut Vec<String>) {
+    for heading in [
+        "## How Prangri Surpasses or Uses This",
+        "## SWOT Analysis",
+        "## STRIDE Threat Model",
+        "## Competitive Positioning and TCO",
+        "## Jobs-to-be-Done, Personas, and Switching Costs",
+        "## Failure-Mode and Effects Analysis (FMEA)",
+        "## Go-to-Market (GTM) Strategy",
+    ] {
+        if !content.contains(heading) {
+            errors.push(format!("{rel}: missing required section '{heading}'."));
+        }
     }
 }
 

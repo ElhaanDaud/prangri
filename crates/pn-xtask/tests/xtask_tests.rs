@@ -1,4 +1,4 @@
-use pn_xtask::{agents, docs, gates, plan};
+use pn_xtask::{agents, changelog, docs, gates, plan};
 use std::collections::BTreeMap;
 use std::path::Path;
 
@@ -69,4 +69,29 @@ fn inspects_gates_yaml_sections() {
     assert_eq!(rep.roadmap_ids, vec!["G14-HW-PI-ZERO"]);
     assert_eq!(rep.bad_statuses, vec!["bad"]);
     assert_eq!(rep.missing_evidence, vec!["missing/path.rs"]);
+}
+
+#[test]
+fn validates_changelog_fragments() {
+    let mut ok_errs = Vec::new();
+    changelog::validate_fragment(
+        "20261223-add-fuzz.md",
+        "### Added\n\n* Add fuzz targets.\n",
+        &mut ok_errs,
+    );
+    assert!(ok_errs.is_empty());
+
+    let mut bad_errs = Vec::new();
+    changelog::validate_fragment("bad_name.md", "### Unknown\n<<<<<<< HEAD\n", &mut bad_errs);
+    assert!(bad_errs.len() >= 3);
+}
+
+#[test]
+fn checks_six_dossier_frameworks() {
+    let mut errs = Vec::new();
+    docs::check_dossier_frameworks("dossiers/demo/README.md", "## SWOT Analysis\n", &mut errs);
+    assert!(
+        errs.iter()
+            .any(|e| e.contains("Go-to-Market (GTM) Strategy"))
+    );
 }

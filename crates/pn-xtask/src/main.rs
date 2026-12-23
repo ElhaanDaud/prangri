@@ -2,7 +2,7 @@
 
 #![forbid(unsafe_code)]
 
-use pn_xtask::{agents, detect_repo_root, docs, gates, hook, plan, site};
+use pn_xtask::{agents, changelog, detect_repo_root, docs, gates, hook, plan, site};
 use std::env;
 use std::process::ExitCode;
 
@@ -16,6 +16,7 @@ fn usage() {
            agents render    Project .agents/rules/prangri.md and doors to Core 6 runtimes.\n  \
            agents check     Verify zero drift across generated agent projections.\n  \
            gates check      Verify .srx/gates.yaml counts, statuses, and evidence paths.\n  \
+           changelog check  Validate CHANGELOG.md and CHANGELOG.d/ fragments.\n  \
            site check       Run crates/pn-site check --repo .\n  \
            install-hooks    Set git config core.hooksPath .githooks.\n  \
            hook pre-commit  Run docs, plan, agents, gates, and rustfmt checks.\n  \
@@ -40,6 +41,7 @@ fn run() -> Result<(), String> {
         ("agents", "render") => agents::render(&root),
         ("agents", "check") => agents::check(&root),
         ("gates", "check") => gates::check(&root),
+        ("changelog", "check") => changelog::check(&root),
         ("site", "check") => site::check(&root),
         ("install-hooks", "") => hook::install_hooks(&root),
         ("hook", "pre-commit") => hook::pre_commit(&root),

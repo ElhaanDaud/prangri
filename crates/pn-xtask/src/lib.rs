@@ -1,6 +1,7 @@
 //! Zero-dependency pure-Rust repository automation for Prangri (`pn`).
 
 pub mod agents;
+pub mod changelog;
 pub mod docs;
 pub mod gates;
 pub mod hook;
