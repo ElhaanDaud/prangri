@@ -70,6 +70,7 @@ pub fn check(repo_root: &Path) -> Result<(), String> {
     check_crate_versions(repo_root, &version, &mut errors)?;
     check_no_shell_scripts(repo_root, &mut errors)?;
     check_wave2_abi_headers(repo_root, &mut errors)?;
+    check_wave3_packages(repo_root, &mut errors)?;
 
     let mut files = Vec::new();
     for rel in ROOT_DOCS {
@@ -507,6 +508,48 @@ pub fn check_wave2_abi_headers(repo_root: &Path, errors: &mut Vec<String>) -> Re
         if !header_path.is_file() {
             errors.push(format!(
                 "{rel}: missing tracked C11 ABI header for wave2/{mod_name}/{mod_name}.sn."
+            ));
+            continue;
+        }
+        let header =
+            fs::read_to_string(&header_path).map_err(|e| format!("Failed reading '{rel}': {e}"))?;
+        if !header.contains("#define SRX_ABI_VERSION 1u") {
+            errors.push(format!("{rel}: missing '#define SRX_ABI_VERSION 1u'."));
+        }
+    }
+    Ok(())
+}
+
+pub fn check_wave3_packages(repo_root: &Path, errors: &mut Vec<String>) -> Result<(), String> {
+    let wave3 = repo_root.join("wave3");
+    if !wave3.is_dir() {
+        return Ok(());
+    }
+    let mut entries = fs::read_dir(&wave3)
+        .map_err(|e| format!("Failed reading wave3/: {e}"))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("Failed iterating wave3/: {e}"))?;
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let pkg_dir = entry.path();
+        if !pkg_dir.is_dir() {
+            continue;
+        }
+        let Some(pkg_name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        for required in ["sn.toml", "sn.lock", "src/lib.sn"] {
+            if !pkg_dir.join(required).is_file() {
+                errors.push(format!(
+                    "wave3/{pkg_name}/{required}: missing required Wave 3 package file."
+                ));
+            }
+        }
+        let header_path = pkg_dir.join("abi").join(format!("{pkg_name}.h"));
+        let rel = format!("wave3/{pkg_name}/abi/{pkg_name}.h");
+        if !header_path.is_file() {
+            errors.push(format!(
+                "{rel}: missing tracked C11 ABI header for wave3/{pkg_name}."
             ));
             continue;
         }

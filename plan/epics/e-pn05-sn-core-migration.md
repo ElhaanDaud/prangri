@@ -5,7 +5,7 @@ id = "pn-e-05"
 key = "e-pn05-sn-core-migration"
 kind = "epic"
 title = "Wave 3 Crate-by-Crate Shulni Core Migration"
-status = "todo"
+status = "in_progress"
 priority = "p1"
 
 [ext]
@@ -17,7 +17,7 @@ wave = "3"
 
 * **Author:** Sarvex ☠ Jatasra
 * **Version:** `0.0.1`
-* **Status:** Planned
+* **Status:** In Progress
 * **Standard:** ASD-STE100 Issue 9
 
 ## Scope

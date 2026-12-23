@@ -130,6 +130,30 @@ fn validates_wave2_abi_headers_in_repo() -> Result<(), Box<dyn std::error::Error
 }
 
 #[test]
+fn validates_wave3_packages_in_repo() -> Result<(), Box<dyn std::error::Error>> {
+    let root = pn_xtask::detect_repo_root()?;
+    let mut errs = Vec::new();
+    docs::check_wave3_packages(&root, &mut errs)?;
+    assert!(errs.is_empty(), "unexpected errors: {errs:?}");
+
+    let tmp = std::env::temp_dir().join(format!("pn-xtask-w3-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let pkg_dir = tmp.join("wave3/demo/src");
+    std::fs::create_dir_all(&pkg_dir)?;
+    std::fs::write(
+        tmp.join("wave3/demo/sn.toml"),
+        "[package]\nname = \"demo\"\n",
+    )?;
+    std::fs::write(pkg_dir.join("lib.sn"), "// lib\n")?;
+    let mut tmp_errs = Vec::new();
+    docs::check_wave3_packages(&tmp, &mut tmp_errs)?;
+    assert!(tmp_errs.iter().any(|e| e.contains("wave3/demo/sn.lock")));
+    assert!(tmp_errs.iter().any(|e| e.contains("wave3/demo/abi/demo.h")));
+    let _ = std::fs::remove_dir_all(&tmp);
+    Ok(())
+}
+
+#[test]
 fn checks_six_dossier_frameworks() {
     let mut errs = Vec::new();
     docs::check_dossier_frameworks("dossiers/demo/README.md", "## SWOT Analysis\n", &mut errs);
