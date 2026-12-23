@@ -44,3 +44,11 @@ Write all Prangri documentation, specifications, ADRs, skills, CLI help text, an
 ## 6. Cross-References
 
 * [ADR-0005](../adr/0005-namespace-and-governance.md) · [design/workflows.md](../design/workflows.md) · [design/gtm.md](../design/gtm.md)
+
+## 7. Evidence and Limits
+
+| Role | Citation | Tier | Key Finding or Limit |
+| :--- | :--- | :--- | :--- |
+| Supporting | [Shneiderman (1983)](https://doi.org/10.1109/MC.1983.1654471) | `T1` | Predictable, direct terms reduce cognitive load in interactive engineering interfaces. |
+| Supporting | [Engelbart & English (1968)](https://doi.org/10.1145/1476589.1476628) | `T1` | Shared crisp terminology speeds navigation across large knowledge workspaces. |
+| Limit | [research/protocol.md](../research/protocol.md) | `T5` | Automated checks catch filler verbs and contractions, not domain-level semantic ambiguity. |

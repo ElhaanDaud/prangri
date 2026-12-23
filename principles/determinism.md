@@ -44,3 +44,11 @@ Every engineering claim about rendering fidelity, memory footprint, contrast, or
 ## 6. Cross-References
 
 * [design/gtm.md](../design/gtm.md) · [design/workflows.md](../design/workflows.md) · [specs/sbc.md](../specs/sbc.md)
+
+## 7. Evidence and Limits
+
+| Role | Citation | Tier | Key Finding or Limit |
+| :--- | :--- | :--- | :--- |
+| Supporting | [Tarjan (1972)](https://doi.org/10.1137/0201010) | `T1` | Linear-time graph algorithms give deterministic cycle and reachability proofs. |
+| Supporting | [Zed `gpui`](https://github.com/zed-industries/zed) | `T5` | Repeatable ADE workloads establish an objective `W1`–`W4` benchmark baseline. |
+| Limit | [DEFERRED.md](../DEFERRED.md) | `T5` | Pure-CPU proof suites cannot replace live GPU frame-time or Pi Zero 2 W power logs. |

@@ -43,3 +43,12 @@ Security warnings, human-approval dialogs, and risk-tier badges must stay visibl
 ## 6. Cross-References
 
 * [brand/tokens.toml](../brand/tokens.toml) · [brand/ICONOGRAPHY.md](../brand/ICONOGRAPHY.md) · [design/prangri.md](../design/prangri.md)
+
+## 7. Evidence and Limits
+
+| Role | Citation | Tier | Key Finding or Limit |
+| :--- | :--- | :--- | :--- |
+| Supporting | [Saltzer & Schroeder (1975)](https://doi.org/10.1109/PROC.1975.9939) | `T1` | Unbypassable mediation motivates Band 2 occlusion and shortcut blocking. |
+| Supporting | [Machado et al. (2009)](https://doi.org/10.1109/TVCG.2009.113) | `T1` | Physiological CVD simulation matrices verify color-blind distinction numerically. |
+| Supporting | [W3C WCAG 2.1](https://www.w3.org/TR/WCAG21/) | `T2` | Contrast floors (`4.5:1`, `7.0:1`, `3.0:1`) and non-color indicators improve safety legibility. |
+| Limit | [Ottosson (2020)](https://bottosson.github.io/posts/oklab/) | `T3` | Software LUT checks do not capture physical panel glare or uncalibrated TV viewing angles. |

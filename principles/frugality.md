@@ -44,3 +44,12 @@ Design for constrained hardware first (the **Misery Floor**: `512 MiB` RAM Linux
 ## 6. Cross-References
 
 * [features/matrix.md](../features/matrix.md) · [design/gtm.md](../design/gtm.md) · [LVGL Dossier](../dossiers/lvgl/README.md)
+
+## 7. Evidence and Limits
+
+| Role | Citation | Tier | Key Finding or Limit |
+| :--- | :--- | :--- | :--- |
+| Supporting | [Loop & Blinn (2005)](https://doi.org/10.1145/1073204.1073303) | `T1` | Shader-level curve rendering avoids heavy CPU path tessellation on GPU surfaces. |
+| Supporting | [Green (2007)](https://doi.org/10.1145/1281500.1281665) | `T1` | Signed distance fields keep glyph atlases compact across scale factors. |
+| Supporting | [Boehm, Atkinson & Plass (1995)](https://doi.org/10.1002/spe.4380251203) | `T1` | Tree-structured text avoids linear scans and copies in large editor viewports. |
+| Limit | [DEFERRED.md](../DEFERRED.md) | `T5` | `<= 32 MiB` Pi Zero 2 W `VmRSS` and `<= 2.0 MiB` Web bundle remain `Target` until measured. |

@@ -44,3 +44,11 @@ Prangri evolves its pure logic (scene IR, layout, reactive signals, widgets, Saf
 ## 6. Cross-References
 
 * [design/architecture.md](../design/architecture.md) · [design/roadmap.md](../design/roadmap.md) · [specs/sbc.md](../specs/sbc.md)
+
+## 7. Evidence and Limits
+
+| Role | Citation | Tier | Key Finding or Limit |
+| :--- | :--- | :--- | :--- |
+| Supporting | [Tofte & Talpin (1997)](https://doi.org/10.1006/inco.1996.2613) | `T1` | Region-based arenas support deterministic deallocation matching flat-slab ABI goals. |
+| Supporting | [Cassano et al. (2023)](https://doi.org/10.1109/TSE.2023.3267446) | `T1` | Explicit, constrained language grammars improve automated multi-language translation fidelity. |
+| Limit | [DEFERRED.md](../DEFERRED.md) | `T5` | Non-POD `.sn` widget migration stays blocked until upstream `SN-PREREQ-1..3` pass. |

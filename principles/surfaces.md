@@ -46,3 +46,12 @@ Match rendering architecture to each screen's hardware, input mode, and OS capab
 ## 6. Cross-References
 
 * [features/matrix.md](../features/matrix.md) · [specs/renderer.md](../specs/renderer.md) · [design/architecture.md](../design/architecture.md)
+
+## 7. Evidence and Limits
+
+| Role | Citation | Tier | Key Finding or Limit |
+| :--- | :--- | :--- | :--- |
+| Supporting | [Myers, Hudson & Pausch (2000)](https://doi.org/10.1145/344949.344959) | `T1` | Input diversity and screen geometry prevent one canvas from fitting every device class. |
+| Supporting | [W3C WebGPU](https://www.w3.org/TR/webgpu/) | `T2` | Specified `GPUDevice.lost` events motivate automatic `Canvas2D` fallback paths. |
+| Supporting | [Tarjan (1972)](https://doi.org/10.1137/0201010) | `T1` | SCC reachability guarantees zero dead-end D-pad cells on TV kiosk grids. |
+| Limit | [DEFERRED.md](../DEFERRED.md) | `T5` | Real `72 h` Smart TV soak and mobile/tablet native shells stay planned post-`v0.1.0`. |

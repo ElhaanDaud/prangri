@@ -44,3 +44,12 @@ Prangri interfaces stay calm, predictable, keyboard-first, and accessible out of
 ## 6. Cross-References
 
 * [brand/tokens.toml](../brand/tokens.toml) · [brand/ICONOGRAPHY.md](../brand/ICONOGRAPHY.md) · [design/journeys.md](../design/journeys.md)
+
+## 7. Evidence and Limits
+
+| Role | Citation | Tier | Key Finding or Limit |
+| :--- | :--- | :--- | :--- |
+| Supporting | [Card, Robertson & Mackinlay (1991)](https://doi.org/10.1145/108844.108874) | `T1` | Sub-`100 ms` interactive feedback preserves human cognitive flow during editing. |
+| Supporting | [Unicode UAX #29](https://unicode.org/reports/tr29/) | `T2` | Grapheme boundaries diverge from UTF-8 bytes and UTF-16 units in complex scripts. |
+| Supporting | [AccessKit](https://github.com/AccessKit/accesskit) | `T5` | Retained OS accessibility trees cut per-frame IPC overhead via delta updates. |
+| Limit | [DEFERRED.md](../DEFERRED.md) | `T5` | Native CJK IME `preedit` behavior on macOS, Linux, and Windows needs live spike tests. |

@@ -44,3 +44,12 @@ Treat every operating-system event, clipboard byte, font table, terminal escape 
 ## 6. Cross-References
 
 * [ADR-0004](../adr/0004-shulni-evolution.md) · [features/defaults.md](../features/defaults.md) · [design/journeys.md](../design/journeys.md)
+
+## 7. Evidence and Limits
+
+| Role | Citation | Tier | Key Finding or Limit |
+| :--- | :--- | :--- | :--- |
+| Supporting | [Saltzer & Schroeder (1975)](https://doi.org/10.1109/PROC.1975.9939) | `T1` | Least privilege, fail-safe defaults, and complete mediation constrain untrusted inputs. |
+| Supporting | [Unicode UAX #9](https://unicode.org/reports/tr9/) | `T2` | Bidirectional controls can reorder displayed source text unless isolated or rejected. |
+| Supporting | [W3C WebGPU](https://www.w3.org/TR/webgpu/) | `T2` | Browser graphics require strict origin isolation and explicit device-loss handling. |
+| Limit | [DEFERRED.md](../DEFERRED.md) | `T5` | Real OS IME and `pg-ffi` leaf safety audits remain pending until `t-pg04-pg-ffi-leaf`. |

@@ -1,0 +1,204 @@
+# Verified literature catalog for Prangri (pg).
+# Never add T0 unverified memory entries.
+schema_version: 1
+
+records:
+  - id: parnas-1972
+    tier: T1
+    title: "On the Criteria To Be Used in Decomposing Systems into Modules"
+    authors: ["David L. Parnas"]
+    year: 1972
+    venue: "Communications of the ACM"
+    identifier: "doi:10.1145/361598.361623"
+    url: "https://doi.org/10.1145/361598.361623"
+    supports: ["P-05", "pg-seam"]
+
+  - id: saltzer-schroeder-1975
+    tier: T1
+    title: "The Protection of Information in Computer Systems"
+    authors: ["Jerome H. Saltzer", "Michael D. Schroeder"]
+    year: 1975
+    venue: "Proceedings of the IEEE"
+    identifier: "doi:10.1109/PROC.1975.9939"
+    url: "https://doi.org/10.1109/PROC.1975.9939"
+    supports: ["P-02", "P-03"]
+
+  - id: engelbart-1968
+    tier: T1
+    title: "A Research Center for Augmenting Human Intellect"
+    authors: ["Douglas C. Engelbart", "William K. English"]
+    year: 1968
+    venue: "AFIPS Fall Joint Computer Conference"
+    identifier: "doi:10.1145/1476589.1476628"
+    url: "https://doi.org/10.1145/1476589.1476628"
+    supports: ["P-07", "P-09"]
+
+  - id: myers-hudson-pausch-2000
+    tier: T1
+    title: "Past, Present, and Future of User Interface Software Tools"
+    authors: ["Brad Myers", "Scott E. Hudson", "Randy Pausch"]
+    year: 2000
+    venue: "ACM Transactions on Computer-Human Interaction"
+    identifier: "doi:10.1145/344949.344959"
+    url: "https://doi.org/10.1145/344949.344959"
+    supports: ["P-05", "P-08"]
+
+  - id: loop-blinn-2005
+    tier: T1
+    title: "Resolution Independent Curve Rendering using Programmable Graphics Hardware"
+    authors: ["Charles Loop", "Jim Blinn"]
+    year: 2005
+    venue: "ACM SIGGRAPH / Transactions on Graphics"
+    identifier: "doi:10.1145/1073204.1073303"
+    url: "https://doi.org/10.1145/1073204.1073303"
+    supports: ["P-07", "pg-render"]
+
+  - id: green-2007
+    tier: T1
+    title: "Improved Alpha-Tested Magnification for Vector Textures and Special Effects"
+    authors: ["Chris Green"]
+    year: 2007
+    venue: "ACM SIGGRAPH Courses"
+    identifier: "doi:10.1145/1281500.1281665"
+    url: "https://doi.org/10.1145/1281500.1281665"
+    supports: ["P-07", "pg-render"]
+
+  - id: machado-2009
+    tier: T1
+    title: "A Physiologically-Based Model for Simulation of Color Vision Deficiency"
+    authors: ["Gustavo M. Machado", "Manuel M. Oliveira", "Leandro A. F. Fernandes"]
+    year: 2009
+    venue: "IEEE Transactions on Visualization and Computer Graphics"
+    identifier: "doi:10.1109/TVCG.2009.113"
+    url: "https://doi.org/10.1109/TVCG.2009.113"
+    supports: ["P-03", "P-09", "G13"]
+
+  - id: tarjan-1972
+    tier: T1
+    title: "Depth-First Search and Linear Graph Algorithms"
+    authors: ["Robert Tarjan"]
+    year: 1972
+    venue: "SIAM Journal on Computing"
+    identifier: "doi:10.1137/0201010"
+    url: "https://doi.org/10.1137/0201010"
+    supports: ["P-04", "P-08", "VER-SURF-50"]
+
+  - id: tofte-talpin-1997
+    tier: T1
+    title: "Region-Based Memory Management"
+    authors: ["Mads Tofte", "Jean-Pierre Talpin"]
+    year: 1997
+    venue: "Information and Computation"
+    identifier: "doi:10.1006/inco.1996.2613"
+    url: "https://doi.org/10.1006/inco.1996.2613"
+    supports: ["P-06", "P-07", "pg-seam"]
+
+  - id: boehm-1995-ropes
+    tier: T1
+    title: "Ropes: An Alternative to Strings"
+    authors: ["Hans-J. Boehm", "Russ Atkinson", "Michael Plass"]
+    year: 1995
+    venue: "Software: Practice and Experience"
+    identifier: "doi:10.1002/spe.4380251203"
+    url: "https://doi.org/10.1002/spe.4380251203"
+    supports: ["P-07", "P-09", "W3"]
+
+  - id: card-robertson-mackinlay-1991
+    tier: T1
+    title: "The Information Visualizer, an Information Workspace"
+    authors: ["Stuart K. Card", "George G. Robertson", "Jock D. Mackinlay"]
+    year: 1991
+    venue: "ACM CHI"
+    identifier: "doi:10.1145/108844.108874"
+    url: "https://doi.org/10.1145/108844.108874"
+    supports: ["P-07", "P-09"]
+
+  - id: shneiderman-1983
+    tier: T1
+    title: "Direct Manipulation: A Step Beyond Programming Languages"
+    authors: ["Ben Shneiderman"]
+    year: 1983
+    venue: "IEEE Computer"
+    identifier: "doi:10.1109/MC.1983.1654471"
+    url: "https://doi.org/10.1109/MC.1983.1654471"
+    supports: ["P-09", "P-10"]
+
+  - id: cassano-2023-multiple
+    tier: T1
+    title: "MultiPL-E: A Scalable and Polyglot Approach to Benchmarking Neural Code Generation"
+    authors: ["Federico Cassano", "John Gouwar", "Daniel Nguyen", "et al."]
+    year: 2023
+    venue: "IEEE Transactions on Software Engineering"
+    identifier: "doi:10.1109/TSE.2023.3267446"
+    url: "https://doi.org/10.1109/TSE.2023.3267446"
+    supports: ["P-06", "P-10"]
+
+  - id: w3c-wcag-21
+    tier: T2
+    title: "Web Content Accessibility Guidelines (WCAG) 2.1"
+    authors: ["W3C"]
+    year: 2018
+    venue: "W3C Recommendation"
+    identifier: "w3c:WCAG21"
+    url: "https://www.w3.org/TR/WCAG21/"
+    supports: ["P-03", "P-09", "G13"]
+
+  - id: w3c-webgpu
+    tier: T2
+    title: "WebGPU"
+    authors: ["W3C GPU for the Web Working Group"]
+    year: 2025
+    venue: "W3C Candidate Recommendation"
+    identifier: "w3c:webgpu"
+    url: "https://www.w3.org/TR/webgpu/"
+    supports: ["P-02", "P-08", "W5"]
+
+  - id: unicode-uax9
+    tier: T2
+    title: "Unicode Bidirectional Algorithm (UAX #9)"
+    authors: ["Unicode Consortium"]
+    year: 2024
+    venue: "Unicode Standard Annex"
+    identifier: "unicode:UAX9"
+    url: "https://unicode.org/reports/tr9/"
+    supports: ["P-02", "P-09"]
+
+  - id: unicode-uax29
+    tier: T2
+    title: "Unicode Text Segmentation (UAX #29)"
+    authors: ["Unicode Consortium"]
+    year: 2024
+    venue: "Unicode Standard Annex"
+    identifier: "unicode:UAX29"
+    url: "https://unicode.org/reports/tr29/"
+    supports: ["P-09", "VER-SURF-36"]
+
+  - id: ottosson-2020-oklab
+    tier: T3
+    title: "A Perceptual Color Space for Image Processing (Oklab)"
+    authors: ["Bjorn Ottosson"]
+    year: 2020
+    venue: "Primary Technical Specification"
+    identifier: "url:oklab"
+    url: "https://bottosson.github.io/posts/oklab/"
+    supports: ["P-03", "P-09"]
+
+  - id: accesskit-upstream
+    tier: T5
+    title: "AccessKit: UI Accessibility Infrastructure"
+    authors: ["AccessKit Contributors"]
+    year: 2025
+    venue: "Upstream Repository"
+    identifier: "github:AccessKit/accesskit"
+    url: "https://github.com/AccessKit/accesskit"
+    supports: ["P-08", "P-09", "VER-SURF-06"]
+
+  - id: zed-gpui-upstream
+    tier: T5
+    title: "GPUI: Hybrid Immediate/Retained GPU UI Framework"
+    authors: ["Zed Industries"]
+    year: 2025
+    venue: "Upstream Repository"
+    identifier: "github:zed-industries/zed"
+    url: "https://github.com/zed-industries/zed"
+    supports: ["P-01", "P-04", "P-05"]

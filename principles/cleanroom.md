@@ -44,3 +44,10 @@ All first-party Prangri code ships under the `MIT` license (`LICENSE`). Runtime 
 ## 6. Cross-References
 
 * [AGENTS.md](../AGENTS.md) · [ADR-0001](../adr/0001-toolkit.md) · [ADR-0005](../adr/0005-namespace-and-governance.md)
+
+## 7. Evidence and Limits
+
+| Role | Citation | Tier | Key Finding or Limit |
+| :--- | :--- | :--- | :--- |
+| Supporting | [Zed `gpui`](https://github.com/zed-industries/zed) | `T5` | Permissive `Apache-2.0` Rust UI confirms hybrid GPU viability without copyleft. |
+| Limit | [Dossiers Index](../dossiers/README.md) | `T5` | Zero-dep clean-room crates need extra first-party font and TOML code; no turnkey widgets exist. |
