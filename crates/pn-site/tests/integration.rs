@@ -189,7 +189,7 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
     let cap_slim_html = fs::read_to_string(out.join("play/capsule/index.html"))?;
     for url in [
         "https://sharbh.dev/learn/play/",
-        "https://shulni.sharbh.dev/learn/",
+        "https://shulni.dev/learn/",
     ] {
         assert!(
             cap_slim_html.contains(url),
@@ -197,7 +197,7 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
         );
     }
     let llms_txt = fs::read_to_string(out.join("llms.txt"))?;
-    for url in ["https://sharbh.dev/", "https://shulni.sharbh.dev/"] {
+    for url in ["https://sharbh.dev/", "https://shulni.dev/"] {
         assert!(index_html.contains(url), "index.html missing {url}");
         assert!(llms_txt.contains(url), "llms.txt missing {url}");
     }

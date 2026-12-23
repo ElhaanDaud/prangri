@@ -29,4 +29,4 @@ Prangri needs one clear runtime language target so every surface converges on Sh
 * [Prangri Portal Design](../design/portal.md)
 * [Prangri Renderer Design](../design/renderer.md)
 * [Prangri SBC Design](../design/sbc.md)
-* [Shulni Website](https://shulni.sharbh.dev/)
+* [Shulni Website](https://shulni.dev/)

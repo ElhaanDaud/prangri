@@ -558,7 +558,7 @@ fn trinity_arcades_section() -> &'static str {
 <div class=\"section-head\"><div><div class=\"eyebrow\">SHARBH TRINITY ARCADES</div><h2>Play Across All Three Repositories</h2></div></div>\n\
 <div class=\"grid grid-2\">\n\
 <a class=\"card-link\" href=\"https://sharbh.dev/learn/play/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHARBH ADE &middot; sr / srx</div><h3>6 Sharbh ADE Games</h3><p class=\"muted\">Play CEDAR: BREACH, UNDO: REWIND, TOKENS: CRUSH, LATTICE: TRISHULA, SWARM: REFINERY, and VOICE: GUARD.</p></div><span class=\"card-foot\">sharbh.dev/learn/play/</span></a>\n\
-<a class=\"card-link\" href=\"https://shulni.sharbh.dev/learn/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHULNI COMPILER &middot; sn / .sn</div><h3>6 Shulni Compiler Games</h3><p class=\"muted\">Play EFFECT: BREAKER, ARENA: FLOOR, SECRET: OPAQUE, CAS: LEASE, C11: STRICT, and PQC: XWING.</p></div><span class=\"card-foot\">shulni.sharbh.dev/learn/</span></a>\n\
+<a class=\"card-link\" href=\"https://shulni.dev/learn/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHULNI COMPILER &middot; sn / .sn</div><h3>6 Shulni Compiler Games</h3><p class=\"muted\">Play EFFECT: BREAKER, ARENA: FLOOR, SECRET: OPAQUE, CAS: LEASE, C11: STRICT, and PQC: XWING.</p></div><span class=\"card-foot\">shulni.dev/learn/</span></a>\n\
 </div>\n\
 </section>\n"
 }
@@ -816,7 +816,7 @@ fn page_shell(
     }
     mobile_links.push_str(
         "<a href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\">Sharbh (ADE)</a>\
-<a href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\">Shulni (.sn)</a>",
+<a href=\"https://shulni.dev/\" rel=\"noopener noreferrer\">Shulni (.sn)</a>",
     );
     mobile_links.push_str(&format!(
         "<a href=\"{REPO_URL}\" rel=\"noopener noreferrer\">GitHub Source</a>"
@@ -876,7 +876,7 @@ fn page_shell(
 <div class=\"footer-col\"><h4>Sharbh Trinity</h4><ul>\
 <li><a href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\">Sharbh (sr)</a></li>\
 <li><a href=\"{}\">Prangri (pn)</a></li>\
-<li><a href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\">Shulni (sn)</a></li>\
+<li><a href=\"https://shulni.dev/\" rel=\"noopener noreferrer\">Shulni (sn)</a></li>\
 <li><a href=\"{}\">Brand &amp; Origin</a></li>\
 </ul></div>\
 <div class=\"footer-col\"><h4>Repository</h4><ul>\
@@ -1163,9 +1163,9 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 <section class=\"reveal-card\">\n\
 <div class=\"section-head\"><div><div class=\"eyebrow\">SHARBH TRINITY</div><h2>Three Repositories, Clear Boundaries</h2></div><a class=\"btn\" href=\"{}\">Glossary {}</a></div>\n\
 <div class=\"grid grid-3\">\
-<a class=\"card-link\" href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">HOST ADE &middot; sr / srx</div><h3>Sharbh</h3><p class=\"muted\">Local-first workspace daemon, PTY multiplexer, sandbox, and headless <code>srx-kit</code> state models.</p></div><span class=\"card-foot\">sharbh.dev {}</span></a>\
-<div class=\"card card--active\"><div><div class=\"eyebrow\">GUI TOOLKIT &middot; pn (You Are Here)</div><h3>Prangri</h3><p class=\"muted\">Security-hardened Apache-2.0 Shulni (<code>.sn</code>) UI toolkit for every screen: 512 MiB SBCs, mobile, tablet, 120 Hz desktops, &le;2.0 MiB Web, and TV.</p></div><span class=\"card-foot\">prangri.sharbh.dev</span></div>\
-<a class=\"card-link\" href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">COMPILER &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Systems language and strict ISO C11 emitter (<code>srx-sn</code>) compiling Prangri&apos;s pure UI core across every screen.</p></div><span class=\"card-foot\">shulni.sharbh.dev {}</span></a>\
+<a class=\"card-link\" href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">HOST ADE &middot; sr / srx</div><h3>Sharbh</h3><p class=\"muted\">Sharbh runs local code agents across six native surfaces with Cedar policies and OS sandboxes. Track A stays permanently in stable Rust per ADR-0009.</p></div><span class=\"card-foot\">sharbh.dev {}</span></a>\
+<div class=\"card card--active\"><div><div class=\"eyebrow\">UI TOOLKIT &middot; pn (You Are Here)</div><h3>Prangri</h3><p class=\"muted\">Prangri renders UI for desktop, web, TV, and 512 MiB boards behind StranglerSeam. All runtime code targets Shulni (.sn) exclusively per ADR-0003.</p></div><span class=\"card-foot\">prangri.sharbh.dev</span></div>\
+<a class=\"card-link\" href=\"https://shulni.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">LANGUAGE &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Shulni compiles explicit effects and lexical arenas to strict ISO C11 and WASI 0.3. It powers Prangri UIs, constrained boards, MCUs, and local AI workflows.</p></div><span class=\"card-foot\">shulni.dev {}</span></a>\
 </div>\n\
 </section>\n\
 <section class=\"stack-stage\">\n\
@@ -1953,7 +1953,7 @@ fn render_glossary_page(resolver: &UrlResolver) -> String {
         (
             "sr / srx / pn / sn",
             "Prefixes",
-            "Sharbh uses sr/srx (sharbh.dev). Prangri uses pn (prangri.sharbh.dev). Shulni uses sn/.sn (shulni.sharbh.dev).",
+            "Sharbh uses sr/srx (sharbh.dev). Prangri uses pn (prangri.sharbh.dev). Shulni uses sn/.sn (shulni.dev).",
         ),
     ];
 
@@ -2061,7 +2061,7 @@ fn build_llms_txt(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver)
     ] {
         out.push_str(&format!("- [{label}]({})\n", resolver.canonical(route)));
     }
-    out.push_str("\n## Sharbh Trinity\n- [Sharbh (sharbh.dev)](https://sharbh.dev/)\n- [Prangri (prangri.sharbh.dev)](https://prangri.sharbh.dev/)\n- [Shulni (shulni.sharbh.dev)](https://shulni.sharbh.dev/)\n");
+    out.push_str("\n## Sharbh Trinity\n- [Sharbh (sharbh.dev)](https://sharbh.dev/)\n- [Prangri (prangri.sharbh.dev)](https://prangri.sharbh.dev/)\n- [Shulni (shulni.dev)](https://shulni.dev/)\n");
     out.push_str("\n## Design & Specifications\n");
     for d in data.design_docs.iter().filter(|d| !d.is_superseded) {
         out.push_str(&format!(
