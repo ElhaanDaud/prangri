@@ -1,13 +1,17 @@
 //! Live dual-run parity tests comparing linked Wave 3 Shulni packages
-//! (`wave3/pn_seam`, `wave3/pn_core`) against the pure-Rust oracle crates.
+//! (`wave3/pn_seam`, `wave3/pn_core`, `wave3/pn_widgets`) against the pure-Rust oracle crates.
 
 #![cfg(feature = "link-wave3")]
 
 use pn_core::{NormalizedTileGrid, OverlayDispatcher, OverlayEntry, OverlayLayer, Rect, TileSlot};
-use pn_ffi::wave3::{core as sn_core, seam as sn_seam};
+use pn_ffi::wave3::{SrxArrU8_16, core as sn_core, seam as sn_seam, widgets as sn_widgets};
 use pn_layout::{OwnerId, SignalGraph};
 use pn_sbc::{PaneId, WorkspaceKind};
 use pn_seam::{FrameArena, IntentQueue, MAX_INTENT_QUEUE, PaneEpochArena, UiIntent};
+use pn_widgets::{
+    CommandPaletteWidget, DiffLine, DiffLineKind, PaletteItem, UnifiedDiffWidget, VirtualViewport,
+    fuzzy_score,
+};
 
 #[test]
 fn pn_seam_dual_run_matches_rust_oracle() -> Result<(), Box<dyn std::error::Error>> {
@@ -221,4 +225,135 @@ fn pn_core_dual_run_matches_rust_oracle() -> Result<(), Box<dyn std::error::Erro
     assert_eq!(sn_core::tv_grid_update_offline(&mut s_grid, 120), 3);
     assert_eq!(r_grid.focused(), Some(s_grid.focused_id));
     Ok(())
+}
+
+#[test]
+fn pn_widgets_dual_run_matches_rust_oracle() {
+    assert_eq!(sn_widgets::viewport_verify(), 1);
+    assert_eq!(sn_widgets::diff_verify(), 1);
+    assert_eq!(sn_widgets::palette_verify(), 1);
+
+    // VirtualViewport128 vs pn_widgets::VirtualViewport
+    let heights: [u32; 10] = [20, 10, 20, 10, 20, 10, 20, 10, 20, 10];
+    let mut r_vp = VirtualViewport::from_line_heights(&heights, 50);
+    let mut s_vp = sn_widgets::viewport_new(50);
+    for &h in &heights {
+        assert!(sn_widgets::viewport_push_line(&mut s_vp, h));
+    }
+    assert_eq!(
+        sn_widgets::viewport_total_height(&s_vp),
+        r_vp.total_height_px()
+    );
+    assert_eq!(
+        sn_widgets::viewport_max_scroll(&s_vp),
+        r_vp.max_scroll_y_px()
+    );
+    for delta in [40i32, -15, 200, -500] {
+        r_vp.scroll_by(delta);
+        assert_eq!(
+            sn_widgets::viewport_scroll_by(&mut s_vp, delta),
+            r_vp.scroll_y_px()
+        );
+        let r_range = r_vp.visible_range();
+        let s_range = sn_widgets::viewport_visible_range(&s_vp);
+        assert_eq!(
+            (s_range.start_line as usize, s_range.end_line as usize),
+            (r_range.start, r_range.end)
+        );
+    }
+    for line in [7u32, 0, 9, 3] {
+        r_vp.ensure_line_visible(line as usize);
+        assert_eq!(
+            sn_widgets::viewport_ensure_line_visible(&mut s_vp, line),
+            r_vp.scroll_y_px()
+        );
+    }
+    let thumb = sn_widgets::viewport_scrollbar_thumb(&s_vp, 10, 20, 400, 50);
+    assert_eq!(thumb.visible, 1);
+    assert_eq!(thumb.bar_x, 404);
+    assert!(thumb.thumb_h >= 16);
+
+    // UnifiedDiff64 vs pn_widgets::UnifiedDiffWidget
+    let kinds = [
+        (DiffLineKind::HunkHeader, 3u8),
+        (DiffLineKind::Removed, 2u8),
+        (DiffLineKind::Added, 1u8),
+        (DiffLineKind::Added, 1u8),
+        (DiffLineKind::Context, 0u8),
+    ];
+    let r_lines: Vec<DiffLine> = kinds
+        .iter()
+        .map(|&(kind, _)| DiffLine {
+            kind,
+            old_line: None,
+            new_line: None,
+            text: "row".to_owned(),
+        })
+        .collect();
+    let r_diff = UnifiedDiffWidget::new(1, "diff", r_lines, 160);
+    let mut s_diff = sn_widgets::diff_new();
+    for &(r_k, s_k) in &kinds {
+        assert_eq!(sn_widgets::diff_sigil(s_k), r_k.sigil() as u8);
+        assert!(sn_widgets::diff_push_line(&mut s_diff, s_k));
+    }
+    let r_sum = r_diff.summary();
+    let s_sum = sn_widgets::diff_summary(&s_diff);
+    assert_eq!(s_sum.additions as usize, r_sum.additions);
+    assert_eq!(s_sum.deletions as usize, r_sum.deletions);
+    assert_eq!(s_sum.hunks as usize, r_sum.hunks);
+    assert_eq!(s_sum.context_lines, 1);
+
+    // Palette32 vs pn_widgets::CommandPaletteWidget ("git_open" scores 47 vs "go_top" 43)
+    let labels = ["git_open", "go_top", "save_file", "git_diff"];
+    let r_items: Vec<PaletteItem> = labels
+        .iter()
+        .enumerate()
+        .map(|(i, label)| PaletteItem {
+            id: i as u32,
+            label: (*label).to_owned(),
+            shortcut: String::new(),
+            category: String::new(),
+        })
+        .collect();
+    let mut r_pal = CommandPaletteWidget::new(2, "palette", r_items, 5);
+    let mut s_pal = sn_widgets::palette_new(5);
+    for label in &labels {
+        let idx = sn_widgets::palette_push_empty_item(&mut s_pal);
+        for &b in label.as_bytes() {
+            assert!(sn_widgets::palette_append_label_byte(&mut s_pal, idx, b));
+        }
+    }
+    let mut q_data = [0u8; 16];
+    q_data[..2].copy_from_slice(b"go");
+    let q = SrxArrU8_16 { data: q_data };
+    for (idx, label) in labels.iter().enumerate() {
+        let r_score = fuzzy_score("go", label);
+        let s_m = sn_widgets::palette_score_item(&s_pal, idx as u32, q, 2);
+        assert_eq!(s_m.matched != 0, r_score.is_some());
+        if let Some(score) = r_score {
+            assert_eq!(s_m.score, score);
+        }
+    }
+    r_pal.set_query("go");
+    assert_eq!(
+        sn_widgets::palette_filter(&mut s_pal, q, 2) as usize,
+        r_pal.matches().len()
+    );
+    assert_eq!(sn_widgets::palette_selected_item(&s_pal), 0);
+    for _ in 0..3 {
+        r_pal.move_down();
+        let _ = sn_widgets::palette_move_down(&mut s_pal);
+        assert_eq!(
+            sn_widgets::palette_selected_item(&s_pal),
+            r_pal.selected_item().map_or(u32::MAX, |it| it.id)
+        );
+    }
+    for _ in 0..3 {
+        r_pal.move_up();
+        let _ = sn_widgets::palette_move_up(&mut s_pal);
+        assert_eq!(
+            sn_widgets::palette_selected_item(&s_pal),
+            r_pal.selected_item().map_or(u32::MAX, |it| it.id)
+        );
+    }
 }

@@ -5,7 +5,7 @@ id = "pn-e-04"
 key = "e-pn04-os-leaf-spike"
 kind = "epic"
 title = "OS CJK IME, 1x-DPI, and AccessKit Spike"
-status = "in_progress"
+status = "done"
 priority = "p1"
 
 [ext]
@@ -17,7 +17,7 @@ wave = "3"
 
 * **Author:** Sarvex ☠ Jatasra
 * **Version:** `0.0.1`
-* **Status:** In Progress
+* **Status:** Done
 * **Standard:** ASD-STE100 Issue 9
 
 ## Scope

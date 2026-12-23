@@ -1,8 +1,9 @@
 //! Isolated `#![deny(unsafe_code)]` C11 ABI mirror and panic-guarded callback leaf crate.
 //!
 //! All ten pure logic workspace crates remain under `#![forbid(unsafe_code)]`.
-//! Every struct mirrors its tracked `wave2/<mod>/abi/<mod>.h` declaration with
-//! compile-time `size_of` and `offset_of!` assertions (`specs/abi.md`).
+//! Every struct mirrors its tracked `wave2/<mod>/abi/<mod>.h` and
+//! `wave3/<pkg>/abi/<pkg>.h` declarations with compile-time `size_of` and
+//! `offset_of!` assertions (`specs/abi.md`).
 
 #![deny(unsafe_code)]
 #![deny(clippy::undocumented_unsafe_blocks)]
@@ -13,6 +14,7 @@ use core::ffi::c_void;
 use core::mem::{offset_of, size_of};
 use std::panic::{AssertUnwindSafe, UnwindSafe, catch_unwind};
 
+pub mod os_leaf;
 #[cfg(feature = "link-wave2")]
 #[allow(unsafe_code)]
 pub mod wave2;

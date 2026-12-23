@@ -49,8 +49,9 @@ All ten Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 2. Never pass raw host pointers or unvalidated heap graphs across the C11 boundary at `120 Hz`.
 3. `crates/pn-ffi::trampoline::srx_ffi_invoke_guarded` wraps every Rust-to-C callback with `std::panic::catch_unwind` to block unwinding across `extern "C"`.
 4. Upstream prerequisites `SN-PREREQ-1`, `SN-PREREQ-2`, and `SN-PREREQ-3` are closed (`plan/epics/e-pn03-shulni-prereqs.md`).
-5. Under `--features link-wave2`, `crates/pn-ffi/build.rs` invokes `SRX_SN_BIN emit-c11` on all ten Wave 2 modules, verifies each header byte-for-byte, and archives `libprangri_wave2.a` for live dual-run differential parity tests in `crates/pn-ffi/tests/dual_run_parity.rs`. Default `pn-ffi` builds stay standalone without `srx-sn` or a C compiler.
+5. Under `--features link-wave2`, `crates/pn-ffi/build.rs` invokes `SRX_SN_BIN emit-c11` on all ten Wave 2 modules, verifies each header byte-for-byte, and archives `libprangri_wave2.a` for live dual-run differential parity tests in `crates/pn-ffi/tests/dual_run_parity.rs`. Under `--features link-wave3`, `crates/pn-ffi/build.rs` runs `pkg-lock --check` and `pkg-emit-c11` on all three Wave 3 packages (`pn_seam`, `pn_core`, `pn_widgets`), verifies each header byte-for-byte, and archives `libprangri_wave3.a` for live dual-run tests in `crates/pn-ffi/tests/wave3_dual_run_parity.rs`. Default `pn-ffi` builds stay standalone without `srx-sn` or a C compiler.
 6. `pn-ffi-bench` (under `--features link-wave2`) benchmarks `12,000` zero-allocation `120 Hz` flat-slab marshaling frames (`64` aligned slab ops plus handle check and `FNV-1a` frame seal) and fails closed if `p99` reaches `8,333 us`.
+7. `crates/pn-ffi/src/os_leaf.rs` implements the pure-Rust `ADR-0006` contract (`WaylandTextInputV3`, UTF-16 surrogate guard, `1x`-DPI grid hint, and editable `AccessKit` throttle).
 
 ## 5. Wave 3 Multi-Module Shulni Packages
 

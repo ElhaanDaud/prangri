@@ -1328,6 +1328,126 @@ fn wave3_rust_layouts() -> BTreeMap<&'static str, StructLayout> {
             offsets: &[],
         },
     );
+    // wave3/pn_widgets
+    m.insert(
+        "srx_arr_u8_512_t",
+        StructLayout {
+            size: size_of::<SrxArrU8_512>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u32_32_t",
+        StructLayout {
+            size: size_of::<SrxArrU32_32>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_i32_32_t",
+        StructLayout {
+            size: size_of::<SrxArrI32_32>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u32_129_t",
+        StructLayout {
+            size: size_of::<SrxArrU32_129>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_diff__DiffSummary_t",
+        StructLayout {
+            size: size_of::<SrxDiffSummary>(),
+            offsets: &[
+                ("additions", offset_of!(SrxDiffSummary, additions)),
+                ("deletions", offset_of!(SrxDiffSummary, deletions)),
+                ("hunks", offset_of!(SrxDiffSummary, hunks)),
+                ("context_lines", offset_of!(SrxDiffSummary, context_lines)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_diff__UnifiedDiff64_t",
+        StructLayout {
+            size: size_of::<SrxUnifiedDiff64>(),
+            offsets: &[
+                ("kinds", offset_of!(SrxUnifiedDiff64, kinds)),
+                ("sigils", offset_of!(SrxUnifiedDiff64, sigils)),
+                ("count", offset_of!(SrxUnifiedDiff64, count)),
+                ("summary", offset_of!(SrxUnifiedDiff64, summary)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_palette__PaletteMatch_t",
+        StructLayout {
+            size: size_of::<SrxPaletteMatch>(),
+            offsets: &[
+                ("item_idx", offset_of!(SrxPaletteMatch, item_idx)),
+                ("score", offset_of!(SrxPaletteMatch, score)),
+                ("matched", offset_of!(SrxPaletteMatch, matched)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_palette__Palette32_t",
+        StructLayout {
+            size: size_of::<SrxPalette32>(),
+            offsets: &[
+                ("item_count", offset_of!(SrxPalette32, item_count)),
+                ("labels", offset_of!(SrxPalette32, labels)),
+                ("label_lens", offset_of!(SrxPalette32, label_lens)),
+                ("match_count", offset_of!(SrxPalette32, match_count)),
+                ("match_idx", offset_of!(SrxPalette32, match_idx)),
+                ("match_score", offset_of!(SrxPalette32, match_score)),
+                ("selected", offset_of!(SrxPalette32, selected)),
+                ("max_visible", offset_of!(SrxPalette32, max_visible)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_viewport__VisibleRange_t",
+        StructLayout {
+            size: size_of::<SrxVisibleRange>(),
+            offsets: &[
+                ("start_line", offset_of!(SrxVisibleRange, start_line)),
+                ("end_line", offset_of!(SrxVisibleRange, end_line)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_viewport__ThumbRect_t",
+        StructLayout {
+            size: size_of::<SrxThumbRect>(),
+            offsets: &[
+                ("visible", offset_of!(SrxThumbRect, visible)),
+                ("bar_x", offset_of!(SrxThumbRect, bar_x)),
+                ("thumb_y", offset_of!(SrxThumbRect, thumb_y)),
+                ("thumb_h", offset_of!(SrxThumbRect, thumb_h)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_viewport__VirtualViewport128_t",
+        StructLayout {
+            size: size_of::<SrxVirtualViewport128>(),
+            offsets: &[
+                ("line_count", offset_of!(SrxVirtualViewport128, line_count)),
+                ("prefix", offset_of!(SrxVirtualViewport128, prefix)),
+                (
+                    "scroll_y_px",
+                    offset_of!(SrxVirtualViewport128, scroll_y_px),
+                ),
+                (
+                    "viewport_h_px",
+                    offset_of!(SrxVirtualViewport128, viewport_h_px),
+                ),
+            ],
+        },
+    );
     m
 }
 
@@ -1341,7 +1461,7 @@ fn all_wave3_c11_headers_match_rust_mirrors() -> Result<(), String> {
     let mut size_checks = 0usize;
     let mut offset_checks = 0usize;
 
-    for pkg in ["pn_seam", "pn_core"] {
+    for pkg in ["pn_seam", "pn_core", "pn_widgets"] {
         let header_path = repo_root.join(format!("wave3/{pkg}/abi/{pkg}.h"));
         let src = fs::read_to_string(&header_path)
             .map_err(|e| format!("read {}: {e}", header_path.display()))?;
@@ -1399,8 +1519,8 @@ fn all_wave3_c11_headers_match_rust_mirrors() -> Result<(), String> {
         layouts.len()
     );
     assert!(
-        offset_checks >= 45,
-        "expected >= 45 Wave 3 offset checks, got {offset_checks}"
+        offset_checks >= 70,
+        "expected >= 70 Wave 3 offset checks, got {offset_checks}"
     );
     Ok(())
 }

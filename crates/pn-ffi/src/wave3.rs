@@ -1,5 +1,5 @@
 //! C11 ABI mirrors and optional safe wrappers over Wave 3 Shulni packages
-//! (`wave3/pn_seam` and `wave3/pn_core`, linked under `--features link-wave3`).
+//! (`wave3/pn_seam`, `wave3/pn_core`, and `wave3/pn_widgets`, linked under `--features link-wave3`).
 
 use ::core::mem::{offset_of, size_of};
 
@@ -59,6 +59,30 @@ pub struct SrxArrU32_16 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SrxArrU8_16 {
     pub data: [u8; 16],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxArrU8_512 {
+    pub data: [u8; 512],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxArrU32_32 {
+    pub data: [u32; 32],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxArrI32_32 {
+    pub data: [i32; 32],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxArrU32_129 {
+    pub data: [u32; 129],
 }
 
 // ---------------------------------------------------------------------------
@@ -216,6 +240,74 @@ define_sn_result!(SrxResU64SignalErr, SrxResU64SignalErrData, u64);
 define_sn_result!(SrxResTvGrid16TvErr, SrxResTvGrid16TvErrData, SrxTvGrid16);
 define_sn_result!(SrxResU32TvErr, SrxResU32TvErrData, u32);
 
+// ---------------------------------------------------------------------------
+// wave3/pn_widgets
+// ---------------------------------------------------------------------------
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxDiffSummary {
+    pub additions: u32,
+    pub deletions: u32,
+    pub hunks: u32,
+    pub context_lines: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxUnifiedDiff64 {
+    pub kinds: SrxArrU8_64,
+    pub sigils: SrxArrU8_64,
+    pub count: u32,
+    pub summary: SrxDiffSummary,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxPaletteMatch {
+    pub item_idx: u32,
+    pub score: i32,
+    pub matched: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxPalette32 {
+    pub item_count: u32,
+    pub labels: SrxArrU8_512,
+    pub label_lens: SrxArrU8_32,
+    pub match_count: u32,
+    pub match_idx: SrxArrU32_32,
+    pub match_score: SrxArrI32_32,
+    pub selected: u32,
+    pub max_visible: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxVisibleRange {
+    pub start_line: u32,
+    pub end_line: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxThumbRect {
+    pub visible: u8,
+    pub bar_x: i32,
+    pub thumb_y: i32,
+    pub thumb_h: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxVirtualViewport128 {
+    pub line_count: u32,
+    pub prefix: SrxArrU32_129,
+    pub scroll_y_px: u32,
+    pub viewport_h_px: u32,
+}
+
 const _: () = {
     // Array wrappers
     assert!(size_of::<SrxArrU8_4096>() == 4096);
@@ -227,6 +319,10 @@ const _: () = {
     assert!(size_of::<SrxArrU64_64>() == 512);
     assert!(size_of::<SrxArrU32_16>() == 64);
     assert!(size_of::<SrxArrU8_16>() == 16);
+    assert!(size_of::<SrxArrU8_512>() == 512);
+    assert!(size_of::<SrxArrU32_32>() == 128);
+    assert!(size_of::<SrxArrI32_32>() == 128);
+    assert!(size_of::<SrxArrU32_129>() == 516);
 
     // wave3/pn_seam
     assert!(size_of::<SrxFrameSlab4096>() == 4116);
@@ -259,6 +355,19 @@ const _: () = {
     assert!(size_of::<SrxResU64SignalErr>() == 16);
     assert!(size_of::<SrxResTvGrid16TvErr>() == 232);
     assert!(size_of::<SrxResU32TvErr>() == 16);
+
+    // wave3/pn_widgets
+    assert!(size_of::<SrxDiffSummary>() == 16);
+    assert!(size_of::<SrxUnifiedDiff64>() == 148);
+    assert!(offset_of!(SrxUnifiedDiff64, summary) == 132);
+    assert!(size_of::<SrxPaletteMatch>() == 12);
+    assert!(size_of::<SrxPalette32>() == 816);
+    assert!(offset_of!(SrxPalette32, match_idx) == 552);
+    assert!(offset_of!(SrxPalette32, max_visible) == 812);
+    assert!(size_of::<SrxVisibleRange>() == 8);
+    assert!(size_of::<SrxThumbRect>() == 16);
+    assert!(size_of::<SrxVirtualViewport128>() == 528);
+    assert!(offset_of!(SrxVirtualViewport128, scroll_y_px) == 520);
 };
 
 #[cfg(feature = "link-wave3")]
@@ -353,6 +462,48 @@ unsafe extern "C" {
     fn sn_core_g12_signals_verify() -> u32;
     fn sn_core_inv_gui_08_overlay_verify() -> u32;
     fn sn_core_ver_surf_50_tv_scc_verify() -> u32;
+
+    // wave3/pn_widgets
+    fn sn_diff__diff_sigil(kind: u8) -> u8;
+    fn sn_diff__diff_new() -> SrxUnifiedDiff64;
+    fn sn_diff__diff_push_line(d: *mut SrxUnifiedDiff64, kind: u8) -> u8;
+    fn sn_diff__diff_summary(d: *const SrxUnifiedDiff64) -> SrxDiffSummary;
+
+    fn sn_palette__palette_new(max_visible: u32) -> SrxPalette32;
+    fn sn_palette__palette_push_empty_item(p: *mut SrxPalette32) -> u32;
+    fn sn_palette__palette_append_label_byte(p: *mut SrxPalette32, item_idx: u32, b: u8) -> u8;
+    fn sn_palette__palette_score_item(
+        p: *const SrxPalette32,
+        item_idx: u32,
+        query: SrxArrU8_16,
+        qlen: u32,
+    ) -> SrxPaletteMatch;
+    fn sn_palette__palette_filter(p: *mut SrxPalette32, query: SrxArrU8_16, qlen: u32) -> u32;
+    fn sn_palette__palette_move_down(p: *mut SrxPalette32) -> u32;
+    fn sn_palette__palette_move_up(p: *mut SrxPalette32) -> u32;
+    fn sn_palette__palette_selected_item(p: *const SrxPalette32) -> u32;
+
+    fn sn_viewport__viewport_new(viewport_h_px: u32) -> SrxVirtualViewport128;
+    fn sn_viewport__viewport_push_line(v: *mut SrxVirtualViewport128, height_px: u32) -> u8;
+    fn sn_viewport__viewport_total_height(v: *const SrxVirtualViewport128) -> u32;
+    fn sn_viewport__viewport_max_scroll(v: *const SrxVirtualViewport128) -> u32;
+    fn sn_viewport__viewport_scroll_by(v: *mut SrxVirtualViewport128, delta_px: i32) -> u32;
+    fn sn_viewport__viewport_ensure_line_visible(
+        v: *mut SrxVirtualViewport128,
+        line_idx: u32,
+    ) -> u32;
+    fn sn_viewport__viewport_visible_range(v: *const SrxVirtualViewport128) -> SrxVisibleRange;
+    fn sn_viewport__viewport_scrollbar_thumb(
+        v: *const SrxVirtualViewport128,
+        bx: i32,
+        by: i32,
+        bw: u32,
+        bh: u32,
+    ) -> SrxThumbRect;
+
+    fn sn_widgets_viewport_verify() -> u32;
+    fn sn_widgets_diff_verify() -> u32;
+    fn sn_widgets_palette_verify() -> u32;
 }
 
 /// Safe Rust wrappers over `wave3/pn_seam` (`libprangri_wave3.a`).
@@ -695,6 +846,207 @@ pub mod core {
         #[allow(unsafe_code)]
         unsafe {
             sn_core_ver_surf_50_tv_scc_verify()
+        }
+    }
+}
+
+/// Safe Rust wrappers over `wave3/pn_widgets` (`libprangri_wave3.a`).
+#[cfg(feature = "link-wave3")]
+pub mod widgets {
+    use super::*;
+
+    pub fn diff_sigil(kind: u8) -> u8 {
+        // SAFETY: Pure value function matching `pn_widgets.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_diff__diff_sigil(kind)
+        }
+    }
+
+    pub fn diff_new() -> SrxUnifiedDiff64 {
+        // SAFETY: Pure value constructor matching `pn_widgets.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_diff__diff_new()
+        }
+    }
+
+    pub fn diff_push_line(diff: &mut SrxUnifiedDiff64, kind: u8) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_diff__diff_push_line(diff, kind) != 0
+        }
+    }
+
+    pub fn diff_summary(diff: &SrxUnifiedDiff64) -> SrxDiffSummary {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_diff__diff_summary(diff)
+        }
+    }
+
+    pub fn palette_new(max_visible: u32) -> SrxPalette32 {
+        // SAFETY: Pure value constructor matching `pn_widgets.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_palette__palette_new(max_visible)
+        }
+    }
+
+    pub fn palette_push_empty_item(pal: &mut SrxPalette32) -> u32 {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_palette__palette_push_empty_item(pal)
+        }
+    }
+
+    pub fn palette_append_label_byte(pal: &mut SrxPalette32, item_idx: u32, byte: u8) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_palette__palette_append_label_byte(pal, item_idx, byte) != 0
+        }
+    }
+
+    pub fn palette_score_item(
+        pal: &SrxPalette32,
+        item_idx: u32,
+        query: SrxArrU8_16,
+        qlen: u32,
+    ) -> SrxPaletteMatch {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_palette__palette_score_item(pal, item_idx, query, qlen)
+        }
+    }
+
+    pub fn palette_filter(pal: &mut SrxPalette32, query: SrxArrU8_16, qlen: u32) -> u32 {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_palette__palette_filter(pal, query, qlen)
+        }
+    }
+
+    pub fn palette_move_down(pal: &mut SrxPalette32) -> u32 {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_palette__palette_move_down(pal)
+        }
+    }
+
+    pub fn palette_move_up(pal: &mut SrxPalette32) -> u32 {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_palette__palette_move_up(pal)
+        }
+    }
+
+    pub fn palette_selected_item(pal: &SrxPalette32) -> u32 {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_palette__palette_selected_item(pal)
+        }
+    }
+
+    pub fn viewport_new(viewport_h_px: u32) -> SrxVirtualViewport128 {
+        // SAFETY: Pure value constructor matching `pn_widgets.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_viewport__viewport_new(viewport_h_px)
+        }
+    }
+
+    pub fn viewport_push_line(vp: &mut SrxVirtualViewport128, height_px: u32) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_viewport__viewport_push_line(vp, height_px) != 0
+        }
+    }
+
+    pub fn viewport_total_height(vp: &SrxVirtualViewport128) -> u32 {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_viewport__viewport_total_height(vp)
+        }
+    }
+
+    pub fn viewport_max_scroll(vp: &SrxVirtualViewport128) -> u32 {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_viewport__viewport_max_scroll(vp)
+        }
+    }
+
+    pub fn viewport_scroll_by(vp: &mut SrxVirtualViewport128, delta_px: i32) -> u32 {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_viewport__viewport_scroll_by(vp, delta_px)
+        }
+    }
+
+    pub fn viewport_ensure_line_visible(vp: &mut SrxVirtualViewport128, line_idx: u32) -> u32 {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_viewport__viewport_ensure_line_visible(vp, line_idx)
+        }
+    }
+
+    pub fn viewport_visible_range(vp: &SrxVirtualViewport128) -> SrxVisibleRange {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_viewport__viewport_visible_range(vp)
+        }
+    }
+
+    pub fn viewport_scrollbar_thumb(
+        vp: &SrxVirtualViewport128,
+        bx: i32,
+        by: i32,
+        bw: u32,
+        bh: u32,
+    ) -> SrxThumbRect {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_viewport__viewport_scrollbar_thumb(vp, bx, by, bw, bh)
+        }
+    }
+
+    pub fn viewport_verify() -> u32 {
+        // SAFETY: Self-contained verification function with no pointer arguments.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_widgets_viewport_verify()
+        }
+    }
+
+    pub fn diff_verify() -> u32 {
+        // SAFETY: Self-contained verification function with no pointer arguments.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_widgets_diff_verify()
+        }
+    }
+
+    pub fn palette_verify() -> u32 {
+        // SAFETY: Self-contained verification function with no pointer arguments.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_widgets_palette_verify()
         }
     }
 }
