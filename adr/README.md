@@ -14,3 +14,4 @@ This directory stores sequential Architecture Decision Records named `NNNN-<slug
 | [ADR-0003](./0003-shulni-exclusive.md) | Shulni-Exclusive Runtime Target for Prangri | **Accepted** | Shulni (`.sn`) runtime target, Rust bootstrap oracle retirement |
 | [ADR-0004](./0004-shulni-evolution.md) | Layered Shulni Core Evolution and FFI Leaf Isolation | **Accepted** | `SN-PREREQ-1..3`, flat-slab C11 ABI, `pn-ffi` leaf, retirement parity |
 | [ADR-0005](./0005-namespace-and-governance.md) | Portable Namespace Boundary and Self-Enforcing Site Governance | **Accepted** | `pn-*` vs `srx-*`, split brand ownership, `pn-site check` verifier |
+| [ADR-0006](./0006-os-leaf-ime-dpi-a11y.md) | OS Leaf CJK IME, 1x-DPI Hinting, and AccessKit Contract | **Accepted** | `probes/os-leaf/`, `NSTextInputClient`, `zwp_text_input_v3`, `TSF`, `1x`-DPI, `AccessKit` |
