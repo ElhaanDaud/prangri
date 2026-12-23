@@ -17,6 +17,7 @@ fn usage() {
            agents check     Verify zero drift across generated agent projections.\n  \
            gates check      Verify .srx/gates.yaml counts, statuses, and evidence paths.\n  \
            changelog check  Validate CHANGELOG.md and CHANGELOG.d/ fragments.\n  \
+           changelog fold   Fold CHANGELOG.d/ fragments into CHANGELOG.md [Unreleased].\n  \
            site check       Run crates/pn-site check --repo .\n  \
            install-hooks    Set git config core.hooksPath .githooks.\n  \
            hook pre-commit  Run docs, plan, agents, gates, and rustfmt checks.\n  \
@@ -42,6 +43,7 @@ fn run() -> Result<(), String> {
         ("agents", "check") => agents::check(&root),
         ("gates", "check") => gates::check(&root),
         ("changelog", "check") => changelog::check(&root),
+        ("changelog", "fold") => changelog::fold(&root),
         ("site", "check") => site::check(&root),
         ("install-hooks", "") => hook::install_hooks(&root),
         ("hook", "pre-commit") => hook::pre_commit(&root),

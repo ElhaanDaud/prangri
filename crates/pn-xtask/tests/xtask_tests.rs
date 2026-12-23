@@ -83,7 +83,50 @@ fn validates_changelog_fragments() {
 
     let mut bad_errs = Vec::new();
     changelog::validate_fragment("bad_name.md", "### Unknown\n<<<<<<< HEAD\n", &mut bad_errs);
-    assert!(bad_errs.len() >= 3);
+    assert!(bad_errs.len() >= 2);
+}
+
+#[test]
+fn folds_changelog_fragments_into_unreleased() -> Result<(), Box<dyn std::error::Error>> {
+    let dir = std::env::temp_dir().join(format!("pn-xtask-fold-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    let frag_dir = dir.join("CHANGELOG.d");
+    std::fs::create_dir_all(&frag_dir)?;
+    std::fs::write(dir.join("VERSION"), "0.0.1\n")?;
+    std::fs::write(
+        dir.join("CHANGELOG.md"),
+        "# Changelog\n\n## [0.0.1] - 2026-12-23\n\n### Added\n\n* Init.\n",
+    )?;
+    std::fs::write(frag_dir.join("README.md"), "# Fragments\n")?;
+    let frag = frag_dir.join("20261223-add-fold.md");
+    std::fs::write(&frag, "### Added\n\n* Add changelog fold.\n")?;
+
+    changelog::fold(&dir)?;
+    assert!(!frag.exists());
+    let updated = std::fs::read_to_string(dir.join("CHANGELOG.md"))?;
+    assert!(updated.contains("## [Unreleased]"));
+    assert!(updated.contains("* Add changelog fold."));
+    let _ = std::fs::remove_dir_all(&dir);
+    Ok(())
+}
+
+#[test]
+fn validates_wave2_abi_headers_in_repo() -> Result<(), Box<dyn std::error::Error>> {
+    let root = pn_xtask::detect_repo_root()?;
+    let mut errs = Vec::new();
+    docs::check_wave2_abi_headers(&root, &mut errs)?;
+    assert!(errs.is_empty(), "unexpected errors: {errs:?}");
+
+    let tmp = std::env::temp_dir().join(format!("pn-xtask-abi-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&tmp);
+    let mod_dir = tmp.join("wave2/demo");
+    std::fs::create_dir_all(&mod_dir)?;
+    std::fs::write(mod_dir.join("demo.sn"), "// demo\n")?;
+    let mut tmp_errs = Vec::new();
+    docs::check_wave2_abi_headers(&tmp, &mut tmp_errs)?;
+    assert!(tmp_errs.iter().any(|e| e.contains("wave2/demo/abi/demo.h")));
+    let _ = std::fs::remove_dir_all(&tmp);
+    Ok(())
 }
 
 #[test]

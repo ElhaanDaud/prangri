@@ -15,6 +15,7 @@ const DOC_DIRS: &[&str] = &[
     "research",
     "plan",
     "learn",
+    "scripts",
     "CHANGELOG.d",
 ];
 
@@ -67,6 +68,8 @@ pub fn check(repo_root: &Path) -> Result<(), String> {
     let mut errors = Vec::new();
 
     check_crate_versions(repo_root, &version, &mut errors)?;
+    check_no_shell_scripts(repo_root, &mut errors)?;
+    check_wave2_abi_headers(repo_root, &mut errors)?;
 
     let mut files = Vec::new();
     for rel in ROOT_DOCS {
@@ -451,6 +454,66 @@ fn check_crate_versions(
             errors.push(format!(
                 "{rel}: crate version must match {expected} or version.workspace = true."
             ));
+        }
+    }
+    Ok(())
+}
+
+fn check_no_shell_scripts(repo_root: &Path, errors: &mut Vec<String>) -> Result<(), String> {
+    for dir_name in ["scripts", "benches"] {
+        let dir = repo_root.join(dir_name);
+        if !dir.is_dir() {
+            continue;
+        }
+        for ext in ["sh", "bash", "ps1"] {
+            for path in collect_files_with_ext(&dir, ext)? {
+                let rel = path
+                    .strip_prefix(repo_root)
+                    .map(to_posix)
+                    .unwrap_or_else(|_| to_posix(&path));
+                errors.push(format!(
+                    "{rel}: shell/PowerShell script is forbidden under {dir_name}/."
+                ));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn check_wave2_abi_headers(repo_root: &Path, errors: &mut Vec<String>) -> Result<(), String> {
+    let wave2 = repo_root.join("wave2");
+    if !wave2.is_dir() {
+        return Ok(());
+    }
+    let mut entries = fs::read_dir(&wave2)
+        .map_err(|e| format!("Failed reading wave2/: {e}"))?
+        .collect::<Result<Vec<_>, _>>()
+        .map_err(|e| format!("Failed iterating wave2/: {e}"))?;
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let mod_dir = entry.path();
+        if !mod_dir.is_dir() {
+            continue;
+        }
+        let Some(mod_name) = entry.file_name().to_str().map(str::to_owned) else {
+            continue;
+        };
+        let sn_file = mod_dir.join(format!("{mod_name}.sn"));
+        if !sn_file.is_file() {
+            continue;
+        }
+        let header_path = mod_dir.join("abi").join(format!("{mod_name}.h"));
+        let rel = format!("wave2/{mod_name}/abi/{mod_name}.h");
+        if !header_path.is_file() {
+            errors.push(format!(
+                "{rel}: missing tracked C11 ABI header for wave2/{mod_name}/{mod_name}.sn."
+            ));
+            continue;
+        }
+        let header =
+            fs::read_to_string(&header_path).map_err(|e| format!("Failed reading '{rel}': {e}"))?;
+        if !header.contains("#define SRX_ABI_VERSION 1u") {
+            errors.push(format!("{rel}: missing '#define SRX_ABI_VERSION 1u'."));
         }
     }
     Ok(())
