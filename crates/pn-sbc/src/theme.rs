@@ -125,6 +125,14 @@ impl SbcThemeId {
         matches!(self, Self::HcDark | Self::HcLight)
     }
 
+    /// Reports whether elevation drop shadows are permitted for this theme.
+    ///
+    /// Returns `false` for true-OLED `ShunyaDark` and WCAG AAA high-contrast baselines.
+    #[must_use]
+    pub const fn allows_elevation_shadow(self) -> bool {
+        !matches!(self, Self::ShunyaDark | Self::HcDark | Self::HcLight)
+    }
+
     /// Resolves a theme identifier from its stable kebab-case slug.
     #[must_use]
     pub fn from_slug(slug: &str) -> Option<Self> {
@@ -523,5 +531,21 @@ pub fn audit_all_quantized_themes() -> QuantizedPaletteAuditReport {
         all_aa_passed,
         all_under_256_slots,
         passed,
+    }
+}
+
+#[cfg(test)]
+mod shadow_tests {
+    use super::SbcThemeId;
+
+    #[test]
+    fn elevation_shadows_blocked_for_shunya_dark_and_high_contrast() {
+        assert!(!SbcThemeId::ShunyaDark.allows_elevation_shadow());
+        assert!(!SbcThemeId::HcDark.allows_elevation_shadow());
+        assert!(!SbcThemeId::HcLight.allows_elevation_shadow());
+        assert!(SbcThemeId::SharbhDark.allows_elevation_shadow());
+        assert!(SbcThemeId::SharbhLight.allows_elevation_shadow());
+        assert!(SbcThemeId::PrangriDark.allows_elevation_shadow());
+        assert!(SbcThemeId::ShulniDark.allows_elevation_shadow());
     }
 }

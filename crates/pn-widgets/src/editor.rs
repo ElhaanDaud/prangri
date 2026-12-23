@@ -184,6 +184,23 @@ impl CodeEditorWidget {
             let y_rel = i64::from(line_y_doc) - i64::from(scroll_y);
             let y = bounds.y.saturating_add(y_rel as i32);
             let row_rect = Rect::new(text_x, y, text_w, self.line_height_px);
+            let is_caret_line = line_idx == self.caret.line;
+            let row_bg = if is_caret_line {
+                swatches.bg_recessed
+            } else {
+                swatches.bg_canvas
+            };
+
+            if is_caret_line {
+                list.push(
+                    RenderBand::Chrome,
+                    DisplayOp::FillRect {
+                        rect: row_rect,
+                        color_argb: swatches.bg_recessed,
+                        radius_px: 0,
+                    },
+                )?;
+            }
 
             visible_lines = visible_lines.saturating_add(1);
             match classify_line(line) {
@@ -199,7 +216,7 @@ impl CodeEditorWidget {
                             cell_w: GLYPH_WIDTH as u16,
                             cell_h: self.line_height_px as u16,
                             fg_argb: swatches.fg_primary,
-                            bg_argb: swatches.bg_canvas,
+                            bg_argb: row_bg,
                             glyph_offset: glyph_cursor,
                             glyph_len: char_len,
                         },
@@ -274,5 +291,40 @@ impl A11yNodeSpec for CodeEditorWidget {
 
     fn a11y_label(&self) -> &str {
         &self.label
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn active_caret_line_emits_recessed_highlight_fill() {
+        let editor = CodeEditorWidget::new(
+            1,
+            "Editor",
+            vec!["line zero".to_owned(), "line one".to_owned()],
+            64,
+        );
+        let bounds = Rect::new(0, 0, 320, 64);
+        let swatches = theme_swatches(SbcThemeId::SharbhDark);
+        let mut list = SrxDisplayList::new();
+        let Ok(stats) = editor.paint(bounds, SbcThemeId::SharbhDark, &mut list) else {
+            panic!("editor paint failed");
+        };
+        assert_eq!(stats.visible_lines, 2);
+        assert_eq!(stats.glyph_slab_lines, 2);
+        let has_active_fill = list.ops().iter().any(|t| {
+            t.band == RenderBand::Chrome
+                && matches!(
+                    t.op,
+                    DisplayOp::FillRect {
+                        rect,
+                        color_argb,
+                        radius_px: 0,
+                    } if rect.y == bounds.y && color_argb == swatches.bg_recessed
+                )
+        });
+        assert!(has_active_fill, "missing active caret-line highlight fill");
     }
 }

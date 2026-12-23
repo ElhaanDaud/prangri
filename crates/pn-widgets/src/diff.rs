@@ -110,8 +110,6 @@ impl UnifiedDiffWidget {
         let swatches = theme_swatches(theme);
         let row_h = GLYPH_HEIGHT as u32;
         let content_w = bounds.width.saturating_sub(SCROLLBAR_WIDTH_PX);
-        let added_bg = if cvd_safe { 0xFF14_2B3B } else { 0xFF14_3320 };
-        let removed_bg = if cvd_safe { 0xFF3B_2414 } else { 0xFF3B_1418 };
 
         list.push(
             RenderBand::Chrome,
@@ -144,12 +142,7 @@ impl UnifiedDiffWidget {
             let y_rel = i64::from(line_y_doc) - i64::from(scroll_y);
             let y = bounds.y.saturating_add(y_rel as i32);
             let row_rect = Rect::new(bounds.x, y, content_w, row_h);
-            let row_bg = match line.kind {
-                DiffLineKind::Context => swatches.bg_canvas,
-                DiffLineKind::Added => added_bg,
-                DiffLineKind::Removed => removed_bg,
-                DiffLineKind::HunkHeader => swatches.bg_recessed,
-            };
+            let row_bg = diff_row_bg(theme, line.kind, cvd_safe);
 
             list.push(
                 RenderBand::Chrome,
@@ -195,6 +188,28 @@ impl UnifiedDiffWidget {
     }
 }
 
+/// Returns a polarity-aware, optionally CVD-safe `0xAARRGGBB` row background for `kind`.
+#[must_use]
+pub const fn diff_row_bg(theme: SbcThemeId, kind: DiffLineKind, cvd_safe: bool) -> u32 {
+    let swatches = theme_swatches(theme);
+    match kind {
+        DiffLineKind::Context => swatches.bg_canvas,
+        DiffLineKind::HunkHeader => swatches.bg_recessed,
+        DiffLineKind::Added => match (theme.is_dark(), cvd_safe) {
+            (true, false) => 0xFF14_3320,
+            (true, true) => 0xFF14_2B3B,
+            (false, false) => 0xFFDC_F5E4,
+            (false, true) => 0xFFDB_EEF9,
+        },
+        DiffLineKind::Removed => match (theme.is_dark(), cvd_safe) {
+            (true, false) => 0xFF3B_1418,
+            (true, true) => 0xFF3B_2414,
+            (false, false) => 0xFFFC_E2E4,
+            (false, true) => 0xFFFB_E9D8,
+        },
+    }
+}
+
 impl A11yNodeSpec for UnifiedDiffWidget {
     fn a11y_id(&self) -> u64 {
         self.a11y_id
@@ -206,5 +221,33 @@ impl A11yNodeSpec for UnifiedDiffWidget {
 
     fn a11y_label(&self) -> &str {
         &self.label
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use pn_sbc::{ALL_THEMES, quantized_contrast_ratio};
+
+    #[test]
+    fn diff_row_bg_meets_wcag_contrast_across_all_44_states() {
+        assert_ne!(
+            diff_row_bg(SbcThemeId::SharbhLight, DiffLineKind::Added, false),
+            diff_row_bg(SbcThemeId::SharbhDark, DiffLineKind::Added, false)
+        );
+        for theme in ALL_THEMES {
+            let fg = theme_swatches(theme).fg_primary;
+            let min_ratio = if theme.is_high_contrast() { 7.0 } else { 4.5 };
+            for cvd_safe in [false, true] {
+                for kind in [DiffLineKind::Added, DiffLineKind::Removed] {
+                    let bg = diff_row_bg(theme, kind, cvd_safe);
+                    let ratio = quantized_contrast_ratio(fg, bg);
+                    assert!(
+                        ratio >= min_ratio,
+                        "{theme:?} cvd={cvd_safe} {kind:?} contrast {ratio:.2} < {min_ratio:.1}"
+                    );
+                }
+            }
+        }
     }
 }

@@ -99,7 +99,7 @@ impl SafetyCapsuleCard {
         &self.summary
     }
 
-    /// Emits shadow (except `ShunyaDark`), sealed border, fill, header, and optional `Esc` hint.
+    /// Emits shadow (when permitted by theme), sealed border, fill, header, and optional `Esc` hint.
     pub fn paint(
         &self,
         bounds: Rect,
@@ -115,7 +115,7 @@ impl SafetyCapsuleCard {
         let fg = palette.get(badge.fg_lut_idx).unwrap_or(0xFFFF_FFFF);
         let border = palette.get(badge.border_lut_idx).unwrap_or(0xFFFF_D166);
 
-        if theme != SbcThemeId::ShunyaDark {
+        if theme.allows_elevation_shadow() {
             list.push(
                 RenderBand::Overlay,
                 DisplayOp::ShadowRect {

@@ -10,7 +10,7 @@ pub mod safety;
 pub mod thread;
 pub mod viewport;
 
-pub use diff::{DiffLine, DiffLineKind, DiffSummary, UnifiedDiffWidget};
+pub use diff::{DiffLine, DiffLineKind, DiffSummary, UnifiedDiffWidget, diff_row_bg};
 pub use editor::{CaretPos, CodeEditorWidget, EditorPaintStats};
 pub use palette::{CommandPaletteWidget, PaletteItem, ScoredMatch, fuzzy_score};
 pub use safety::{

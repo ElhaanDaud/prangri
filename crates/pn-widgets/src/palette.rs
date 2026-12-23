@@ -158,15 +158,17 @@ impl CommandPaletteWidget {
         let swatches = theme_swatches(theme);
         let row_h = (GLYPH_HEIGHT as u32).saturating_add(4);
 
-        list.push(
-            RenderBand::Overlay,
-            DisplayOp::ShadowRect {
-                rect: bounds,
-                spread_px: 2,
-                blur_px: 6,
-                color_argb: 0x8800_0000,
-            },
-        )?;
+        if theme.allows_elevation_shadow() {
+            list.push(
+                RenderBand::Overlay,
+                DisplayOp::ShadowRect {
+                    rect: bounds,
+                    spread_px: 2,
+                    blur_px: 6,
+                    color_argb: 0x8800_0000,
+                },
+            )?;
+        }
         list.push(
             RenderBand::Overlay,
             DisplayOp::FillRect {
@@ -175,19 +177,46 @@ impl CommandPaletteWidget {
                 radius_px: 6,
             },
         )?;
+        let frame_border = if theme.is_high_contrast() {
+            swatches.fg_primary
+        } else {
+            swatches.border
+        };
+        list.push(
+            RenderBand::Overlay,
+            DisplayOp::HairlineRule {
+                x0: bounds.x,
+                y0: bounds.y,
+                x1: bounds.x.saturating_add(bounds.width as i32),
+                y1: bounds.y,
+                color_argb: frame_border,
+            },
+        )?;
 
         let bar_h = row_h.min(bounds.height);
+        let bar_rect = Rect::new(
+            bounds.x.saturating_add(4),
+            bounds.y.saturating_add(4),
+            bounds.width.saturating_sub(8),
+            bar_h.saturating_sub(4),
+        );
         list.push(
             RenderBand::Overlay,
             DisplayOp::FillRect {
-                rect: Rect::new(
-                    bounds.x.saturating_add(4),
-                    bounds.y.saturating_add(4),
-                    bounds.width.saturating_sub(8),
-                    bar_h.saturating_sub(4),
-                ),
+                rect: bar_rect,
                 color_argb: swatches.bg_canvas,
                 radius_px: 4,
+            },
+        )?;
+        let bar_bottom = bar_rect.y.saturating_add(bar_rect.height as i32);
+        list.push(
+            RenderBand::Overlay,
+            DisplayOp::HairlineRule {
+                x0: bar_rect.x,
+                y0: bar_bottom,
+                x1: bar_rect.x.saturating_add(bar_rect.width as i32),
+                y1: bar_bottom,
+                color_argb: swatches.accent,
             },
         )?;
 
@@ -268,5 +297,60 @@ impl A11yNodeSpec for CommandPaletteWidget {
 
     fn a11y_label(&self) -> &str {
         &self.label
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn palette_gates_shadow_rect_and_emits_focus_hairline() {
+        let palette = CommandPaletteWidget::new(
+            1,
+            "Command Palette",
+            vec![PaletteItem {
+                id: 1,
+                label: "Open Settings".to_owned(),
+                shortcut: "Cmd+,".to_owned(),
+                category: "Appearance".to_owned(),
+            }],
+            8,
+        );
+        let bounds = Rect::new(0, 0, 320, 180);
+
+        for blocked_theme in [
+            SbcThemeId::ShunyaDark,
+            SbcThemeId::HcDark,
+            SbcThemeId::HcLight,
+        ] {
+            let mut list = SrxDisplayList::new();
+            let painted = palette.paint(bounds, blocked_theme, &mut list);
+            assert!(painted.is_ok());
+            assert!(
+                !list
+                    .ops()
+                    .iter()
+                    .any(|t| matches!(t.op, DisplayOp::ShadowRect { .. })),
+                "unexpected shadow on {blocked_theme:?}"
+            );
+            assert!(
+                list.ops()
+                    .iter()
+                    .any(|t| matches!(t.op, DisplayOp::HairlineRule { .. })),
+                "missing hairline on {blocked_theme:?}"
+            );
+        }
+
+        let mut list = SrxDisplayList::new();
+        let painted = palette.paint(bounds, SbcThemeId::SharbhDark, &mut list);
+        assert!(painted.is_ok());
+        assert_eq!(
+            list.ops()
+                .iter()
+                .filter(|t| matches!(t.op, DisplayOp::ShadowRect { .. }))
+                .count(),
+            1
+        );
     }
 }
