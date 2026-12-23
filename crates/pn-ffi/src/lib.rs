@@ -17,6 +17,8 @@ use std::panic::{AssertUnwindSafe, UnwindSafe, catch_unwind};
 #[allow(unsafe_code)]
 pub mod wave2;
 
+pub mod wave3;
+
 /// Canonical ABI version shared across all Wave 2 Shulni C11 headers.
 pub const SRX_ABI_VERSION: u32 = 1;
 

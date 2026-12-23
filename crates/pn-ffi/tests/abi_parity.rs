@@ -1043,3 +1043,364 @@ fn catch_unwind_guard_traps_panics_cleanly() {
         );
     }
 }
+
+fn wave3_rust_layouts() -> BTreeMap<&'static str, StructLayout> {
+    use pn_ffi::wave3::*;
+    let mut m = BTreeMap::new();
+    m.insert(
+        "srx_slice_t",
+        StructLayout {
+            size: size_of::<SrxSlice>(),
+            offsets: &[
+                ("arena_id", offset_of!(SrxSlice, arena_id)),
+                ("offset", offset_of!(SrxSlice, offset)),
+                ("len", offset_of!(SrxSlice, len)),
+                ("reserved", offset_of!(SrxSlice, reserved)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_arr_u8_4096_t",
+        StructLayout {
+            size: size_of::<SrxArrU8_4096>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u32_64_t",
+        StructLayout {
+            size: size_of::<SrxArrU32_64>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u8_64_t",
+        StructLayout {
+            size: size_of::<SrxArrU8_64>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u32_256_t",
+        StructLayout {
+            size: size_of::<SrxArrU32_256>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u64_32_t",
+        StructLayout {
+            size: size_of::<SrxArrU64_32>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u8_32_t",
+        StructLayout {
+            size: size_of::<SrxArrU8_32>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u64_64_t",
+        StructLayout {
+            size: size_of::<SrxArrU64_64>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u32_16_t",
+        StructLayout {
+            size: size_of::<SrxArrU32_16>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u8_16_t",
+        StructLayout {
+            size: size_of::<SrxArrU8_16>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arena__FrameSlab4096_t",
+        StructLayout {
+            size: size_of::<SrxFrameSlab4096>(),
+            offsets: &[
+                ("arena_id", offset_of!(SrxFrameSlab4096, arena_id)),
+                ("cursor", offset_of!(SrxFrameSlab4096, cursor)),
+                ("peak", offset_of!(SrxFrameSlab4096, peak)),
+                ("resets", offset_of!(SrxFrameSlab4096, resets)),
+                ("oom_rejects", offset_of!(SrxFrameSlab4096, oom_rejects)),
+                ("buf", offset_of!(SrxFrameSlab4096, buf)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_arena__FrameSlice_t",
+        StructLayout {
+            size: size_of::<SrxFrameSlice>(),
+            offsets: &[
+                ("arena_id", offset_of!(SrxFrameSlice, arena_id)),
+                ("offset", offset_of!(SrxFrameSlice, offset)),
+                ("len", offset_of!(SrxFrameSlice, len)),
+                ("reserved", offset_of!(SrxFrameSlice, reserved)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_epoch__ObserverTable64_t",
+        StructLayout {
+            size: size_of::<SrxObserverTable64>(),
+            offsets: &[
+                ("workspace", offset_of!(SrxObserverTable64, workspace)),
+                ("live_count", offset_of!(SrxObserverTable64, live_count)),
+                (
+                    "total_reclaimed",
+                    offset_of!(SrxObserverTable64, total_reclaimed),
+                ),
+                ("panes", offset_of!(SrxObserverTable64, panes)),
+                ("gens", offset_of!(SrxObserverTable64, gens)),
+                ("live", offset_of!(SrxObserverTable64, live)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_intent__IntentItem_t",
+        StructLayout {
+            size: size_of::<SrxIntentItem>(),
+            offsets: &[
+                ("op_tag", offset_of!(SrxIntentItem, op_tag)),
+                ("payload", offset_of!(SrxIntentItem, payload)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_intent__IntentRing256_t",
+        StructLayout {
+            size: size_of::<SrxIntentRing256>(),
+            offsets: &[
+                ("ops", offset_of!(SrxIntentRing256, ops)),
+                ("payloads", offset_of!(SrxIntentRing256, payloads)),
+                ("head", offset_of!(SrxIntentRing256, head)),
+                ("tail", offset_of!(SrxIntentRing256, tail)),
+                ("len", offset_of!(SrxIntentRing256, len)),
+                ("draining", offset_of!(SrxIntentRing256, draining)),
+                ("total_pushed", offset_of!(SrxIntentRing256, total_pushed)),
+                ("total_drained", offset_of!(SrxIntentRing256, total_drained)),
+                ("rejected_full", offset_of!(SrxIntentRing256, rejected_full)),
+                (
+                    "rejected_reentrant",
+                    offset_of!(SrxIntentRing256, rejected_reentrant),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_res_arena__FrameSlice_arena__ArenaErr_t",
+        StructLayout {
+            size: size_of::<SrxResFrameSliceArenaErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_u32_arena__ArenaErr_t",
+        StructLayout {
+            size: size_of::<SrxResU32ArenaErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_u8_arena__ArenaErr_t",
+        StructLayout {
+            size: size_of::<SrxResU8ArenaErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_handle_u64_epoch__EpochErr_t",
+        StructLayout {
+            size: size_of::<SrxResHandleU64EpochErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_u32_intent__IntentErr_t",
+        StructLayout {
+            size: size_of::<SrxResU32IntentErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_intent__IntentItem_intent__IntentErr_t",
+        StructLayout {
+            size: size_of::<SrxResIntentItemIntentErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_overlay__OverlayStack32_t",
+        StructLayout {
+            size: size_of::<SrxOverlayStack32>(),
+            offsets: &[
+                ("ids", offset_of!(SrxOverlayStack32, ids)),
+                ("orders", offset_of!(SrxOverlayStack32, orders)),
+                ("layers", offset_of!(SrxOverlayStack32, layers)),
+                ("traps_focus", offset_of!(SrxOverlayStack32, traps_focus)),
+                ("len", offset_of!(SrxOverlayStack32, len)),
+                ("next_order", offset_of!(SrxOverlayStack32, next_order)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_signals__SignalGraph64_t",
+        StructLayout {
+            size: size_of::<SrxSignalGraph64>(),
+            offsets: &[
+                ("owners", offset_of!(SrxSignalGraph64, owners)),
+                ("values", offset_of!(SrxSignalGraph64, values)),
+                ("live", offset_of!(SrxSignalGraph64, live)),
+                ("dep_mask", offset_of!(SrxSignalGraph64, dep_mask)),
+                ("parent_mask", offset_of!(SrxSignalGraph64, parent_mask)),
+                ("live_count", offset_of!(SrxSignalGraph64, live_count)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_tv__TvGrid16_t",
+        StructLayout {
+            size: size_of::<SrxTvGrid16>(),
+            offsets: &[
+                ("cols", offset_of!(SrxTvGrid16, cols)),
+                ("rows", offset_of!(SrxTvGrid16, rows)),
+                ("count", offset_of!(SrxTvGrid16, count)),
+                ("has_focus", offset_of!(SrxTvGrid16, has_focus)),
+                ("focused_id", offset_of!(SrxTvGrid16, focused_id)),
+                ("ids", offset_of!(SrxTvGrid16, ids)),
+                ("tx", offset_of!(SrxTvGrid16, tx)),
+                ("ty", offset_of!(SrxTvGrid16, ty)),
+                ("cw", offset_of!(SrxTvGrid16, cw)),
+                ("ch", offset_of!(SrxTvGrid16, ch)),
+                ("stale", offset_of!(SrxTvGrid16, stale)),
+                ("occ", offset_of!(SrxTvGrid16, occ)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_res_u32_overlay__OverlayErr_t",
+        StructLayout {
+            size: size_of::<SrxResU32OverlayErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_u64_overlay__OverlayErr_t",
+        StructLayout {
+            size: size_of::<SrxResU64OverlayErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_u32_signals__SignalErr_t",
+        StructLayout {
+            size: size_of::<SrxResU32SignalErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_u64_signals__SignalErr_t",
+        StructLayout {
+            size: size_of::<SrxResU64SignalErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_tv__TvGrid16_tv__TvErr_t",
+        StructLayout {
+            size: size_of::<SrxResTvGrid16TvErr>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_res_u32_tv__TvErr_t",
+        StructLayout {
+            size: size_of::<SrxResU32TvErr>(),
+            offsets: &[],
+        },
+    );
+    m
+}
+
+#[test]
+fn all_wave3_c11_headers_match_rust_mirrors() -> Result<(), String> {
+    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .map_err(|e| format!("canonicalize repo root: {e}"))?;
+    let layouts = wave3_rust_layouts();
+    let mut size_checks = 0usize;
+    let mut offset_checks = 0usize;
+
+    for pkg in ["pn_seam", "pn_core"] {
+        let header_path = repo_root.join(format!("wave3/{pkg}/abi/{pkg}.h"));
+        let src = fs::read_to_string(&header_path)
+            .map_err(|e| format!("read {}: {e}", header_path.display()))?;
+        assert!(
+            src.contains(&format!("#define SRX_ABI_VERSION {SRX_ABI_VERSION}u")),
+            "{}: missing SRX_ABI_VERSION == {SRX_ABI_VERSION}u",
+            header_path.display()
+        );
+
+        for line in src.lines() {
+            let t = line.trim();
+            if let Some(rest) = t.strip_prefix("_Static_assert(sizeof(") {
+                let Some((ty_name, rhs_part)) = rest.split_once(") ==") else {
+                    return Err(format!("malformed sizeof assert: {t}"));
+                };
+                let Some((num_raw, _)) = rhs_part.split_once(',') else {
+                    return Err(format!("malformed sizeof assert rhs: {t}"));
+                };
+                let c_size = parse_u_lit(num_raw)?;
+                let Some(rust) = layouts.get(ty_name.trim()) else {
+                    return Err(format!(
+                        "missing Rust mirror for Wave 3 C struct '{ty_name}'"
+                    ));
+                };
+                assert_eq!(rust.size, c_size, "{pkg}: size mismatch for {ty_name}");
+                size_checks += 1;
+            } else if let Some(rest) = t.strip_prefix("_Static_assert(offsetof(") {
+                let Some((pair, rhs_part)) = rest.split_once(") ==") else {
+                    return Err(format!("malformed offsetof assert: {t}"));
+                };
+                let Some((ty_name, field_name)) = pair.split_once(',') else {
+                    return Err(format!("malformed offsetof target: {t}"));
+                };
+                let Some((num_raw, _)) = rhs_part.split_once(',') else {
+                    return Err(format!("malformed offsetof rhs: {t}"));
+                };
+                let c_off = parse_u_lit(num_raw)?;
+                let ty = ty_name.trim();
+                let field = field_name.trim();
+                let Some(rust) = layouts.get(ty) else {
+                    return Err(format!("missing Rust mirror for Wave 3 C struct '{ty}'"));
+                };
+                let Some((_, r_off)) = rust.offsets.iter().find(|(n, _)| *n == field) else {
+                    return Err(format!("missing Rust offset entry for {ty}.{field}"));
+                };
+                assert_eq!(*r_off, c_off, "{pkg}: offset mismatch for {ty}.{field}");
+                offset_checks += 1;
+            }
+        }
+    }
+
+    assert!(
+        size_checks >= layouts.len(),
+        "checked {size_checks} Wave 3 sizes, expected >= {}",
+        layouts.len()
+    );
+    assert!(
+        offset_checks >= 45,
+        "expected >= 45 Wave 3 offset checks, got {offset_checks}"
+    );
+    Ok(())
+}

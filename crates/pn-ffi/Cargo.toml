@@ -5,11 +5,12 @@ edition = "2024"
 rust-version = "1.92.0"
 license = "Apache-2.0"
 repository = "https://github.com/SharbhDev/prangri"
-description = "Isolated deny(unsafe_code) C11 ABI mirror, catch_unwind trampoline, and opt-in Wave 2 Shulni link leaf for Prangri."
+description = "Isolated deny(unsafe_code) C11 ABI mirror, catch_unwind trampoline, and opt-in Wave 2/3 Shulni link leaf for Prangri."
 
 [features]
 default = []
 link-wave2 = []
+link-wave3 = []
 
 [[bin]]
 name = "pn-ffi-bench"

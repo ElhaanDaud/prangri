@@ -1,0 +1,224 @@
+//! Live dual-run parity tests comparing linked Wave 3 Shulni packages
+//! (`wave3/pn_seam`, `wave3/pn_core`) against the pure-Rust oracle crates.
+
+#![cfg(feature = "link-wave3")]
+
+use pn_core::{NormalizedTileGrid, OverlayDispatcher, OverlayEntry, OverlayLayer, Rect, TileSlot};
+use pn_ffi::wave3::{core as sn_core, seam as sn_seam};
+use pn_layout::{OwnerId, SignalGraph};
+use pn_sbc::{PaneId, WorkspaceKind};
+use pn_seam::{FrameArena, IntentQueue, MAX_INTENT_QUEUE, PaneEpochArena, UiIntent};
+
+#[test]
+fn pn_seam_dual_run_matches_rust_oracle() -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(sn_seam::g11_ring_fifo_verify(), 1);
+    assert_eq!(sn_seam::slab_rw_verify(), 1);
+    assert_eq!(sn_seam::w4_morph_50_verify(), 1);
+
+    // G11 IntentQueue FIFO, cap=256 overflow, and re-entrant drain rejection.
+    let mut r_q = IntentQueue::new();
+    let mut s_q = sn_seam::intent_ring_new();
+    for i in 0..MAX_INTENT_QUEUE {
+        r_q.push(UiIntent::InsertChar {
+            pane: PaneId::Editor,
+            col: i as u32,
+            row: 0,
+            ch: 'x',
+        })?;
+        assert!(sn_seam::intent_ring_push(&mut s_q, 1, i as u32).is_ok());
+    }
+    assert!(
+        r_q.push(UiIntent::InsertChar {
+            pane: PaneId::Editor,
+            col: 0,
+            row: 0,
+            ch: 'y',
+        })
+        .is_err()
+    );
+    assert!(sn_seam::intent_ring_push(&mut s_q, 1, 999).is_err());
+    assert_eq!(r_q.len(), sn_seam::intent_ring_len(&s_q) as usize);
+
+    assert!(sn_seam::intent_ring_begin_drain(&mut s_q).is_ok());
+    assert!(sn_seam::intent_ring_begin_drain(&mut s_q).is_err());
+    let mut drained = 0usize;
+    while drained < MAX_INTENT_QUEUE {
+        let item = sn_seam::intent_ring_pop(&mut s_q).map_err(|e| format!("pop err {e}"))?;
+        assert_eq!(item.payload, drained as u32);
+        drained += 1;
+    }
+    assert_eq!(sn_seam::intent_ring_finish_drain(&mut s_q), 0);
+
+    // FrameArena allocation, read/write, and reset parity.
+    let mut r_arena = FrameArena::new(4096);
+    let mut s_slab = sn_seam::frame_slab_new(7);
+    let payload = [0xABu8; 64];
+    let _ = r_arena.alloc_bytes(&payload)?;
+    let slice =
+        sn_seam::frame_slab_alloc_zeroed(&mut s_slab, 64).map_err(|e| format!("alloc err {e}"))?;
+    assert_eq!(
+        r_arena.capacity() - r_arena.used(),
+        sn_seam::frame_slab_remaining(&s_slab) as usize
+    );
+    assert!(sn_seam::frame_slab_write_u8(&mut s_slab, slice, 12, 0xAB).is_ok());
+    assert_eq!(sn_seam::frame_slab_read_u8(&s_slab, slice, 12), Ok(0xAB));
+    r_arena.reset();
+    sn_seam::frame_slab_reset(&mut s_slab);
+    assert_eq!(r_arena.used(), s_slab.cursor as usize);
+
+    // W4 PaneEpochArena morph_workspace reclamation parity across 50 morphs.
+    let mut r_epoch = PaneEpochArena::new(WorkspaceKind::ThreadFirst);
+    let mut s_epoch = sn_seam::observer_table_new(0);
+    for step in 0..50u32 {
+        let r_h = r_epoch.register_observer(PaneId::Terminal);
+        let s_h = sn_seam::observer_register(&mut s_epoch, PaneId::Terminal as u32)
+            .map_err(|e| format!("register err {e}"))?;
+        assert_eq!(
+            r_epoch.is_live(r_h),
+            sn_seam::observer_is_live(&s_epoch, s_h)
+        );
+        let next_ws = if step % 2 == 0 {
+            WorkspaceKind::IdeFull
+        } else {
+            WorkspaceKind::ThreadFirst
+        };
+        let r_reclaimed = r_epoch.morph_workspace(next_ws);
+        let s_reclaimed = sn_seam::observer_morph_workspace(&mut s_epoch, (step % 2) + 1);
+        assert_eq!(r_reclaimed, s_reclaimed as usize);
+        assert_eq!(
+            r_epoch.is_live(r_h),
+            sn_seam::observer_is_live(&s_epoch, s_h)
+        );
+    }
+    assert_eq!(r_epoch.active_observer_count(), s_epoch.live_count as usize);
+    assert_eq!(r_epoch.total_reclaimed(), s_epoch.total_reclaimed);
+    Ok(())
+}
+
+#[test]
+fn pn_core_dual_run_matches_rust_oracle() -> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(sn_core::g12_signals_verify(), 1);
+    assert_eq!(sn_core::inv_gui_08_overlay_verify(), 1);
+    assert_eq!(sn_core::ver_surf_50_tv_scc_verify(), 1);
+
+    // G12 SignalGraph cycle detection, propagation count, and owner disposal.
+    let mut r_sig = SignalGraph::new();
+    let mut s_sig = sn_core::signal_graph_new();
+    let r0 = r_sig.create_signal(OwnerId(1), 10)?;
+    let r1 = r_sig.create_signal(OwnerId(2), 20)?;
+    let r2 = r_sig.create_signal(OwnerId(2), 30)?;
+    let s0 = sn_core::signal_create(&mut s_sig, 1, 10).map_err(|e| format!("sig err {e}"))?;
+    let s1 = sn_core::signal_create(&mut s_sig, 2, 20).map_err(|e| format!("sig err {e}"))?;
+    let s2 = sn_core::signal_create(&mut s_sig, 2, 30).map_err(|e| format!("sig err {e}"))?;
+    assert!(r_sig.add_dependency(r0, r0).is_err());
+    assert!(sn_core::signal_add_dep(&mut s_sig, s0, s0).is_err());
+    r_sig.add_dependency(r1, r0)?;
+    r_sig.add_dependency(r2, r1)?;
+    assert!(sn_core::signal_add_dep(&mut s_sig, s1, s0).is_ok());
+    assert!(sn_core::signal_add_dep(&mut s_sig, s2, s1).is_ok());
+    assert!(r_sig.add_dependency(r0, r2).is_err());
+    assert!(sn_core::signal_add_dep(&mut s_sig, s0, s2).is_err());
+    let r_dirty = r_sig.set(r0, 99)?;
+    let s_mask = sn_core::signal_set(&mut s_sig, s0, 99).map_err(|e| format!("set err {e}"))?;
+    assert_eq!(r_dirty.len(), s_mask.count_ones() as usize);
+    assert_eq!(
+        r_sig.dispose_owner(OwnerId(2)),
+        sn_core::signal_dispose_owner(&mut s_sig, 2) as usize
+    );
+    assert_eq!(r_sig.len(), s_sig.live_count as usize);
+    assert!(sn_core::signal_get(&s_sig, s1).is_err());
+
+    // INV-GUI-08 OverlayDispatcher WebView occlusion and modal focus owner.
+    let mut r_ov = OverlayDispatcher::new();
+    let mut s_ov = sn_core::overlay_stack_new();
+    let b = Rect::new(0, 0, 200, 100);
+    r_ov.push(OverlayEntry {
+        id: 10,
+        layer: OverlayLayer::EmbeddedWebView,
+        title: "web".into(),
+        bounds: b,
+        traps_focus: false,
+    })?;
+    assert!(
+        sn_core::overlay_push(&mut s_ov, 10, OverlayLayer::EmbeddedWebView as u8, false).is_ok()
+    );
+    assert_eq!(
+        r_ov.is_webview_occluded(),
+        sn_core::overlay_is_webview_occluded(&s_ov)
+    );
+    r_ov.push(OverlayEntry {
+        id: 20,
+        layer: OverlayLayer::CommandPalette,
+        title: "pal".into(),
+        bounds: b,
+        traps_focus: true,
+    })?;
+    assert!(sn_core::overlay_push(&mut s_ov, 20, OverlayLayer::CommandPalette as u8, true).is_ok());
+    r_ov.push(OverlayEntry {
+        id: 30,
+        layer: OverlayLayer::SafetyModal,
+        title: "safe".into(),
+        bounds: b,
+        traps_focus: true,
+    })?;
+    assert!(sn_core::overlay_push(&mut s_ov, 30, OverlayLayer::SafetyModal as u8, true).is_ok());
+    assert_eq!(
+        r_ov.is_webview_occluded(),
+        sn_core::overlay_is_webview_occluded(&s_ov)
+    );
+    assert_eq!(
+        r_ov.active_focus_owner(),
+        sn_core::overlay_active_focus_owner(&s_ov).ok()
+    );
+    let _ = r_ov.dismiss(30);
+    assert!(sn_core::overlay_dismiss(&mut s_ov, 30).is_ok());
+    assert_eq!(
+        r_ov.active_focus_owner(),
+        sn_core::overlay_active_focus_owner(&s_ov).ok()
+    );
+
+    // VER-SURF-50 NormalizedTileGrid SCC and offline stale focus retention.
+    let tiles = vec![
+        TileSlot {
+            id: 1,
+            col: 0,
+            row: 0,
+            col_span: 2,
+            row_span: 1,
+            stale: false,
+        },
+        TileSlot {
+            id: 2,
+            col: 0,
+            row: 1,
+            col_span: 1,
+            row_span: 1,
+            stale: false,
+        },
+        TileSlot {
+            id: 3,
+            col: 1,
+            row: 1,
+            col_span: 1,
+            row_span: 1,
+            stale: false,
+        },
+    ];
+    let mut r_grid = NormalizedTileGrid::new(2, 2, tiles)?;
+    let mut s_grid = sn_core::tv_grid_new(2, 2).map_err(|e| format!("tv err {e}"))?;
+    assert!(sn_core::tv_grid_add_tile(&mut s_grid, 1, 0, 0, 2, 1).is_ok());
+    assert!(sn_core::tv_grid_add_tile(&mut s_grid, 2, 0, 1, 1, 1).is_ok());
+    assert!(sn_core::tv_grid_add_tile(&mut s_grid, 3, 1, 1, 1, 1).is_ok());
+    assert_eq!(
+        r_grid.tarjan_scc_count(),
+        sn_core::tv_grid_scc_count(&s_grid) as usize
+    );
+    assert_eq!(
+        r_grid.is_strongly_connected(),
+        sn_core::tv_grid_is_strongly_connected(&s_grid)
+    );
+    r_grid.update_offline_duration(120);
+    assert_eq!(sn_core::tv_grid_update_offline(&mut s_grid, 120), 3);
+    assert_eq!(r_grid.focused(), Some(s_grid.focused_id));
+    Ok(())
+}

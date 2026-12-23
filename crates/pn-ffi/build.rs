@@ -1,5 +1,5 @@
-//! Zero-dependency build script compiling and linking all nine Wave 2 Shulni C11 modules
-//! when the opt-in `link-wave2` Cargo feature is active.
+//! Zero-dependency build script compiling and linking Wave 2 and Wave 3 Shulni C11 artifacts
+//! when the opt-in `link-wave2` or `link-wave3` Cargo features are active.
 //!
 //! Default builds stay standalone and require neither `srx-sn` nor a C compiler.
 
@@ -11,6 +11,7 @@ use std::process::Command;
 const WAVE2_MODULES: &[&str] = &[
     "sbc", "runtime", "layout", "seam", "render", "web", "platform", "widgets", "text", "slab",
 ];
+const WAVE3_PACKAGES: &[&str] = &["pn_seam", "pn_core"];
 
 fn main() {
     if let Err(err) = run() {
@@ -23,12 +24,15 @@ fn run() -> Result<(), String> {
     println!("cargo:rerun-if-env-changed=SRX_SN_BIN");
     println!("cargo:rerun-if-env-changed=CC");
 
-    if env::var_os("CARGO_FEATURE_LINK_WAVE2").is_none() {
+    let link_w2 = env::var_os("CARGO_FEATURE_LINK_WAVE2").is_some();
+    let link_w3 = env::var_os("CARGO_FEATURE_LINK_WAVE3").is_some();
+    if !link_w2 && !link_w3 {
         return Ok(());
     }
 
     let sn_bin_os = env::var_os("SRX_SN_BIN").ok_or_else(|| {
-        "feature `link-wave2` requires SRX_SN_BIN pointing to the `srx-sn` binary".to_string()
+        "features `link-wave2`/`link-wave3` require SRX_SN_BIN pointing to the `srx-sn` binary"
+            .to_string()
     })?;
     let sn_bin = PathBuf::from(sn_bin_os);
     if !sn_bin.is_file() {
@@ -55,6 +59,21 @@ fn run() -> Result<(), String> {
         .ok_or_else(|| "OUT_DIR is not set".to_string())?;
     let cc = env::var_os("CC").unwrap_or_else(|| "cc".into());
 
+    if link_w2 {
+        build_wave2(&sn_bin, &cc, repo_root, &out_dir)?;
+    }
+    if link_w3 {
+        build_wave3(&sn_bin, &cc, repo_root, &out_dir)?;
+    }
+    Ok(())
+}
+
+fn build_wave2(
+    sn_bin: &Path,
+    cc: &std::ffi::OsStr,
+    repo_root: &Path,
+    out_dir: &Path,
+) -> Result<(), String> {
     let mut objects = Vec::with_capacity(WAVE2_MODULES.len());
     for module in WAVE2_MODULES {
         let src = repo_root
@@ -77,7 +96,7 @@ fn run() -> Result<(), String> {
         fs::create_dir_all(&abi_out_dir)
             .map_err(|e| format!("create dir {}: {e}", abi_out_dir.display()))?;
 
-        let status = Command::new(&sn_bin)
+        let status = Command::new(sn_bin)
             .arg("emit-c11")
             .arg("--out-dir")
             .arg(&c_out_dir)
@@ -90,52 +109,142 @@ fn run() -> Result<(), String> {
             return Err(format!("srx-sn emit-c11 failed for {module}: {status}"));
         }
 
-        let emitted_hdr_path = abi_out_dir.join(format!("{module}.h"));
-        let emitted_hdr = fs::read(&emitted_hdr_path)
-            .map_err(|e| format!("read {}: {e}", emitted_hdr_path.display()))?;
-        let tracked_hdr_bytes =
-            fs::read(&tracked_hdr).map_err(|e| format!("read {}: {e}", tracked_hdr.display()))?;
-        if emitted_hdr != tracked_hdr_bytes {
-            return Err(format!(
-                "ABI header drift detected for wave2/{module}/abi/{module}.h; regenerate and commit header"
-            ));
+        verify_header_and_compile(
+            cc,
+            module,
+            &format!("wave2/{module}/abi/{module}.h"),
+            &tracked_hdr,
+            &abi_out_dir,
+            &c_out_dir.join(format!("{module}.c")),
+            &mod_dir.join(format!("{module}.o")),
+        )?;
+        objects.push(mod_dir.join(format!("{module}.o")));
+    }
+
+    archive_objects(out_dir, "prangri_wave2", &objects)
+}
+
+fn build_wave3(
+    sn_bin: &Path,
+    cc: &std::ffi::OsStr,
+    repo_root: &Path,
+    out_dir: &Path,
+) -> Result<(), String> {
+    let mut objects = Vec::with_capacity(WAVE3_PACKAGES.len());
+    for pkg in WAVE3_PACKAGES {
+        let pkg_root = repo_root.join("wave3").join(pkg);
+        let manifest = pkg_root.join("sn.toml");
+        let lockfile = pkg_root.join("sn.lock");
+        let tracked_hdr = pkg_root.join("abi").join(format!("{pkg}.h"));
+        println!("cargo:rerun-if-changed={}", manifest.display());
+        println!("cargo:rerun-if-changed={}", lockfile.display());
+        println!("cargo:rerun-if-changed={}", tracked_hdr.display());
+
+        let src_dir = pkg_root.join("src");
+        if src_dir.is_dir() {
+            let mut entries = fs::read_dir(&src_dir)
+                .map_err(|e| format!("read dir {}: {e}", src_dir.display()))?
+                .collect::<Result<Vec<_>, _>>()
+                .map_err(|e| format!("iterate dir {}: {e}", src_dir.display()))?;
+            entries.sort_by_key(|e| e.file_name());
+            for entry in entries {
+                let p = entry.path();
+                if p.extension().and_then(|e| e.to_str()) == Some("sn") {
+                    println!("cargo:rerun-if-changed={}", p.display());
+                }
+            }
         }
 
-        let c_file = c_out_dir.join(format!("{module}.c"));
-        let obj_file = mod_dir.join(format!("{module}.o"));
-        let cc_status = Command::new(&cc)
-            .args([
-                "-std=c11",
-                "-pedantic-errors",
-                "-Wall",
-                "-Wextra",
-                "-Werror",
-                "-ffp-contract=off",
-                "-O2",
-                "-I",
-            ])
+        let pkg_out = out_dir.join("wave3").join(pkg);
+        let c_out_dir = pkg_out.join("out");
+        let abi_out_dir = pkg_out.join("abi");
+        fs::create_dir_all(&c_out_dir)
+            .map_err(|e| format!("create dir {}: {e}", c_out_dir.display()))?;
+        fs::create_dir_all(&abi_out_dir)
+            .map_err(|e| format!("create dir {}: {e}", abi_out_dir.display()))?;
+
+        let status = Command::new(sn_bin)
+            .arg("pkg-emit-c11")
+            .arg("--out-dir")
+            .arg(&c_out_dir)
+            .arg("--abi-dir")
             .arg(&abi_out_dir)
-            .arg("-c")
-            .arg(&c_file)
-            .arg("-o")
-            .arg(&obj_file)
+            .arg(&manifest)
             .status()
-            .map_err(|e| format!("run C compiler for {module}: {e}"))?;
-        if !cc_status.success() {
-            return Err(format!("C compilation failed for {module}: {cc_status}"));
+            .map_err(|e| format!("run {} pkg-emit-c11 for {pkg}: {e}", sn_bin.display()))?;
+        if !status.success() {
+            return Err(format!("srx-sn pkg-emit-c11 failed for {pkg}: {status}"));
         }
 
+        let obj_file = pkg_out.join(format!("{pkg}.o"));
+        verify_header_and_compile(
+            cc,
+            pkg,
+            &format!("wave3/{pkg}/abi/{pkg}.h"),
+            &tracked_hdr,
+            &abi_out_dir,
+            &c_out_dir.join(format!("{pkg}.c")),
+            &obj_file,
+        )?;
         objects.push(obj_file);
     }
 
-    let archive = out_dir.join("libprangri_wave2.a");
+    archive_objects(out_dir, "prangri_wave3", &objects)
+}
+
+fn verify_header_and_compile(
+    cc: &std::ffi::OsStr,
+    label: &str,
+    rel_hdr: &str,
+    tracked_hdr: &Path,
+    abi_out_dir: &Path,
+    c_file: &Path,
+    obj_file: &Path,
+) -> Result<(), String> {
+    let emitted_hdr_path = abi_out_dir.join(format!("{label}.h"));
+    let emitted_hdr = fs::read(&emitted_hdr_path)
+        .map_err(|e| format!("read {}: {e}", emitted_hdr_path.display()))?;
+    let tracked_hdr_bytes =
+        fs::read(tracked_hdr).map_err(|e| format!("read {}: {e}", tracked_hdr.display()))?;
+    if emitted_hdr != tracked_hdr_bytes {
+        return Err(format!(
+            "ABI header drift detected for {rel_hdr}; regenerate and commit header"
+        ));
+    }
+
+    let cc_status = Command::new(cc)
+        .args([
+            "-std=c11",
+            "-pedantic-errors",
+            "-Wall",
+            "-Wextra",
+            "-Werror",
+            "-ffp-contract=off",
+            "-O2",
+            "-I",
+        ])
+        .arg(abi_out_dir)
+        .arg("-c")
+        .arg(c_file)
+        .arg("-o")
+        .arg(obj_file)
+        .status()
+        .map_err(|e| format!("run C compiler for {label}: {e}"))?;
+    if !cc_status.success() {
+        return Err(format!("C compilation failed for {label}: {cc_status}"));
+    }
+    Ok(())
+}
+
+fn archive_objects(out_dir: &Path, lib_name: &str, objects: &[PathBuf]) -> Result<(), String> {
+    let archive = out_dir.join(format!("lib{lib_name}.a"));
     if archive.exists() {
         fs::remove_file(&archive).map_err(|e| format!("remove {}: {e}", archive.display()))?;
     }
 
     let mut ar_cmd = Command::new("ar");
     ar_cmd.arg("rcs").arg(&archive);
-    for obj in &objects {
+    for obj in objects {
         ar_cmd.arg(obj);
     }
     let ar_status = ar_cmd
@@ -146,6 +255,6 @@ fn run() -> Result<(), String> {
     }
 
     println!("cargo:rustc-link-search=native={}", out_dir.display());
-    println!("cargo:rustc-link-lib=static=prangri_wave2");
+    println!("cargo:rustc-link-lib=static={lib_name}");
     Ok(())
 }
