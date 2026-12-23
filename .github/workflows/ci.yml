@@ -312,7 +312,7 @@ jobs:
 
   website-deploy:
     name: deploy-website
-    needs: [sbc-parity, rust-workspace, xtask-check, supply-chain, site-check]
+    needs: [xtask-check, supply-chain, site-check]
     if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment:
