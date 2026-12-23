@@ -14,6 +14,7 @@ This directory stores vision briefs, architecture designs, roadmaps, GTM strateg
 | [architecture.md](./architecture.md) | Active | Layered Rust-to-Shulni (`.sn`) topology, `pn-ffi` leaf, and flat-slab C11 ABI design. |
 | [roadmap.md](./roadmap.md) | Active | Release roadmap (`v0.0.1` to `v1.0.0`), `SN-PREREQ-1..3`, and crate retirement matrix. |
 | [gtm.md](./gtm.md) | Active | Four-phase GTM wedge strategy, competitive TCO table, JTBD personas, and switching costs. |
+| [business.md](./business.md) | Proposed | Act-2 business model, zero-royalty `Apache-2.0` boundary, `G14`-gated pricing, and commercial risk frameworks. |
 | [workflows.md](./workflows.md) | Active | Worktree lifecycle, deterministic gates, `pn-site check` governance, and SHA-pinned CI. |
 | [journeys.md](./journeys.md) | Active | Eight end-to-end developer and six-surface user journeys. |
 | [renderer.md](./renderer.md) | Approved | GPU renderer architecture, `StranglerSeam`, and `W1`–`W5` plan. |
