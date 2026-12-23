@@ -11,7 +11,7 @@
 
 Prangri serves every screen: `512 MiB` SBCs, mobile, tablet, desktop, web, and TV.
 
-Today, `probes/sbc/main.sn`, `wave2/sbc/sbc.sn`, `wave2/runtime/runtime.sn`, `wave2/layout/layout.sn`, `wave2/seam/seam.sn`, and `wave2/render/render.sn` run in Shulni (`.sn`). Ten zero-dependency Rust crates (`pn-core`, `pn-diff`, `pn-layout`, `pn-platform`, `pn-render`, `pn-sbc`, `pn-seam`, `pn-shell`, `pn-web`, and `pn-widgets`) supply the bootstrap verification oracle and `20`-gate suite.
+Today, `probes/sbc/main.sn`, `wave2/sbc/sbc.sn`, `wave2/runtime/runtime.sn`, `wave2/layout/layout.sn`, `wave2/seam/seam.sn`, `wave2/render/render.sn`, `wave2/web/web.sn`, and `wave2/platform/platform.sn` run in Shulni (`.sn`). Ten zero-dependency Rust crates (`pn-core`, `pn-diff`, `pn-layout`, `pn-platform`, `pn-render`, `pn-sbc`, `pn-seam`, `pn-shell`, `pn-web`, and `pn-widgets`) supply the bootstrap verification oracle and `20`-gate suite.
 
 Prangri needs one clear runtime language target so every surface converges on Shulni (`.sn`).
 

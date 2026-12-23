@@ -19,7 +19,7 @@ This specification defines the handle-indexed flat-slab C11 ABI shared between *
 
 ## 2. Shared Flat-Slab Slice Handle
 
-All six Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
+All seven Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 
 | Field | C Type | Offset | Role |
 | :--- | :--- | ---: | :--- |
@@ -38,6 +38,7 @@ All six Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 | `wave2/seam` | `wave2/seam/abi/seam.h` | `srx_IntentQueueState_t`, `srx_IntentOpResult_t`, `srx_FrameArenaState_t`, `srx_FrameAllocResult_t`, `srx_PaneEpochState_t`, `srx_RenderGuardState_t` | `sn_intent_queue_*`, `sn_frame_arena_*`, `sn_epoch_*`, `sn_guard_*` |
 | `wave2/render` | `wave2/render/abi/render.h` | `srx_DisplayListState_t`, `srx_RenderBandKind`, `srx_DisplayOpKind`, `srx_DisplayListStatus` | `sn_dl_*`, `sn_argb_blend_source_over`, `sn_fnv1a64_*`, `sn_pixel_max_channel_delta`, `sn_diff_ratio_ppm` |
 | `wave2/web` | `wave2/web/abi/web.h` | `srx_BrowserCapsPod_t`, `srx_WebBundleMetricsPod_t`, `srx_CameraGuardState_t`, `srx_CameraRequestResult_t`, `srx_ImeCaretState_t`, `srx_AriaLiveState_t` | `sn_web_validate_*`, `sn_web_check_*`, `sn_web_camera_*`, `sn_web_ime_*`, `sn_web_aria_*` |
+| `wave2/platform` | `wave2/platform/abi/platform.h` | `srx_PackedViewportHeaderPod_t`, `srx_SeqlockReaderState_t`, `srx_SeqlockStepResult_t`, `srx_KeyChordPod_t`, `srx_TelemetryRateState_t`, `srx_TelemetryDecision_t` | `sn_shm_*`, `sn_clip_*`, `sn_keymap_resolve_default`, `sn_ui_state_validate_header`, `sn_telemetry_*` |
 
 ## 4. Panic, UB, and `SN-PREREQ-2` Rules
 

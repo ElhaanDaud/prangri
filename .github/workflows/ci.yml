@@ -43,13 +43,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: /tmp/shulni/target
-          key: shulni-${{ runner.os }}-2bdabff635c423c5e86bb74861317b8601ccbe9e
+          key: shulni-${{ runner.os }}-ee5c6a8d693c9d7b03dc47c17708f54fb308499a
 
       - name: Build srx-sn from SharbhDev/shulni and verify SBC ABI and UBSan parity
         shell: bash
         run: |
           set -euo pipefail
-          SHULNI_SHA="2bdabff635c423c5e86bb74861317b8601ccbe9e"
+          SHULNI_SHA="ee5c6a8d693c9d7b03dc47c17708f54fb308499a"
           if [ ! -d /tmp/shulni/.git ]; then
             git init /tmp/shulni
             git -C /tmp/shulni remote add origin https://github.com/SharbhDev/shulni.git
@@ -98,7 +98,13 @@ jobs:
           diff -u wave2/web/abi/web.h /tmp/web_w2/abi/web.h
           cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/web_w2/abi /tmp/web_w2/out/web.c wave2/web/web_harness.c -o /tmp/web_w2/web_parity
           /tmp/web_w2/web_parity
-          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2
+          "$SN_BIN" fmt --check wave2/platform/platform.sn
+          "$SN_BIN" check wave2/platform/platform.sn
+          "$SN_BIN" emit-c11 --out-dir /tmp/platform_w2/out --abi-dir /tmp/platform_w2/abi wave2/platform/platform.sn
+          diff -u wave2/platform/abi/platform.h /tmp/platform_w2/abi/platform.h
+          cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/platform_w2/abi /tmp/platform_w2/out/platform.c wave2/platform/platform_harness.c -o /tmp/platform_w2/platform_parity
+          /tmp/platform_w2/platform_parity
+          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2 /tmp/platform_w2
 
   rust-workspace:
     name: rust-${{ matrix.os }}

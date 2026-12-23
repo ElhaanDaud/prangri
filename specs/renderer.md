@@ -119,3 +119,9 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `render.sn`: pure `! {}` Shulni ports of `DisplayListState` (`65_536` ops, `32`-level clip balance, band counters), integer source-over `argb_blend_source_over`, `fnv1a64` hash steps, `pixel_max_channel_delta`, and `diff_ratio_ppm`.
 * `abi/render.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
 * `render_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness verifying clip balance, capacity overflow, exact alpha blending, FNV-1a 64-bit digest, and PPM diff ratios.
+
+## 17. Shulni Platform Boundary and Telemetry Rate Limits (`wave2/platform`)
+
+* `platform.sn`: pure `! {}` Shulni ports of `PackedViewportHeaderPod` seqlock validation (`MAX_SEQLOCK_RETRIES = 4`), clipboard byte/length/image magic quarantine (`INV-GUI-02`), `SafetyModal` keymap isolation, `ui-state.v1.json` header checks (`VER-SURF-29`), and `device_lost` burst rate limiting.
+* `abi/platform.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
+* `platform_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness verifying exact struct sizes, FNV-1a header hash, torn-read exhaustion, SVG blocking, shortcut isolation, and telemetry burst throttling.

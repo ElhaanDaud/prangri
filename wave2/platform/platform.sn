@@ -1,0 +1,298 @@
+pub struct PackedViewportHeaderPod {
+    magic: U32,
+    version: U16,
+    cols: U16,
+    rows: U16,
+    pad0: U16,
+    pad1: U32,
+    generation: U64,
+    payload_len: U64,
+    fnv1a64: U64,
+}
+
+pub struct SeqlockReaderState {
+    has_last_good: Bool,
+    pad0: U8,
+    pad1: U16,
+    consecutive_retries: U32,
+    last_good_generation: U64,
+    last_good_fnv1a64: U64,
+    dropped_stale_frames: U64,
+}
+
+pub struct SeqlockStepResult {
+    state: SeqlockReaderState,
+    status: U32,
+    pad0: U32,
+}
+
+pub struct KeyChordPod {
+    key: U32,
+    ctrl: Bool,
+    alt: Bool,
+    shift: Bool,
+    meta: Bool,
+}
+
+pub struct TelemetryRateState {
+    device_lost_seen: U32,
+    recorded_count: U32,
+    dropped_count: U32,
+    pad0: U32,
+    last_recorded_ms: U64,
+}
+
+pub struct TelemetryDecision {
+    state: TelemetryRateState,
+    accepted: Bool,
+    pad0: U8,
+    pad1: U16,
+    pad2: U32,
+}
+
+pub enum ShmStatus {
+    ShmOk,
+    ShmInvalidMagic,
+    ShmUnsupportedVersion,
+    ShmSizeMismatch,
+    ShmTornRetry,
+    ShmSeqlockExhausted,
+    ShmChecksumMismatch,
+}
+
+pub enum ClipboardStatus {
+    ClipOk,
+    ClipOversizedOrEmpty,
+    ClipControlInjection,
+    ClipBlockedMime,
+    ClipMagicMismatch,
+}
+
+pub enum ClipboardImageMime {
+    MimeUnknown,
+    MimePng,
+    MimeJpeg,
+    MimeWebp,
+    MimeSvgBlocked,
+}
+
+pub enum KeyContextKind {
+    CtxGlobal,
+    CtxEditor,
+    CtxTerminal,
+    CtxSafetyModal,
+}
+
+pub enum KeyCodeKind {
+    KeyOther,
+    KeyTab,
+    KeyBackTab,
+    KeyEnter,
+    KeyEscape,
+    KeyCharB,
+    KeyCharM,
+    KeyCharP,
+}
+
+pub enum KeyActionKind {
+    ActionNone,
+    ActionFocusNext,
+    ActionFocusPrev,
+    ActionToggleRail,
+    ActionMorphWorkspace,
+    ActionOpenCommandPalette,
+    ActionDismissOverlay,
+    ActionConfirmSafetyModal,
+}
+
+pub enum UiStateStatus {
+    UiStateOk,
+    UiStateUnsupportedVersion,
+    UiStateInvalidMode,
+    UiStateRatioOutOfRange,
+}
+
+const PACKED_VIEWPORT_MAGIC: U32 = 1397905494
+
+const PACKED_VIEWPORT_VERSION: U16 = 1
+
+const MAX_SEQLOCK_RETRIES: U32 = 4
+
+const MAX_VIEWPORT_PAYLOAD_BYTES: U64 = 4194304
+
+const MAX_CLIPBOARD_TEXT_BYTES: U64 = 1048576
+
+const MAX_CLIPBOARD_IMAGE_BYTES: U64 = 16777216
+
+const UI_STATE_SCHEMA_VERSION: U32 = 1
+
+const DEVICE_LOST_BURST_LIMIT: U32 = 3
+
+const DEVICE_LOST_RATE_LIMIT_MS: U64 = 1000
+
+const FNV1A_OFFSET_BASIS: U64 = 14695981039346656037
+
+const FNV1A_PRIME: U64 = 1099511628211
+
+fn fnv1a_byte(hash: U64, byte: U8) -> U64 ! {} {
+    let b: U64 = byte
+    (hash ^ b) * FNV1A_PRIME
+}
+
+pub fn shm_reader_init() -> SeqlockReaderState ! {} {
+    SeqlockReaderState { has_last_good: false, pad0: 0, pad1: 0, consecutive_retries: 0, last_good_generation: 0, last_good_fnv1a64: 0, dropped_stale_frames: 0 }
+}
+
+pub fn shm_viewport_header_fnv1a64(cols: U16, rows: U16) -> U64 ! {} {
+    let h0 = fnv1a_byte(FNV1A_OFFSET_BASIS, cols & 255)
+    let h1 = fnv1a_byte(h0, cols >> 8 & 255)
+    let h2 = fnv1a_byte(h1, rows & 255)
+    fnv1a_byte(h2, rows >> 8 & 255)
+}
+
+pub fn shm_validate_sample(st: SeqlockReaderState, hdr: PackedViewportHeaderPod, gen_before: U64, gen_after: U64, expected_mapping_bytes: U64, computed_fnv1a64: U64) -> SeqlockStepResult ! {} {
+    if hdr.magic != PACKED_VIEWPORT_MAGIC {
+        SeqlockStepResult { state: st, status: ShmInvalidMagic, pad0: 0 }
+    } else {
+        if hdr.version != PACKED_VIEWPORT_VERSION {
+            SeqlockStepResult { state: st, status: ShmUnsupportedVersion, pad0: 0 }
+        } else {
+            if hdr.payload_len > expected_mapping_bytes || hdr.payload_len > MAX_VIEWPORT_PAYLOAD_BYTES {
+                SeqlockStepResult { state: st, status: ShmSizeMismatch, pad0: 0 }
+            } else {
+                if gen_before % 2 == 1 || gen_before != gen_after || gen_after != hdr.generation {
+                    let next_retries = st.consecutive_retries + 1
+                    if next_retries >= MAX_SEQLOCK_RETRIES {
+                        let next_st = SeqlockReaderState { has_last_good: st.has_last_good, pad0: 0, pad1: 0, consecutive_retries: 0, last_good_generation: st.last_good_generation, last_good_fnv1a64: st.last_good_fnv1a64, dropped_stale_frames: st.dropped_stale_frames + 1 }
+                        SeqlockStepResult { state: next_st, status: ShmSeqlockExhausted, pad0: 0 }
+                    } else {
+                        let next_st = SeqlockReaderState { has_last_good: st.has_last_good, pad0: 0, pad1: 0, consecutive_retries: next_retries, last_good_generation: st.last_good_generation, last_good_fnv1a64: st.last_good_fnv1a64, dropped_stale_frames: st.dropped_stale_frames }
+                        SeqlockStepResult { state: next_st, status: ShmTornRetry, pad0: 0 }
+                    }
+                } else {
+                    if hdr.fnv1a64 != computed_fnv1a64 {
+                        let next_st = SeqlockReaderState { has_last_good: st.has_last_good, pad0: 0, pad1: 0, consecutive_retries: 0, last_good_generation: st.last_good_generation, last_good_fnv1a64: st.last_good_fnv1a64, dropped_stale_frames: st.dropped_stale_frames }
+                        SeqlockStepResult { state: next_st, status: ShmChecksumMismatch, pad0: 0 }
+                    } else {
+                        let next_st = SeqlockReaderState { has_last_good: true, pad0: 0, pad1: 0, consecutive_retries: 0, last_good_generation: hdr.generation, last_good_fnv1a64: hdr.fnv1a64, dropped_stale_frames: st.dropped_stale_frames }
+                        SeqlockStepResult { state: next_st, status: ShmOk, pad0: 0 }
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub fn clip_check_text_byte(byte: U8) -> U32 ! {} {
+    if byte == 9 || byte == 10 || byte == 13 {
+        ClipOk
+    } else {
+        if byte < 32 || byte == 127 {
+            ClipControlInjection
+        } else {
+            ClipOk
+        }
+    }
+}
+
+pub fn clip_check_text_len(len: U64) -> U32 ! {} {
+    if len == 0 || len > MAX_CLIPBOARD_TEXT_BYTES {
+        ClipOversizedOrEmpty
+    } else {
+        ClipOk
+    }
+}
+
+pub fn clip_check_image_header(mime: U32, len: U64, magic_be0: U32, magic_be1: U32, magic_be2: U32) -> U32 ! {} {
+    if len == 0 || len > MAX_CLIPBOARD_IMAGE_BYTES {
+        ClipOversizedOrEmpty
+    } else {
+        match mime {
+            MimePng => if len >= 8 && magic_be0 == 2303741511 && magic_be1 == 218765834 {
+                ClipOk
+            } else {
+                ClipMagicMismatch
+            },
+            MimeJpeg => if len >= 3 && magic_be0 >> 8 == 16767231 {
+                ClipOk
+            } else {
+                ClipMagicMismatch
+            },
+            MimeWebp => if len >= 12 && magic_be0 == 1380533830 && magic_be2 == 1464156752 {
+                ClipOk
+            } else {
+                ClipMagicMismatch
+            },
+            _ => ClipBlockedMime,
+        }
+    }
+}
+
+pub fn keymap_resolve_default(context: U32, chord: KeyChordPod) -> U32 ! {} {
+    let plain = !chord.ctrl && !chord.alt && !chord.shift && !chord.meta
+    let ctrl_only = chord.ctrl && !chord.alt && !chord.shift && !chord.meta
+    if context == CtxSafetyModal {
+        if plain && chord.key == KeyEnter {
+            ActionConfirmSafetyModal
+        } else {
+            if plain && chord.key == KeyEscape {
+                ActionDismissOverlay
+            } else {
+                ActionNone
+            }
+        }
+    } else {
+        if plain {
+            match chord.key {
+                KeyTab => ActionFocusNext,
+                KeyBackTab => ActionFocusPrev,
+                KeyEscape => ActionDismissOverlay,
+                _ => ActionNone,
+            }
+        } else {
+            if ctrl_only {
+                match chord.key {
+                    KeyCharB => ActionToggleRail,
+                    KeyCharM => ActionMorphWorkspace,
+                    KeyCharP => ActionOpenCommandPalette,
+                    _ => ActionNone,
+                }
+            } else {
+                ActionNone
+            }
+        }
+    }
+}
+
+pub fn ui_state_validate_header(schema_ver: U32, mode: U32, ratio_bps: U32) -> U32 ! {} {
+    if schema_ver != UI_STATE_SCHEMA_VERSION {
+        UiStateUnsupportedVersion
+    } else {
+        if mode > 1 {
+            UiStateInvalidMode
+        } else {
+            if ratio_bps < 500 || ratio_bps > 9500 {
+                UiStateRatioOutOfRange
+            } else {
+                UiStateOk
+            }
+        }
+    }
+}
+
+pub fn telemetry_init() -> TelemetryRateState ! {} {
+    TelemetryRateState { device_lost_seen: 0, recorded_count: 0, dropped_count: 0, pad0: 0, last_recorded_ms: 0 }
+}
+
+pub fn telemetry_record_device_lost(st: TelemetryRateState, now_ms: U64) -> TelemetryDecision ! {} {
+    let seen = st.device_lost_seen + 1
+    let in_burst = st.recorded_count < DEVICE_LOST_BURST_LIMIT
+    let window_elapsed = now_ms >= st.last_recorded_ms && now_ms - st.last_recorded_ms >= DEVICE_LOST_RATE_LIMIT_MS
+    if in_burst || window_elapsed {
+        let next = TelemetryRateState { device_lost_seen: seen, recorded_count: st.recorded_count + 1, dropped_count: st.dropped_count, pad0: 0, last_recorded_ms: now_ms }
+        TelemetryDecision { state: next, accepted: true, pad0: 0, pad1: 0, pad2: 0 }
+    } else {
+        let next = TelemetryRateState { device_lost_seen: seen, recorded_count: st.recorded_count, dropped_count: st.dropped_count + 1, pad0: 0, last_recorded_ms: st.last_recorded_ms }
+        TelemetryDecision { state: next, accepted: false, pad0: 0, pad1: 0, pad2: 0 }
+    }
+}
