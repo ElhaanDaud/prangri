@@ -220,8 +220,8 @@ Sharbh adopts a **Two-Stage Strangler Seam** instead of an unverified upfront re
 ### 4.3 Crate Conservation Accounting
 
 * Retire legacy name `sharbh-gpu` across [adr/0001-ui.md](https://github.com/SharbhDev/sharbh/blob/main/adr/0001-ui.md), [adr/README.md](https://github.com/SharbhDev/sharbh/blob/main/adr/README.md), and [specs/surfaces.md](https://github.com/SharbhDev/sharbh/blob/main/specs/surfaces.md). Use `srx-gui` exclusively.
-* Preserve the frozen `30 + 4 + 2 + 8 = 44` crate partition in [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md) while `srx-gui` remains a benchmarked evolution path behind `srx-ui`.
-* If an `ADR-0001` revision later promotes `srx-gui` to a standalone workspace crate, update [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md) (`45` crates or internal replacement of `gpui` inside `srx-ui`) and run `./scripts/docs.sh sync` in one atomic commit.
+* Preserve the frozen `38 + 3 + 0 + 3 = 44` crate partition in [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md) while `srx-gui` remains a benchmarked evolution path behind `srx-ui`.
+* If an `ADR-0001` revision later promotes `srx-gui` to a standalone workspace crate, update [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md) (`45` crates or internal replacement of `gpui` inside `srx-ui`) and run `cargo xtask docs sync` in one atomic commit.
 
 ---
 
@@ -406,7 +406,7 @@ No normative files change during this brainstorm. Carry these exact deltas into 
 | [specs/surfaces.md](https://github.com/SharbhDev/sharbh/blob/main/specs/surfaces.md) (`L10,14,112,941-949,1055`) | Stale `<10 MB` Web budget and crate/binary count drift (`10` vs `12` crates; `13`/`14` vs `16` binaries). | Align to `<= 2.0 MiB` core / `< 8.0 MiB` total and `roadmap.md` counts; keep `ui-state.v1.json` and `TransferManifest` strictly logical (`PaneId`, ratios, `BufferRev`). |
 | `deny.toml` (`L16`, `L28-55`) | Global `CDLA-Permissive-2.0` allow violates [AGENTS.md](https://github.com/SharbhDev/sharbh/blob/main/AGENTS.md) §1; incomplete ICU4X exceptions. | Scope `CDLA-Permissive-2.0` to `webpki-roots` exceptions; add verified ICU4X `Unicode-3.0` exceptions and `NOTICE` lines. |
 | `scripts/web.sh` (`L65-71`) and `scripts/tv.sh` (`L77-84`) | Single-module build warning at `2.5 MiB`; `tv.sh` omits `wasm-opt -Oz`. | Split core (`<= 2.0 MiB`) and lazy WebGPU checks; add `wasm-opt -Oz` to `tv.sh`. |
-| [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md) | Frozen `30 + 4 + 2 + 8 = 44` crate partition. | Keep unchanged until `ADR-0001` promotes `srx-gui` as a standalone crate; sync via `./scripts/docs.sh sync`. |
+| [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md) | Frozen `38 + 3 + 0 + 3 = 44` crate partition. | Keep unchanged until `ADR-0001` promotes `srx-gui` as a standalone crate; sync via `cargo xtask docs sync`. |
 
 ---
 

@@ -35,7 +35,7 @@ Sharbh is a local-first Agentic Development Environment (`ADE`). This design tar
 | **Web Milestone** | `v0.3.0` | `srx-web` single bundle, `W5` browser check, and `cargo xtask package --target web|tv`. | `<= 2.0 MiB` gzip and `<= 1.5 s` failover. |
 | **Telemetry Ring** | `v0.4.0` | `srx-telemetry` attaches downstream to the `srx-kit::UiTelemetrySink` trait. | Zero forward coupling in `v0.1.0`. |
 
-*Roadmap crate partition (`30 + 4 + 2 + 8 = 44`):* `30` crates in `v0.1.0`, `4` in `v0.2.0`, `2` in `v0.3.0`, and `8` in `v0.4.0`. Under [ADR-0009](https://github.com/SharbhDev/sharbh/blob/main/adr/0009-shulini.md), Wave 2 Track B `srx-sbc` (minimal KMS/DRM `.sn` client) stays separate from the conditional Phase B2 Rust desktop fallback (`srx-gui`). Unregistered `srx:sync` markers are omitted until `srx-docgen` adds a dedicated sync ID (see [gui.md](./gui.md) line 23).
+*Roadmap crate partition (`38 + 3 + 0 + 3 = 44`):* `38` crates in `v0.1.0`, `3` in `v0.2.0`, `0` in `v0.3.0`, and `3` in `v0.4.0`. Under [ADR-0009](https://github.com/SharbhDev/sharbh/blob/main/adr/0009-shulini.md), Wave 2 Track B `srx-sbc` (minimal KMS/DRM `.sn` client) stays separate from the conditional Phase B2 Rust desktop fallback (`srx-gui`). Unregistered `srx:sync` markers are omitted until `srx-docgen` adds a dedicated sync ID (see [gui.md](./gui.md) line 23).
 
 *(Workload, verification ID, and `TN` lookup tables live in [Appendix: Reference Tables](#appendix-reference-tables) at the end of this document.)*
 
@@ -77,7 +77,7 @@ Six verified issues block a GUI decision:
 | Incremental debug edit (`1`-line UI) | B1 / B2 | `<= 5 s` (`5–10 s` amber warning) | `> 10 s` |
 | Release LTO build | B1 / B2 | `< 10 min`, `<= 6 GB` peak RAM | `>= 10 min` or `> 8 GB` peak RAM |
 
-* **Crate partition:** Keep the `30 + 4 + 2 + 8 = 44` crate partition in [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md).
+* **Crate partition:** Keep the `38 + 3 + 0 + 3 = 44` crate partition in [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md).
 * **Fail-fast gate:** Run `Phase B1` on patched `gpui 0.3.x` first. Start `Phase B2` only after a recorded `Phase B1` Hard Fail.
 
 ## Non-Goals
@@ -287,7 +287,7 @@ This plan has four phases: Phase A (Reconciliation and Kickoff), Phase B1 (manda
   * Correct [landscape.md](https://github.com/SharbhDev/sharbh/blob/main/design/landscape.md) `L650` to replace `parley` and `a11y widgets` with `CoreText / DirectWrite / CosmicTextSystem + swash` and `built-in AccessKit`.
   * Mirror Appendix A.2 `TN`s into [landscape.md](https://github.com/SharbhDev/sharbh/blob/main/design/landscape.md) Section 20 (`L840-937`).
   * Update `< 8 MB` Web notes in [architecture.md](https://github.com/SharbhDev/sharbh/blob/main/design/architecture.md) (`L392`), [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md) (`L160`), and [scripts/README.md](https://github.com/SharbhDev/sharbh/blob/main/scripts/README.md) (`L57`) to `<= 2.0 MiB`.
-  * Update the description at [INDEX.md](https://github.com/SharbhDev/sharbh/blob/main/dossiers/README.md) `L26` once approved. Keep [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md) at `30 + 4 + 2 + 8 = 44` crates.
+  * Update the description at [INDEX.md](https://github.com/SharbhDev/sharbh/blob/main/dossiers/README.md) `L26` once approved. Keep [roadmap.md](https://github.com/SharbhDev/sharbh/blob/main/design/roadmap.md) at `38 + 3 + 0 + 3 = 44` crates.
 
 ##### 4. `deny.toml`, `NOTICE`, and `.srx/ste-glossary.toml` (Modify — landed in `11fd9ed`; listed in [architecture.md](https://github.com/SharbhDev/sharbh/blob/main/design/architecture.md) `L403`, `L407`)
 * **Type / Scope:** Kickoff Configuration and Attribution Files (already present on `main`).
