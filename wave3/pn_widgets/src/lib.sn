@@ -8,6 +8,20 @@ pub use diff::diff_new
 pub use diff::diff_push_line
 pub use diff::diff_sigil
 pub use diff::diff_summary
+pub use editor::CodeEditor128
+pub use editor::DEFAULT_LINE_HEIGHT_PX
+pub use editor::EditorPaintStats
+pub use editor::MAX_EDITOR_LINES
+pub use editor::editor_max_scroll
+pub use editor::editor_new
+pub use editor::editor_paint_stats
+pub use editor::editor_push_line
+pub use editor::editor_record_edit
+pub use editor::editor_scroll_by
+pub use editor::editor_set_caret
+pub use editor::editor_set_ime_preedit
+pub use editor::editor_set_selection
+pub use editor::editor_total_height
 pub use palette::MAX_LABEL_BYTES
 pub use palette::MAX_PALETTE_ITEMS
 pub use palette::NO_SELECTION
@@ -21,6 +35,20 @@ pub use palette::palette_new
 pub use palette::palette_push_empty_item
 pub use palette::palette_score_item
 pub use palette::palette_selected_item
+pub use safety::MAX_OLED_SHIFT_PX
+pub use safety::RISK_BLOCKED
+pub use safety::RISK_HIGH
+pub use safety::RISK_LOW
+pub use safety::RISK_MEDIUM
+pub use safety::SafetyCapsuleState
+pub use safety::TV_OVERSCAN_PERCENT
+pub use safety::TvSafeRect
+pub use safety::safety_card_new
+pub use safety::safety_handle_escape_blocked
+pub use safety::safety_risk_tag_len
+pub use safety::safety_toggle_minimize
+pub use safety::tv_safe_inset
+pub use safety::tv_tile_rect
 pub use viewport::MAX_VIEWPORT_LINES
 pub use viewport::MIN_THUMB_H_PX
 pub use viewport::SCROLLBAR_W_PX
@@ -131,6 +159,69 @@ pub fn widgets_palette_verify() -> U32 ! {} {
         return 0
     }
     if palette_move_down(&mut p) != 0 || palette_selected_item(&p) != i1 {
+        return 0
+    }
+    1
+}
+
+pub fn widgets_safety_wallboard_verify() -> U32 ! {} {
+    let c = safety_card_new(RISK_HIGH, true)
+    if !c.sealed || c.bg_lut_idx != 24 || c.fg_lut_idx != 25 || c.border_lut_idx != 26 {
+        return 0
+    }
+    if safety_risk_tag_len(RISK_LOW) != 5 || safety_risk_tag_len(RISK_HIGH) != 6 {
+        return 0
+    }
+    if !safety_handle_escape_blocked(&mut c) || !c.esc_hint_visible {
+        return 0
+    }
+    if !safety_toggle_minimize(&mut c) || c.esc_hint_visible {
+        return 0
+    }
+    if safety_handle_escape_blocked(&mut c) {
+        return 0
+    }
+    let safe = tv_safe_inset(0, 0, 1920, 1080)
+    if safe.x != 96 || safe.y != 54 || safe.w != 1728 || safe.h != 972 {
+        return 0
+    }
+    let tile = tv_tile_rect(safe, 2, 2, 1, 1, 1, 1, 20, -20)
+    if tile.x != 966 || tile.y != 534 || tile.w != 864 || tile.h != 486 {
+        return 0
+    }
+    1
+}
+
+pub fn widgets_editor_verify() -> U32 ! {} {
+    let e = editor_new(32, 16)
+    if !editor_push_line(&mut e, 10, false) {
+        return 0
+    }
+    if !editor_push_line(&mut e, 12, true) {
+        return 0
+    }
+    if !editor_push_line(&mut e, 8, false) {
+        return 0
+    }
+    if editor_total_height(&e) != 48 || editor_max_scroll(&e) != 16 {
+        return 0
+    }
+    if !editor_set_caret(&mut e, 1, 4) {
+        return 0
+    }
+    if editor_set_caret(&mut e, 1, 99) {
+        return 0
+    }
+    let _im = editor_set_ime_preedit(&mut e, true)
+    if editor_record_edit(&mut e) != 0 {
+        return 0
+    }
+    let st = editor_paint_stats(&e)
+    if st.visible_lines != 2 || st.glyph_slab_lines != 1 || st.shaped_run_lines != 1 || !st.ime_underline_emitted {
+        return 0
+    }
+    let _im2 = editor_set_ime_preedit(&mut e, false)
+    if editor_record_edit(&mut e) != 1 {
         return 0
     }
     1

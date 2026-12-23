@@ -44,6 +44,58 @@ _Static_assert(offsetof(srx_diff__UnifiedDiff64_t, sigils) == 64u, "srx_diff__Un
 _Static_assert(offsetof(srx_diff__UnifiedDiff64_t, count) == 128u, "srx_diff__UnifiedDiff64_t.count");
 _Static_assert(offsetof(srx_diff__UnifiedDiff64_t, summary) == 132u, "srx_diff__UnifiedDiff64_t.summary");
 
+typedef struct srx_editor__EditorPaintStats {
+    uint32_t visible_lines;
+    uint32_t glyph_slab_lines;
+    uint32_t shaped_run_lines;
+    uint8_t ime_underline_emitted;
+} srx_editor__EditorPaintStats_t;
+_Static_assert(sizeof(srx_editor__EditorPaintStats_t) == 16u, "srx_editor__EditorPaintStats_t size");
+_Static_assert(offsetof(srx_editor__EditorPaintStats_t, visible_lines) == 0u, "srx_editor__EditorPaintStats_t.visible_lines");
+_Static_assert(offsetof(srx_editor__EditorPaintStats_t, glyph_slab_lines) == 4u, "srx_editor__EditorPaintStats_t.glyph_slab_lines");
+_Static_assert(offsetof(srx_editor__EditorPaintStats_t, shaped_run_lines) == 8u, "srx_editor__EditorPaintStats_t.shaped_run_lines");
+_Static_assert(offsetof(srx_editor__EditorPaintStats_t, ime_underline_emitted) == 12u, "srx_editor__EditorPaintStats_t.ime_underline_emitted");
+
+typedef struct srx_arr_u32_128 {
+    uint32_t data[128u];
+} srx_arr_u32_128_t;
+_Static_assert(sizeof(srx_arr_u32_128_t) == 512u, "srx_arr_u32_128_t size");
+
+typedef struct srx_arr_u8_128 {
+    uint8_t data[128u];
+} srx_arr_u8_128_t;
+_Static_assert(sizeof(srx_arr_u8_128_t) == 128u, "srx_arr_u8_128_t size");
+
+typedef struct srx_editor__CodeEditor128 {
+    uint32_t line_count;
+    uint32_t line_height_px;
+    uint32_t viewport_h_px;
+    uint32_t scroll_y_px;
+    uint32_t caret_line;
+    uint32_t caret_col;
+    uint8_t has_selection;
+    uint32_t sel_line;
+    uint32_t sel_col;
+    uint8_t ime_preedit_active;
+    uint64_t buffer_rev;
+    srx_arr_u32_128_t line_lens;
+    srx_arr_u8_128_t is_complex;
+} srx_editor__CodeEditor128_t;
+_Static_assert(sizeof(srx_editor__CodeEditor128_t) == 688u, "srx_editor__CodeEditor128_t size");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, line_count) == 0u, "srx_editor__CodeEditor128_t.line_count");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, line_height_px) == 4u, "srx_editor__CodeEditor128_t.line_height_px");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, viewport_h_px) == 8u, "srx_editor__CodeEditor128_t.viewport_h_px");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, scroll_y_px) == 12u, "srx_editor__CodeEditor128_t.scroll_y_px");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, caret_line) == 16u, "srx_editor__CodeEditor128_t.caret_line");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, caret_col) == 20u, "srx_editor__CodeEditor128_t.caret_col");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, has_selection) == 24u, "srx_editor__CodeEditor128_t.has_selection");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, sel_line) == 28u, "srx_editor__CodeEditor128_t.sel_line");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, sel_col) == 32u, "srx_editor__CodeEditor128_t.sel_col");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, ime_preedit_active) == 36u, "srx_editor__CodeEditor128_t.ime_preedit_active");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, buffer_rev) == 40u, "srx_editor__CodeEditor128_t.buffer_rev");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, line_lens) == 48u, "srx_editor__CodeEditor128_t.line_lens");
+_Static_assert(offsetof(srx_editor__CodeEditor128_t, is_complex) == 560u, "srx_editor__CodeEditor128_t.is_complex");
+
 typedef struct srx_palette__PaletteMatch {
     uint32_t item_idx;
     int32_t score;
@@ -94,6 +146,38 @@ _Static_assert(offsetof(srx_palette__Palette32_t, match_score) == 680u, "srx_pal
 _Static_assert(offsetof(srx_palette__Palette32_t, selected) == 808u, "srx_palette__Palette32_t.selected");
 _Static_assert(offsetof(srx_palette__Palette32_t, max_visible) == 812u, "srx_palette__Palette32_t.max_visible");
 
+typedef struct srx_safety__SafetyCapsuleState {
+    uint32_t risk_tier;
+    uint8_t cvd_safe;
+    uint8_t minimized;
+    uint8_t esc_hint_visible;
+    uint8_t sealed;
+    uint8_t bg_lut_idx;
+    uint8_t fg_lut_idx;
+    uint8_t border_lut_idx;
+} srx_safety__SafetyCapsuleState_t;
+_Static_assert(sizeof(srx_safety__SafetyCapsuleState_t) == 12u, "srx_safety__SafetyCapsuleState_t size");
+_Static_assert(offsetof(srx_safety__SafetyCapsuleState_t, risk_tier) == 0u, "srx_safety__SafetyCapsuleState_t.risk_tier");
+_Static_assert(offsetof(srx_safety__SafetyCapsuleState_t, cvd_safe) == 4u, "srx_safety__SafetyCapsuleState_t.cvd_safe");
+_Static_assert(offsetof(srx_safety__SafetyCapsuleState_t, minimized) == 5u, "srx_safety__SafetyCapsuleState_t.minimized");
+_Static_assert(offsetof(srx_safety__SafetyCapsuleState_t, esc_hint_visible) == 6u, "srx_safety__SafetyCapsuleState_t.esc_hint_visible");
+_Static_assert(offsetof(srx_safety__SafetyCapsuleState_t, sealed) == 7u, "srx_safety__SafetyCapsuleState_t.sealed");
+_Static_assert(offsetof(srx_safety__SafetyCapsuleState_t, bg_lut_idx) == 8u, "srx_safety__SafetyCapsuleState_t.bg_lut_idx");
+_Static_assert(offsetof(srx_safety__SafetyCapsuleState_t, fg_lut_idx) == 9u, "srx_safety__SafetyCapsuleState_t.fg_lut_idx");
+_Static_assert(offsetof(srx_safety__SafetyCapsuleState_t, border_lut_idx) == 10u, "srx_safety__SafetyCapsuleState_t.border_lut_idx");
+
+typedef struct srx_safety__TvSafeRect {
+    int32_t x;
+    int32_t y;
+    uint32_t w;
+    uint32_t h;
+} srx_safety__TvSafeRect_t;
+_Static_assert(sizeof(srx_safety__TvSafeRect_t) == 16u, "srx_safety__TvSafeRect_t size");
+_Static_assert(offsetof(srx_safety__TvSafeRect_t, x) == 0u, "srx_safety__TvSafeRect_t.x");
+_Static_assert(offsetof(srx_safety__TvSafeRect_t, y) == 4u, "srx_safety__TvSafeRect_t.y");
+_Static_assert(offsetof(srx_safety__TvSafeRect_t, w) == 8u, "srx_safety__TvSafeRect_t.w");
+_Static_assert(offsetof(srx_safety__TvSafeRect_t, h) == 12u, "srx_safety__TvSafeRect_t.h");
+
 typedef struct srx_viewport__VisibleRange {
     uint32_t start_line;
     uint32_t end_line;
@@ -135,6 +219,16 @@ uint8_t sn_diff__diff_sigil(uint8_t sn_v_kind);
 srx_diff__UnifiedDiff64_t sn_diff__diff_new(void);
 uint8_t sn_diff__diff_push_line(srx_diff__UnifiedDiff64_t * sn_v_d, uint8_t sn_v_kind);
 srx_diff__DiffSummary_t sn_diff__diff_summary(const srx_diff__UnifiedDiff64_t * sn_v_d);
+srx_editor__CodeEditor128_t sn_editor__editor_new(uint32_t sn_v_viewport_h_px, uint32_t sn_v_line_height_px);
+uint8_t sn_editor__editor_push_line(srx_editor__CodeEditor128_t * sn_v_e, uint32_t sn_v_byte_len, uint8_t sn_v_complex);
+uint32_t sn_editor__editor_total_height(const srx_editor__CodeEditor128_t * sn_v_e);
+uint32_t sn_editor__editor_max_scroll(const srx_editor__CodeEditor128_t * sn_v_e);
+uint32_t sn_editor__editor_scroll_by(srx_editor__CodeEditor128_t * sn_v_e, int32_t sn_v_delta_px);
+uint8_t sn_editor__editor_set_caret(srx_editor__CodeEditor128_t * sn_v_e, uint32_t sn_v_line, uint32_t sn_v_col);
+uint8_t sn_editor__editor_set_selection(srx_editor__CodeEditor128_t * sn_v_e, uint8_t sn_v_has_sel, uint32_t sn_v_line, uint32_t sn_v_col);
+uint8_t sn_editor__editor_set_ime_preedit(srx_editor__CodeEditor128_t * sn_v_e, uint8_t sn_v_active);
+uint64_t sn_editor__editor_record_edit(srx_editor__CodeEditor128_t * sn_v_e);
+srx_editor__EditorPaintStats_t sn_editor__editor_paint_stats(const srx_editor__CodeEditor128_t * sn_v_e);
 srx_palette__Palette32_t sn_palette__palette_new(uint32_t sn_v_max_visible);
 uint32_t sn_palette__palette_push_empty_item(srx_palette__Palette32_t * sn_v_p);
 uint8_t sn_palette__palette_append_label_byte(srx_palette__Palette32_t * sn_v_p, uint32_t sn_v_item_idx, uint8_t sn_v_b);
@@ -148,6 +242,12 @@ uint32_t sn_palette__palette_filter(srx_palette__Palette32_t * sn_v_p, srx_arr_u
 uint32_t sn_palette__palette_move_down(srx_palette__Palette32_t * sn_v_p);
 uint32_t sn_palette__palette_move_up(srx_palette__Palette32_t * sn_v_p);
 uint32_t sn_palette__palette_selected_item(const srx_palette__Palette32_t * sn_v_p);
+uint32_t sn_safety__safety_risk_tag_len(uint32_t sn_v_risk_tier);
+srx_safety__SafetyCapsuleState_t sn_safety__safety_card_new(uint32_t sn_v_risk_tier, uint8_t sn_v_cvd_safe);
+uint8_t sn_safety__safety_toggle_minimize(srx_safety__SafetyCapsuleState_t * sn_v_c);
+uint8_t sn_safety__safety_handle_escape_blocked(srx_safety__SafetyCapsuleState_t * sn_v_c);
+srx_safety__TvSafeRect_t sn_safety__tv_safe_inset(int32_t sn_v_vx, int32_t sn_v_vy, uint32_t sn_v_vw, uint32_t sn_v_vh);
+srx_safety__TvSafeRect_t sn_safety__tv_tile_rect(srx_safety__TvSafeRect_t sn_v_safe, uint32_t sn_v_cols, uint32_t sn_v_rows, uint32_t sn_v_col, uint32_t sn_v_row, uint32_t sn_v_col_span, uint32_t sn_v_row_span, int32_t sn_v_shift_dx, int32_t sn_v_shift_dy);
 srx_viewport__VirtualViewport128_t sn_viewport__viewport_new(uint32_t sn_v_viewport_h_px);
 uint8_t sn_viewport__viewport_push_line(srx_viewport__VirtualViewport128_t * sn_v_v, uint32_t sn_v_height_px);
 uint32_t sn_viewport__viewport_total_height(const srx_viewport__VirtualViewport128_t * sn_v_v);
@@ -159,5 +259,7 @@ srx_viewport__ThumbRect_t sn_viewport__viewport_scrollbar_thumb(const srx_viewpo
 uint32_t sn_widgets_viewport_verify(void);
 uint32_t sn_widgets_diff_verify(void);
 uint32_t sn_widgets_palette_verify(void);
+uint32_t sn_widgets_safety_wallboard_verify(void);
+uint32_t sn_widgets_editor_verify(void);
 
 #endif /* SRX_ABI_PN_WIDGETS_H */

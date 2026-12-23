@@ -1,0 +1,178 @@
+pub struct EditorPaintStats {
+    visible_lines: U32,
+    glyph_slab_lines: U32,
+    shaped_run_lines: U32,
+    ime_underline_emitted: Bool,
+}
+
+pub struct CodeEditor128 {
+    line_count: U32,
+    line_height_px: U32,
+    viewport_h_px: U32,
+    scroll_y_px: U32,
+    caret_line: U32,
+    caret_col: U32,
+    has_selection: Bool,
+    sel_line: U32,
+    sel_col: U32,
+    ime_preedit_active: Bool,
+    buffer_rev: U64,
+    line_lens: [U32; 128],
+    is_complex: [U8; 128],
+}
+
+pub const MAX_EDITOR_LINES: U32 = 128
+
+pub const DEFAULT_LINE_HEIGHT_PX: U32 = 16
+
+pub fn editor_new(viewport_h_px: U32, line_height_px: U32) -> CodeEditor128 ! {} {
+    let lh: U32 = if line_height_px == 0 {
+        DEFAULT_LINE_HEIGHT_PX
+    } else {
+        line_height_px
+    }
+    CodeEditor128 { line_count: 0, line_height_px: lh, viewport_h_px: viewport_h_px, scroll_y_px: 0, caret_line: 0, caret_col: 0, has_selection: false, sel_line: 0, sel_col: 0, ime_preedit_active: false, buffer_rev: 0, line_lens: [0; 128], is_complex: [0; 128] }
+}
+
+pub fn editor_push_line(e: &mut CodeEditor128, byte_len: U32, complex: Bool) -> Bool ! {} {
+    if e.line_count >= MAX_EDITOR_LINES {
+        return false
+    }
+    let idx: U32 = e.line_count
+    e.line_lens[idx] = byte_len
+    e.is_complex[idx] = if complex {
+        1
+    } else {
+        0
+    }
+    e.line_count = idx + 1
+    true
+}
+
+pub fn editor_total_height(e: &CodeEditor128) -> U32 ! {} {
+    e.line_count * e.line_height_px
+}
+
+pub fn editor_max_scroll(e: &CodeEditor128) -> U32 ! {} {
+    let total = editor_total_height(e)
+    if total > e.viewport_h_px {
+        total - e.viewport_h_px
+    } else {
+        0
+    }
+}
+
+pub fn editor_scroll_by(e: &mut CodeEditor128, delta_px: I32) -> U32 ! {} {
+    let cur: I64 = e.scroll_y_px
+    let d: I64 = delta_px
+    let max_s: I64 = editor_max_scroll(e)
+    let next: I64 = cur + d
+    let clamped: I64 = if next < 0 {
+        0
+    } else {
+        if next > max_s {
+            max_s
+        } else {
+            next
+        }
+    }
+    e.scroll_y_px = clamped
+    e.scroll_y_px
+}
+
+pub fn editor_set_caret(e: &mut CodeEditor128, line: U32, col: U32) -> Bool ! {} {
+    if line >= e.line_count {
+        return false
+    }
+    if col > e.line_lens[line] {
+        return false
+    }
+    e.caret_line = line
+    e.caret_col = col
+    let top: U32 = line * e.line_height_px
+    let bot: U32 = top + e.line_height_px
+    let max_s: U32 = editor_max_scroll(e)
+    if top < e.scroll_y_px {
+        e.scroll_y_px = if top > max_s {
+            max_s
+        } else {
+            top
+        }
+    } else {
+        let vis_bot: U32 = e.scroll_y_px + e.viewport_h_px
+        if bot > vis_bot {
+            let target: U32 = if bot > e.viewport_h_px {
+                bot - e.viewport_h_px
+            } else {
+                0
+            }
+            e.scroll_y_px = if target > max_s {
+                max_s
+            } else {
+                target
+            }
+        }
+    }
+    true
+}
+
+pub fn editor_set_selection(e: &mut CodeEditor128, has_sel: Bool, line: U32, col: U32) -> Bool ! {} {
+    if !has_sel {
+        e.has_selection = false
+        e.sel_line = 0
+        e.sel_col = 0
+        return true
+    }
+    if line >= e.line_count || col > e.line_lens[line] {
+        return false
+    }
+    e.has_selection = true
+    e.sel_line = line
+    e.sel_col = col
+    true
+}
+
+pub fn editor_set_ime_preedit(e: &mut CodeEditor128, active: Bool) -> Bool ! {} {
+    e.ime_preedit_active = active
+    e.ime_preedit_active
+}
+
+pub fn editor_record_edit(e: &mut CodeEditor128) -> U64 ! {} {
+    if !e.ime_preedit_active {
+        e.buffer_rev += 1
+    }
+    e.buffer_rev
+}
+
+pub fn editor_paint_stats(e: &CodeEditor128) -> EditorPaintStats ! {} {
+    if e.line_count == 0 || e.viewport_h_px == 0 {
+        return EditorPaintStats { visible_lines: 0, glyph_slab_lines: 0, shaped_run_lines: 0, ime_underline_emitted: false }
+    }
+    let total = editor_total_height(e)
+    if e.scroll_y_px >= total {
+        return EditorPaintStats { visible_lines: 0, glyph_slab_lines: 0, shaped_run_lines: 0, ime_underline_emitted: false }
+    }
+    let start: U32 = e.scroll_y_px / e.line_height_px
+    let end_num: U32 = e.scroll_y_px + e.viewport_h_px + e.line_height_px - 1
+    let end_raw: U32 = end_num / e.line_height_px
+    let end: U32 = if end_raw > e.line_count {
+        e.line_count
+    } else {
+        end_raw
+    }
+    let vis: U32 = 0
+    let slab: U32 = 0
+    let shaped: U32 = 0
+    let idx: U32 = start
+    while idx < end {
+        vis += 1
+        if e.is_complex[idx] != 0 {
+            shaped += 1
+        } else {
+            slab += 1
+        }
+        idx += 1
+    }
+    let ime_vis: Bool = e.ime_preedit_active && e.caret_line >= start && e.caret_line < end
+    EditorPaintStats { visible_lines: vis, glyph_slab_lines: slab, shaped_run_lines: shaped, ime_underline_emitted: ime_vis }
+}

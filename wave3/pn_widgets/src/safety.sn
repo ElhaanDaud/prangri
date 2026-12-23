@@ -1,0 +1,132 @@
+pub struct SafetyCapsuleState {
+    risk_tier: U32,
+    cvd_safe: Bool,
+    minimized: Bool,
+    esc_hint_visible: Bool,
+    sealed: Bool,
+    bg_lut_idx: U8,
+    fg_lut_idx: U8,
+    border_lut_idx: U8,
+}
+
+pub struct TvSafeRect {
+    x: I32,
+    y: I32,
+    w: U32,
+    h: U32,
+}
+
+pub const TV_OVERSCAN_PERCENT: U32 = 5
+
+pub const MAX_OLED_SHIFT_PX: I32 = 6
+
+pub const RISK_LOW: U32 = 0
+
+pub const RISK_MEDIUM: U32 = 1
+
+pub const RISK_HIGH: U32 = 2
+
+pub const RISK_BLOCKED: U32 = 3
+
+pub fn safety_risk_tag_len(risk_tier: U32) -> U32 ! {} {
+    if risk_tier == RISK_LOW {
+        5
+    } else {
+        if risk_tier == RISK_MEDIUM {
+            5
+        } else {
+            6
+        }
+    }
+}
+
+pub fn safety_card_new(risk_tier: U32, cvd_safe: Bool) -> SafetyCapsuleState ! {} {
+    let bank: U8 = if cvd_safe {
+        16
+    } else {
+        0
+    }
+    let slot: U8 = if risk_tier == RISK_LOW {
+        0
+    } else {
+        if risk_tier == RISK_MEDIUM {
+            1
+        } else {
+            if risk_tier == RISK_HIGH {
+                2
+            } else {
+                3
+            }
+        }
+    }
+    let base: U8 = bank + slot * 4
+    SafetyCapsuleState { risk_tier: risk_tier, cvd_safe: cvd_safe, minimized: false, esc_hint_visible: false, sealed: true, bg_lut_idx: base, fg_lut_idx: base + 1, border_lut_idx: base + 2 }
+}
+
+pub fn safety_toggle_minimize(c: &mut SafetyCapsuleState) -> Bool ! {} {
+    c.minimized = !c.minimized
+    if c.minimized {
+        c.esc_hint_visible = false
+    }
+    c.minimized
+}
+
+pub fn safety_handle_escape_blocked(c: &mut SafetyCapsuleState) -> Bool ! {} {
+    if c.minimized {
+        return false
+    }
+    c.esc_hint_visible = true
+    true
+}
+
+pub fn tv_safe_inset(vx: I32, vy: I32, vw: U32, vh: U32) -> TvSafeRect ! {} {
+    let inset_x: U32 = vw * TV_OVERSCAN_PERCENT / 100
+    let inset_y: U32 = vh * TV_OVERSCAN_PERCENT / 100
+    let double_x: U32 = inset_x * 2
+    let double_y: U32 = inset_y * 2
+    let safe_w: U32 = if vw > double_x {
+        vw - double_x
+    } else {
+        0
+    }
+    let safe_h: U32 = if vh > double_y {
+        vh - double_y
+    } else {
+        0
+    }
+    let ix: I32 = inset_x
+    let iy: I32 = inset_y
+    TvSafeRect { x: vx + ix, y: vy + iy, w: safe_w, h: safe_h }
+}
+
+fn clamp_shift(v: I32) -> I32 {
+    if v < -MAX_OLED_SHIFT_PX {
+        -MAX_OLED_SHIFT_PX
+    } else {
+        if v > MAX_OLED_SHIFT_PX {
+            MAX_OLED_SHIFT_PX
+        } else {
+            v
+        }
+    }
+}
+
+pub fn tv_tile_rect(safe: TvSafeRect, cols: U32, rows: U32, col: U32, row: U32, col_span: U32, row_span: U32, shift_dx: I32, shift_dy: I32) -> TvSafeRect ! {} {
+    let dx = clamp_shift(shift_dx)
+    let dy = clamp_shift(shift_dy)
+    let c: U32 = if cols > 0 {
+        cols
+    } else {
+        1
+    }
+    let r: U32 = if rows > 0 {
+        rows
+    } else {
+        1
+    }
+    let cell_w: U32 = safe.w / c
+    let cell_h: U32 = safe.h / r
+    let ox: I32 = col * cell_w
+    let oy: I32 = row * cell_h
+    TvSafeRect { x: safe.x + dx + ox, y: safe.y + dy + oy, w: col_span * cell_w, h: row_span * cell_h }
+}

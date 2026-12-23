@@ -89,6 +89,63 @@ int main(void) {
         return 1;
     }
 
+    if (sn_widgets_safety_wallboard_verify() != 1u) {
+        fprintf(stderr, "widgets_safety_wallboard_verify failed\n");
+        return 1;
+    }
+    if (sn_widgets_editor_verify() != 1u) {
+        fprintf(stderr, "widgets_editor_verify failed\n");
+        return 1;
+    }
+
+    /* Direct C11 host calls on SafetyCapsuleState and TvSafeRect */
+    srx_safety__SafetyCapsuleState_t card = sn_safety__safety_card_new(2u, 1u);
+    if (card.sealed == 0u || card.bg_lut_idx != 24u || card.fg_lut_idx != 25u || card.border_lut_idx != 26u) {
+        fprintf(stderr, "direct safety_card_new mismatch\n");
+        return 1;
+    }
+    if (sn_safety__safety_handle_escape_blocked(&card) == 0u || card.esc_hint_visible == 0u) {
+        fprintf(stderr, "direct safety escape hint failed\n");
+        return 1;
+    }
+    if (sn_safety__safety_toggle_minimize(&card) == 0u || card.esc_hint_visible != 0u) {
+        fprintf(stderr, "direct safety toggle minimize failed\n");
+        return 1;
+    }
+    srx_safety__TvSafeRect_t safe = sn_safety__tv_safe_inset(0, 0, 1920u, 1080u);
+    srx_safety__TvSafeRect_t tile = sn_safety__tv_tile_rect(safe, 2u, 2u, 1u, 1u, 1u, 1u, 20, -20);
+    if (safe.x != 96 || safe.y != 54 || safe.w != 1728u || safe.h != 972u ||
+        tile.x != 966 || tile.y != 534 || tile.w != 864u || tile.h != 486u) {
+        fprintf(stderr, "direct tv_safe_inset/tv_tile_rect mismatch\n");
+        return 1;
+    }
+
+    /* Direct C11 host calls on CodeEditor128 */
+    srx_editor__CodeEditor128_t ed = sn_editor__editor_new(32u, 16u);
+    if (sn_editor__editor_push_line(&ed, 10u, 0u) == 0u ||
+        sn_editor__editor_push_line(&ed, 12u, 1u) == 0u ||
+        sn_editor__editor_push_line(&ed, 8u, 0u) == 0u) {
+        fprintf(stderr, "direct editor_push_line failed\n");
+        return 1;
+    }
+    (void)sn_editor__editor_set_caret(&ed, 1u, 4u);
+    (void)sn_editor__editor_set_ime_preedit(&ed, 1u);
+    if (sn_editor__editor_record_edit(&ed) != 0u) {
+        fprintf(stderr, "editor buffer_rev must freeze during IME preedit\n");
+        return 1;
+    }
+    srx_editor__EditorPaintStats_t est = sn_editor__editor_paint_stats(&ed);
+    if (est.visible_lines != 2u || est.glyph_slab_lines != 1u || est.shaped_run_lines != 1u ||
+        est.ime_underline_emitted == 0u) {
+        fprintf(stderr, "direct editor_paint_stats mismatch\n");
+        return 1;
+    }
+    (void)sn_editor__editor_set_ime_preedit(&ed, 0u);
+    if (sn_editor__editor_record_edit(&ed) != 1u) {
+        fprintf(stderr, "editor buffer_rev must advance after IME commit\n");
+        return 1;
+    }
+
     printf("OK wave3/pn_widgets C11 UBSan parity passed\n");
     return 0;
 }
