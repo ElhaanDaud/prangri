@@ -131,3 +131,9 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `widgets.sn`: pure `! {}` Shulni ports of `ViewportScrollState`, proportional `ScrollbarThumbPod`, `UnifiedDiff` CVD sigils and `DiffSummaryPod`, `PaletteSelectionState` roving wrap, `FuzzyScoreState` ranking steps, `SafetyCapsule` tag lengths, and `tv_tile_cell_rect` (`5%` overscan plus OLED shift).
 * `abi/widgets.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
 * `widgets_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness verifying exact struct sizes, signed scroll clamps, `16 px` minimum scrollbar thumb, diff summaries, fuzzy scoring parity, and `1920 x 1080` TV tile geometry.
+
+## 19. Shulni Text Classification, Wrapping, and Height Index (`wave2/text`)
+
+* `text.sn`: pure `! {}` Shulni ports of complex-script promotion, terminal cell width, `UTF-8`/`UTF-16` scalar lengths, continuation byte checks, `CellWrapState`, and uniform `HeightIndex` lookup and visible range math.
+* `abi/text.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
+* `text_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness verifying combining/CJK/emoji paths, surrogate rejection, cell wrap transitions, and `100_000`-line height indexing.

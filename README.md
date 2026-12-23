@@ -232,6 +232,8 @@ cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .
 | `wave2/web/` | Wave 2 Shulni web isolation, bundle budget, camera guard, IME, and ARIA helpers (`web.sn`), tracked ABI header (`abi/web.h`), and UBSan harness (`web_harness.c`). |
 | `wave2/platform/` | Wave 2 Shulni SHM seqlock, clipboard quarantine, keymap isolation, state header, and telemetry rate limits (`platform.sn`), tracked ABI header (`abi/platform.h`), and UBSan harness (`platform_harness.c`). |
 | `wave2/widgets/` | Wave 2 Shulni viewport scroll, diff summary, palette selection, fuzzy scoring, safety tags, and TV tile geometry (`widgets.sn`), tracked ABI header (`abi/widgets.h`), and UBSan harness (`widgets_harness.c`). |
+| `wave2/text/` | Wave 2 Shulni text classification, cell width, `UTF-8`/`UTF-16` lengths, cell wrap, and height index (`text.sn`), tracked ABI header (`abi/text.h`), and UBSan harness (`text_harness.c`). |
+| `crates/pn-ffi/` | Excluded `#![deny(unsafe_code)]` FFI leaf mirroring all nine Wave 2 C11 ABI headers with `size_of`/`offset_of!` parity and `catch_unwind` guard. |
 | `crates/` | Ten temporary Rust bootstrap oracle crates and excluded `pn-site` build tooling (see [Crate Architecture](#crate-architecture) and [ADR-0003](./adr/0003-shulni-exclusive.md)). |
 
 ---

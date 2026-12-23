@@ -1,0 +1,20 @@
+[package]
+name = "pn-ffi"
+version = "0.0.1"
+edition = "2024"
+rust-version = "1.92.0"
+license = "MIT"
+repository = "https://github.com/SharbhDev/prangri"
+description = "Isolated deny(unsafe_code) C11 ABI mirror and catch_unwind trampoline leaf for Prangri Wave 2 Shulni modules."
+
+[dependencies]
+
+[lints.rust]
+unsafe_code = "deny"
+rust_2018_idioms = { level = "warn", priority = -1 }
+
+[lints.clippy]
+await_holding_lock = "deny"
+unwrap_used = "deny"
+expect_used = "deny"
+undocumented_unsafe_blocks = "deny"

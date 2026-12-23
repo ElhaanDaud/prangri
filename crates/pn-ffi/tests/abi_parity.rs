@@ -1,0 +1,929 @@
+//! Live parity test parsing every `_Static_assert` from all nine `wave2/*/abi/*.h` headers.
+
+use core::ffi::c_void;
+use core::mem::{offset_of, size_of};
+use std::collections::BTreeMap;
+use std::fs;
+use std::path::PathBuf;
+
+use pn_ffi::*;
+
+const WAVE2_MODULES: &[&str] = &[
+    "sbc", "runtime", "layout", "seam", "render", "web", "platform", "widgets", "text",
+];
+
+struct StructLayout {
+    size: usize,
+    offsets: &'static [(&'static str, usize)],
+}
+
+fn rust_layouts() -> BTreeMap<&'static str, StructLayout> {
+    let mut m = BTreeMap::new();
+    m.insert(
+        "srx_slice_t",
+        StructLayout {
+            size: size_of::<SrxSlice>(),
+            offsets: &[
+                ("arena_id", offset_of!(SrxSlice, arena_id)),
+                ("offset", offset_of!(SrxSlice, offset)),
+                ("len", offset_of!(SrxSlice, len)),
+                ("reserved", offset_of!(SrxSlice, reserved)),
+            ],
+        },
+    );
+    // sbc
+    m.insert(
+        "srx_PlaneCaps_t",
+        StructLayout {
+            size: size_of::<SrxPlaneCaps>(),
+            offsets: &[
+                ("has_c8", offset_of!(SrxPlaneCaps, has_c8)),
+                ("has_gamma_lut", offset_of!(SrxPlaneCaps, has_gamma_lut)),
+                ("reserved", offset_of!(SrxPlaneCaps, reserved)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SwapchainSpec_t",
+        StructLayout {
+            size: size_of::<SrxSwapchainSpec>(),
+            offsets: &[
+                ("width", offset_of!(SrxSwapchainSpec, width)),
+                ("height", offset_of!(SrxSwapchainSpec, height)),
+                ("format", offset_of!(SrxSwapchainSpec, format)),
+                ("stride_bytes", offset_of!(SrxSwapchainSpec, stride_bytes)),
+                ("buffer_bytes", offset_of!(SrxSwapchainSpec, buffer_bytes)),
+                (
+                    "double_buffer_bytes",
+                    offset_of!(SrxSwapchainSpec, double_buffer_bytes),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_DirtyRowSpan_t",
+        StructLayout {
+            size: size_of::<SrxDirtyRowSpan>(),
+            offsets: &[
+                ("x0", offset_of!(SrxDirtyRowSpan, x0)),
+                ("x1", offset_of!(SrxDirtyRowSpan, x1)),
+                ("dirty", offset_of!(SrxDirtyRowSpan, dirty)),
+                ("pad0", offset_of!(SrxDirtyRowSpan, pad0)),
+                ("pad1", offset_of!(SrxDirtyRowSpan, pad1)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_DamageRect_t",
+        StructLayout {
+            size: size_of::<SrxDamageRect>(),
+            offsets: &[
+                ("x", offset_of!(SrxDamageRect, x)),
+                ("y", offset_of!(SrxDamageRect, y)),
+                ("width", offset_of!(SrxDamageRect, width)),
+                ("height", offset_of!(SrxDamageRect, height)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_LayoutMetricsPod_t",
+        StructLayout {
+            size: size_of::<SrxLayoutMetricsPod>(),
+            offsets: &[
+                ("breakpoint", offset_of!(SrxLayoutMetricsPod, breakpoint)),
+                (
+                    "min_touch_pt",
+                    offset_of!(SrxLayoutMetricsPod, min_touch_pt),
+                ),
+                (
+                    "left_rail_open",
+                    offset_of!(SrxLayoutMetricsPod, left_rail_open),
+                ),
+                (
+                    "fold_breadcrumb",
+                    offset_of!(SrxLayoutMetricsPod, fold_breadcrumb),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SafetyBadgePod_t",
+        StructLayout {
+            size: size_of::<SrxSafetyBadgePod>(),
+            offsets: &[
+                ("risk_tier", offset_of!(SrxSafetyBadgePod, risk_tier)),
+                ("bg_lut_idx", offset_of!(SrxSafetyBadgePod, bg_lut_idx)),
+                ("fg_lut_idx", offset_of!(SrxSafetyBadgePod, fg_lut_idx)),
+                (
+                    "border_lut_idx",
+                    offset_of!(SrxSafetyBadgePod, border_lut_idx),
+                ),
+                ("sealed", offset_of!(SrxSafetyBadgePod, sealed)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_FrameSwapState_t",
+        StructLayout {
+            size: size_of::<SrxFrameSwapState>(),
+            offsets: &[
+                ("front_slot", offset_of!(SrxFrameSwapState, front_slot)),
+                ("slot0_busy", offset_of!(SrxFrameSwapState, slot0_busy)),
+                ("slot1_busy", offset_of!(SrxFrameSwapState, slot1_busy)),
+                ("pad0", offset_of!(SrxFrameSwapState, pad0)),
+                (
+                    "frames_presented",
+                    offset_of!(SrxFrameSwapState, frames_presented),
+                ),
+                (
+                    "busy_write_rejects",
+                    offset_of!(SrxFrameSwapState, busy_write_rejects),
+                ),
+            ],
+        },
+    );
+    // runtime
+    m.insert(
+        "srx_FramePacerState_t",
+        StructLayout {
+            size: size_of::<SrxFramePacerState>(),
+            offsets: &[
+                ("mode", offset_of!(SrxFramePacerState, mode)),
+                ("idle_timers", offset_of!(SrxFramePacerState, idle_timers)),
+                (
+                    "last_present_us",
+                    offset_of!(SrxFramePacerState, last_present_us),
+                ),
+                (
+                    "frames_presented",
+                    offset_of!(SrxFramePacerState, frames_presented),
+                ),
+                ("dirty", offset_of!(SrxFramePacerState, dirty)),
+                ("pad0", offset_of!(SrxFramePacerState, pad0)),
+                ("pad1", offset_of!(SrxFramePacerState, pad1)),
+                ("pad2", offset_of!(SrxFramePacerState, pad2)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_FailoverState_t",
+        StructLayout {
+            size: size_of::<SrxFailoverState>(),
+            offsets: &[
+                ("backend", offset_of!(SrxFailoverState, backend)),
+                ("losses", offset_of!(SrxFailoverState, losses)),
+                (
+                    "atlas_rebuilds",
+                    offset_of!(SrxFailoverState, atlas_rebuilds),
+                ),
+                ("reason", offset_of!(SrxFailoverState, reason)),
+                (
+                    "last_failover_ms",
+                    offset_of!(SrxFailoverState, last_failover_ms),
+                ),
+                (
+                    "session_intact",
+                    offset_of!(SrxFailoverState, session_intact),
+                ),
+                ("pad0", offset_of!(SrxFailoverState, pad0)),
+                ("pad1", offset_of!(SrxFailoverState, pad1)),
+                ("pad2", offset_of!(SrxFailoverState, pad2)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_A11yCoalescerState_t",
+        StructLayout {
+            size: size_of::<SrxA11yCoalescerState>(),
+            offsets: &[
+                (
+                    "has_flushed",
+                    offset_of!(SrxA11yCoalescerState, has_flushed),
+                ),
+                (
+                    "has_pending",
+                    offset_of!(SrxA11yCoalescerState, has_pending),
+                ),
+                ("pad0", offset_of!(SrxA11yCoalescerState, pad0)),
+                ("pad1", offset_of!(SrxA11yCoalescerState, pad1)),
+                (
+                    "last_flush_ms",
+                    offset_of!(SrxA11yCoalescerState, last_flush_ms),
+                ),
+                (
+                    "flushed_commits",
+                    offset_of!(SrxA11yCoalescerState, flushed_commits),
+                ),
+                (
+                    "coalesced_drops",
+                    offset_of!(SrxA11yCoalescerState, coalesced_drops),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_OledShiftPod_t",
+        StructLayout {
+            size: size_of::<SrxOledShiftPod>(),
+            offsets: &[
+                ("dx", offset_of!(SrxOledShiftPod, dx)),
+                ("dy", offset_of!(SrxOledShiftPod, dy)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_GpuRecoveryState_t",
+        StructLayout {
+            size: size_of::<SrxGpuRecoveryState>(),
+            offsets: &[
+                (
+                    "window_start_ms",
+                    offset_of!(SrxGpuRecoveryState, window_start_ms),
+                ),
+                (
+                    "resets_in_window",
+                    offset_of!(SrxGpuRecoveryState, resets_in_window),
+                ),
+                ("wal_flushes", offset_of!(SrxGpuRecoveryState, wal_flushes)),
+                (
+                    "software_fallback",
+                    offset_of!(SrxGpuRecoveryState, software_fallback),
+                ),
+                ("pad0", offset_of!(SrxGpuRecoveryState, pad0)),
+                ("pad1", offset_of!(SrxGpuRecoveryState, pad1)),
+                ("pad2", offset_of!(SrxGpuRecoveryState, pad2)),
+            ],
+        },
+    );
+    // layout
+    m.insert(
+        "srx_RectPod_t",
+        StructLayout {
+            size: size_of::<SrxRectPod>(),
+            offsets: &[
+                ("x", offset_of!(SrxRectPod, x)),
+                ("y", offset_of!(SrxRectPod, y)),
+                ("width", offset_of!(SrxRectPod, width)),
+                ("height", offset_of!(SrxRectPod, height)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_InsetsPod_t",
+        StructLayout {
+            size: size_of::<SrxInsetsPod>(),
+            offsets: &[
+                ("top", offset_of!(SrxInsetsPod, top)),
+                ("right", offset_of!(SrxInsetsPod, right)),
+                ("bottom", offset_of!(SrxInsetsPod, bottom)),
+                ("left", offset_of!(SrxInsetsPod, left)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SplitPairPod_t",
+        StructLayout {
+            size: size_of::<SrxSplitPairPod>(),
+            offsets: &[
+                ("first", offset_of!(SrxSplitPairPod, first)),
+                ("second", offset_of!(SrxSplitPairPod, second)),
+            ],
+        },
+    );
+    // seam
+    m.insert(
+        "srx_IntentQueueState_t",
+        StructLayout {
+            size: size_of::<SrxIntentQueueState>(),
+            offsets: &[
+                ("len", offset_of!(SrxIntentQueueState, len)),
+                ("cap", offset_of!(SrxIntentQueueState, cap)),
+                ("draining", offset_of!(SrxIntentQueueState, draining)),
+                ("pad0", offset_of!(SrxIntentQueueState, pad0)),
+                ("pad1", offset_of!(SrxIntentQueueState, pad1)),
+                (
+                    "total_pushed",
+                    offset_of!(SrxIntentQueueState, total_pushed),
+                ),
+                (
+                    "total_drained",
+                    offset_of!(SrxIntentQueueState, total_drained),
+                ),
+                (
+                    "rejected_full",
+                    offset_of!(SrxIntentQueueState, rejected_full),
+                ),
+                (
+                    "rejected_reentrant",
+                    offset_of!(SrxIntentQueueState, rejected_reentrant),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_IntentOpResult_t",
+        StructLayout {
+            size: size_of::<SrxIntentOpResult>(),
+            offsets: &[
+                ("state", offset_of!(SrxIntentOpResult, state)),
+                ("status", offset_of!(SrxIntentOpResult, status)),
+                ("pad0", offset_of!(SrxIntentOpResult, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_FrameArenaState_t",
+        StructLayout {
+            size: size_of::<SrxFrameArenaState>(),
+            offsets: &[
+                ("capacity", offset_of!(SrxFrameArenaState, capacity)),
+                ("used", offset_of!(SrxFrameArenaState, used)),
+                ("peak_used", offset_of!(SrxFrameArenaState, peak_used)),
+                ("resets", offset_of!(SrxFrameArenaState, resets)),
+                ("oom_rejects", offset_of!(SrxFrameArenaState, oom_rejects)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_FrameAllocResult_t",
+        StructLayout {
+            size: size_of::<SrxFrameAllocResult>(),
+            offsets: &[
+                ("state", offset_of!(SrxFrameAllocResult, state)),
+                ("offset", offset_of!(SrxFrameAllocResult, offset)),
+                ("status", offset_of!(SrxFrameAllocResult, status)),
+                ("pad0", offset_of!(SrxFrameAllocResult, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_PaneEpochState_t",
+        StructLayout {
+            size: size_of::<SrxPaneEpochState>(),
+            offsets: &[
+                ("epoch_rail", offset_of!(SrxPaneEpochState, epoch_rail)),
+                ("epoch_editor", offset_of!(SrxPaneEpochState, epoch_editor)),
+                ("epoch_diff", offset_of!(SrxPaneEpochState, epoch_diff)),
+                (
+                    "epoch_terminal",
+                    offset_of!(SrxPaneEpochState, epoch_terminal),
+                ),
+                ("workspace", offset_of!(SrxPaneEpochState, workspace)),
+                (
+                    "active_observers",
+                    offset_of!(SrxPaneEpochState, active_observers),
+                ),
+                (
+                    "total_reclaimed",
+                    offset_of!(SrxPaneEpochState, total_reclaimed),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_RenderGuardState_t",
+        StructLayout {
+            size: size_of::<SrxRenderGuardState>(),
+            offsets: &[
+                ("buffer_rev", offset_of!(SrxRenderGuardState, buffer_rev)),
+                (
+                    "dormant_frames",
+                    offset_of!(SrxRenderGuardState, dormant_frames),
+                ),
+                (
+                    "repaints_rail",
+                    offset_of!(SrxRenderGuardState, repaints_rail),
+                ),
+                (
+                    "repaints_editor",
+                    offset_of!(SrxRenderGuardState, repaints_editor),
+                ),
+                (
+                    "repaints_diff",
+                    offset_of!(SrxRenderGuardState, repaints_diff),
+                ),
+                (
+                    "repaints_terminal",
+                    offset_of!(SrxRenderGuardState, repaints_terminal),
+                ),
+                (
+                    "ime_preedit_active",
+                    offset_of!(SrxRenderGuardState, ime_preedit_active),
+                ),
+                ("pad0", offset_of!(SrxRenderGuardState, pad0)),
+                ("pad1", offset_of!(SrxRenderGuardState, pad1)),
+                ("pad2", offset_of!(SrxRenderGuardState, pad2)),
+            ],
+        },
+    );
+    // render
+    m.insert(
+        "srx_DisplayListState_t",
+        StructLayout {
+            size: size_of::<SrxDisplayListState>(),
+            offsets: &[
+                ("op_count", offset_of!(SrxDisplayListState, op_count)),
+                ("clip_depth", offset_of!(SrxDisplayListState, clip_depth)),
+                ("pad0", offset_of!(SrxDisplayListState, pad0)),
+                ("band_chrome", offset_of!(SrxDisplayListState, band_chrome)),
+                ("band_glyph", offset_of!(SrxDisplayListState, band_glyph)),
+                (
+                    "band_overlay",
+                    offset_of!(SrxDisplayListState, band_overlay),
+                ),
+                ("status", offset_of!(SrxDisplayListState, status)),
+            ],
+        },
+    );
+    // web
+    m.insert(
+        "srx_BrowserCapsPod_t",
+        StructLayout {
+            size: size_of::<SrxBrowserCapsPod>(),
+            offsets: &[
+                (
+                    "cross_origin_isolated",
+                    offset_of!(SrxBrowserCapsPod, cross_origin_isolated),
+                ),
+                ("web_crypto", offset_of!(SrxBrowserCapsPod, web_crypto)),
+                (
+                    "has_navigator_gpu",
+                    offset_of!(SrxBrowserCapsPod, has_navigator_gpu),
+                ),
+                ("airgap_local", offset_of!(SrxBrowserCapsPod, airgap_local)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_WebBundleMetricsPod_t",
+        StructLayout {
+            size: size_of::<SrxWebBundleMetricsPod>(),
+            offsets: &[
+                ("gzip_bytes", offset_of!(SrxWebBundleMetricsPod, gzip_bytes)),
+                (
+                    "contains_wgpu",
+                    offset_of!(SrxWebBundleMetricsPod, contains_wgpu),
+                ),
+                (
+                    "contains_naga",
+                    offset_of!(SrxWebBundleMetricsPod, contains_naga),
+                ),
+                (
+                    "contains_font_binaries",
+                    offset_of!(SrxWebBundleMetricsPod, contains_font_binaries),
+                ),
+                ("pad0", offset_of!(SrxWebBundleMetricsPod, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_CameraGuardState_t",
+        StructLayout {
+            size: size_of::<SrxCameraGuardState>(),
+            offsets: &[
+                (
+                    "active_tracks",
+                    offset_of!(SrxCameraGuardState, active_tracks),
+                ),
+                (
+                    "stopped_tracks",
+                    offset_of!(SrxCameraGuardState, stopped_tracks),
+                ),
+                (
+                    "explicit_user_click",
+                    offset_of!(SrxCameraGuardState, explicit_user_click),
+                ),
+                ("pad0", offset_of!(SrxCameraGuardState, pad0)),
+                ("pad1", offset_of!(SrxCameraGuardState, pad1)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_CameraRequestResult_t",
+        StructLayout {
+            size: size_of::<SrxCameraRequestResult>(),
+            offsets: &[
+                ("state", offset_of!(SrxCameraRequestResult, state)),
+                ("error_code", offset_of!(SrxCameraRequestResult, error_code)),
+                ("pad0", offset_of!(SrxCameraRequestResult, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_ImeCaretState_t",
+        StructLayout {
+            size: size_of::<SrxImeCaretState>(),
+            offsets: &[
+                ("x_px", offset_of!(SrxImeCaretState, x_px)),
+                ("y_px", offset_of!(SrxImeCaretState, y_px)),
+                ("height_px", offset_of!(SrxImeCaretState, height_px)),
+                ("utf16_start", offset_of!(SrxImeCaretState, utf16_start)),
+                ("utf16_end", offset_of!(SrxImeCaretState, utf16_end)),
+                ("focused", offset_of!(SrxImeCaretState, focused)),
+                (
+                    "preedit_active",
+                    offset_of!(SrxImeCaretState, preedit_active),
+                ),
+                ("pad0", offset_of!(SrxImeCaretState, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_AriaLiveState_t",
+        StructLayout {
+            size: size_of::<SrxAriaLiveState>(),
+            offsets: &[
+                ("seq", offset_of!(SrxAriaLiveState, seq)),
+                ("announcements", offset_of!(SrxAriaLiveState, announcements)),
+            ],
+        },
+    );
+    // platform
+    m.insert(
+        "srx_PackedViewportHeaderPod_t",
+        StructLayout {
+            size: size_of::<SrxPackedViewportHeaderPod>(),
+            offsets: &[
+                ("magic", offset_of!(SrxPackedViewportHeaderPod, magic)),
+                ("version", offset_of!(SrxPackedViewportHeaderPod, version)),
+                ("cols", offset_of!(SrxPackedViewportHeaderPod, cols)),
+                ("rows", offset_of!(SrxPackedViewportHeaderPod, rows)),
+                ("pad0", offset_of!(SrxPackedViewportHeaderPod, pad0)),
+                ("pad1", offset_of!(SrxPackedViewportHeaderPod, pad1)),
+                (
+                    "generation",
+                    offset_of!(SrxPackedViewportHeaderPod, generation),
+                ),
+                (
+                    "payload_len",
+                    offset_of!(SrxPackedViewportHeaderPod, payload_len),
+                ),
+                ("fnv1a64", offset_of!(SrxPackedViewportHeaderPod, fnv1a64)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SeqlockReaderState_t",
+        StructLayout {
+            size: size_of::<SrxSeqlockReaderState>(),
+            offsets: &[
+                (
+                    "has_last_good",
+                    offset_of!(SrxSeqlockReaderState, has_last_good),
+                ),
+                ("pad0", offset_of!(SrxSeqlockReaderState, pad0)),
+                ("pad1", offset_of!(SrxSeqlockReaderState, pad1)),
+                (
+                    "consecutive_retries",
+                    offset_of!(SrxSeqlockReaderState, consecutive_retries),
+                ),
+                (
+                    "last_good_generation",
+                    offset_of!(SrxSeqlockReaderState, last_good_generation),
+                ),
+                (
+                    "last_good_fnv1a64",
+                    offset_of!(SrxSeqlockReaderState, last_good_fnv1a64),
+                ),
+                (
+                    "dropped_stale_frames",
+                    offset_of!(SrxSeqlockReaderState, dropped_stale_frames),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_SeqlockStepResult_t",
+        StructLayout {
+            size: size_of::<SrxSeqlockStepResult>(),
+            offsets: &[
+                ("state", offset_of!(SrxSeqlockStepResult, state)),
+                ("status", offset_of!(SrxSeqlockStepResult, status)),
+                ("pad0", offset_of!(SrxSeqlockStepResult, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_KeyChordPod_t",
+        StructLayout {
+            size: size_of::<SrxKeyChordPod>(),
+            offsets: &[
+                ("key", offset_of!(SrxKeyChordPod, key)),
+                ("ctrl", offset_of!(SrxKeyChordPod, ctrl)),
+                ("alt", offset_of!(SrxKeyChordPod, alt)),
+                ("shift", offset_of!(SrxKeyChordPod, shift)),
+                ("meta", offset_of!(SrxKeyChordPod, meta)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_TelemetryRateState_t",
+        StructLayout {
+            size: size_of::<SrxTelemetryRateState>(),
+            offsets: &[
+                (
+                    "device_lost_seen",
+                    offset_of!(SrxTelemetryRateState, device_lost_seen),
+                ),
+                (
+                    "recorded_count",
+                    offset_of!(SrxTelemetryRateState, recorded_count),
+                ),
+                (
+                    "dropped_count",
+                    offset_of!(SrxTelemetryRateState, dropped_count),
+                ),
+                ("pad0", offset_of!(SrxTelemetryRateState, pad0)),
+                (
+                    "last_recorded_ms",
+                    offset_of!(SrxTelemetryRateState, last_recorded_ms),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_TelemetryDecision_t",
+        StructLayout {
+            size: size_of::<SrxTelemetryDecision>(),
+            offsets: &[
+                ("state", offset_of!(SrxTelemetryDecision, state)),
+                ("accepted", offset_of!(SrxTelemetryDecision, accepted)),
+                ("pad0", offset_of!(SrxTelemetryDecision, pad0)),
+                ("pad1", offset_of!(SrxTelemetryDecision, pad1)),
+                ("pad2", offset_of!(SrxTelemetryDecision, pad2)),
+            ],
+        },
+    );
+    // widgets
+    m.insert(
+        "srx_ViewportScrollState_t",
+        StructLayout {
+            size: size_of::<SrxViewportScrollState>(),
+            offsets: &[
+                (
+                    "total_height_px",
+                    offset_of!(SrxViewportScrollState, total_height_px),
+                ),
+                (
+                    "viewport_h_px",
+                    offset_of!(SrxViewportScrollState, viewport_h_px),
+                ),
+                (
+                    "scroll_y_px",
+                    offset_of!(SrxViewportScrollState, scroll_y_px),
+                ),
+                ("pad0", offset_of!(SrxViewportScrollState, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_ScrollbarThumbPod_t",
+        StructLayout {
+            size: size_of::<SrxScrollbarThumbPod>(),
+            offsets: &[
+                ("visible", offset_of!(SrxScrollbarThumbPod, visible)),
+                ("pad0", offset_of!(SrxScrollbarThumbPod, pad0)),
+                ("pad1", offset_of!(SrxScrollbarThumbPod, pad1)),
+                ("bar_x", offset_of!(SrxScrollbarThumbPod, bar_x)),
+                ("thumb_y", offset_of!(SrxScrollbarThumbPod, thumb_y)),
+                ("thumb_h", offset_of!(SrxScrollbarThumbPod, thumb_h)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_DiffSummaryPod_t",
+        StructLayout {
+            size: size_of::<SrxDiffSummaryPod>(),
+            offsets: &[
+                ("additions", offset_of!(SrxDiffSummaryPod, additions)),
+                ("deletions", offset_of!(SrxDiffSummaryPod, deletions)),
+                ("hunks", offset_of!(SrxDiffSummaryPod, hunks)),
+                (
+                    "context_lines",
+                    offset_of!(SrxDiffSummaryPod, context_lines),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_PaletteSelectionState_t",
+        StructLayout {
+            size: size_of::<SrxPaletteSelectionState>(),
+            offsets: &[
+                (
+                    "match_count",
+                    offset_of!(SrxPaletteSelectionState, match_count),
+                ),
+                ("selected", offset_of!(SrxPaletteSelectionState, selected)),
+                (
+                    "scroll_top",
+                    offset_of!(SrxPaletteSelectionState, scroll_top),
+                ),
+                (
+                    "max_visible",
+                    offset_of!(SrxPaletteSelectionState, max_visible),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_FuzzyScoreState_t",
+        StructLayout {
+            size: size_of::<SrxFuzzyScoreState>(),
+            offsets: &[
+                ("score", offset_of!(SrxFuzzyScoreState, score)),
+                (
+                    "matched_count",
+                    offset_of!(SrxFuzzyScoreState, matched_count),
+                ),
+                (
+                    "has_last_match",
+                    offset_of!(SrxFuzzyScoreState, has_last_match),
+                ),
+                ("pad0", offset_of!(SrxFuzzyScoreState, pad0)),
+                ("pad1", offset_of!(SrxFuzzyScoreState, pad1)),
+                (
+                    "last_match_idx",
+                    offset_of!(SrxFuzzyScoreState, last_match_idx),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_TileCellPod_t",
+        StructLayout {
+            size: size_of::<SrxTileCellPod>(),
+            offsets: &[
+                ("x", offset_of!(SrxTileCellPod, x)),
+                ("y", offset_of!(SrxTileCellPod, y)),
+                ("width", offset_of!(SrxTileCellPod, width)),
+                ("height", offset_of!(SrxTileCellPod, height)),
+            ],
+        },
+    );
+    // text
+    m.insert(
+        "srx_CellWrapState_t",
+        StructLayout {
+            size: size_of::<SrxCellWrapState>(),
+            offsets: &[
+                (
+                    "line_start_byte",
+                    offset_of!(SrxCellWrapState, line_start_byte),
+                ),
+                ("col_used", offset_of!(SrxCellWrapState, col_used)),
+                ("wraps_emitted", offset_of!(SrxCellWrapState, wraps_emitted)),
+                ("pad0", offset_of!(SrxCellWrapState, pad0)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_CellWrapStepResult_t",
+        StructLayout {
+            size: size_of::<SrxCellWrapStepResult>(),
+            offsets: &[
+                ("state", offset_of!(SrxCellWrapStepResult, state)),
+                (
+                    "emit_end_byte",
+                    offset_of!(SrxCellWrapStepResult, emit_end_byte),
+                ),
+                ("wrapped", offset_of!(SrxCellWrapStepResult, wrapped)),
+                ("pad0", offset_of!(SrxCellWrapStepResult, pad0)),
+                ("pad1", offset_of!(SrxCellWrapStepResult, pad1)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_LineYLookupPod_t",
+        StructLayout {
+            size: size_of::<SrxLineYLookupPod>(),
+            offsets: &[
+                ("found", offset_of!(SrxLineYLookupPod, found)),
+                ("pad0", offset_of!(SrxLineYLookupPod, pad0)),
+                ("pad1", offset_of!(SrxLineYLookupPod, pad1)),
+                ("line_idx", offset_of!(SrxLineYLookupPod, line_idx)),
+                (
+                    "offset_in_line_px",
+                    offset_of!(SrxLineYLookupPod, offset_in_line_px),
+                ),
+                ("pad2", offset_of!(SrxLineYLookupPod, pad2)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_VisibleRangePod_t",
+        StructLayout {
+            size: size_of::<SrxVisibleRangePod>(),
+            offsets: &[
+                ("start_line", offset_of!(SrxVisibleRangePod, start_line)),
+                ("end_line", offset_of!(SrxVisibleRangePod, end_line)),
+            ],
+        },
+    );
+    m
+}
+
+fn parse_u_lit(raw: &str) -> Result<usize, String> {
+    let trimmed = raw.trim().trim_end_matches('u');
+    trimmed
+        .parse::<usize>()
+        .map_err(|e| format!("invalid integer literal '{raw}': {e}"))
+}
+
+#[test]
+fn all_wave2_c11_headers_match_rust_mirrors() -> Result<(), String> {
+    let repo_root = PathBuf::from(env!("CARGO_MANIFEST_DIR"))
+        .join("../..")
+        .canonicalize()
+        .map_err(|e| format!("canonicalize repo root: {e}"))?;
+    let layouts = rust_layouts();
+    let mut size_checks = 0usize;
+    let mut offset_checks = 0usize;
+
+    for module in WAVE2_MODULES {
+        let header_path = repo_root.join(format!("wave2/{module}/abi/{module}.h"));
+        let src = fs::read_to_string(&header_path)
+            .map_err(|e| format!("read {}: {e}", header_path.display()))?;
+        assert!(
+            src.contains(&format!("#define SRX_ABI_VERSION {SRX_ABI_VERSION}u")),
+            "{}: missing SRX_ABI_VERSION == {SRX_ABI_VERSION}u",
+            header_path.display()
+        );
+
+        for line in src.lines() {
+            let t = line.trim();
+            if let Some(rest) = t.strip_prefix("_Static_assert(sizeof(") {
+                let Some((ty_name, rhs_part)) = rest.split_once(") ==") else {
+                    return Err(format!("malformed sizeof assert: {t}"));
+                };
+                let Some((num_raw, _)) = rhs_part.split_once(',') else {
+                    return Err(format!("malformed sizeof assert rhs: {t}"));
+                };
+                let c_size = parse_u_lit(num_raw)?;
+                let Some(rust) = layouts.get(ty_name.trim()) else {
+                    return Err(format!("missing Rust mirror for C struct '{ty_name}'"));
+                };
+                assert_eq!(rust.size, c_size, "{module}: size mismatch for {ty_name}");
+                size_checks += 1;
+            } else if let Some(rest) = t.strip_prefix("_Static_assert(offsetof(") {
+                let Some((pair, rhs_part)) = rest.split_once(") ==") else {
+                    return Err(format!("malformed offsetof assert: {t}"));
+                };
+                let Some((ty_name, field_name)) = pair.split_once(',') else {
+                    return Err(format!("malformed offsetof target: {t}"));
+                };
+                let Some((num_raw, _)) = rhs_part.split_once(',') else {
+                    return Err(format!("malformed offsetof rhs: {t}"));
+                };
+                let c_off = parse_u_lit(num_raw)?;
+                let ty = ty_name.trim();
+                let field = field_name.trim();
+                let Some(rust) = layouts.get(ty) else {
+                    return Err(format!("missing Rust mirror for C struct '{ty}'"));
+                };
+                let Some((_, r_off)) = rust.offsets.iter().find(|(n, _)| *n == field) else {
+                    return Err(format!("missing Rust offset entry for {ty}.{field}"));
+                };
+                assert_eq!(*r_off, c_off, "{module}: offset mismatch for {ty}.{field}");
+                offset_checks += 1;
+            }
+        }
+    }
+
+    assert!(
+        size_checks >= layouts.len(),
+        "checked {size_checks} sizes, expected >= {}",
+        layouts.len()
+    );
+    assert!(
+        offset_checks >= 150,
+        "expected >= 150 offset checks, got {offset_checks}"
+    );
+    Ok(())
+}
+
+extern "C" fn ok_cb(_ctx: *mut c_void) -> u32 {
+    42
+}
+
+extern "C" fn panic_cb(_ctx: *mut c_void) -> u32 {
+    guard_ffi_callback(|| -> u32 { panic!("simulated FFI boundary panic") })
+}
+
+#[test]
+fn catch_unwind_guard_traps_panics_cleanly() {
+    assert_eq!(guard_ffi_callback(|| 7), 7);
+    assert_eq!(
+        guard_ffi_callback(|| -> u32 { panic!("boom") }),
+        SRX_FFI_PANIC_STATUS
+    );
+    // SAFETY: `ok_cb` and `panic_cb` ignore `ctx` and are valid `extern "C"` functions.
+    #[allow(unsafe_code)]
+    unsafe {
+        assert_eq!(invoke_c_callback_guarded(ok_cb, core::ptr::null_mut()), 42);
+        assert_eq!(
+            invoke_c_callback_guarded(panic_cb, core::ptr::null_mut()),
+            SRX_FFI_PANIC_STATUS
+        );
+    }
+}

@@ -1,0 +1,178 @@
+pub struct CellWrapState {
+    line_start_byte: U32,
+    col_used: U32,
+    wraps_emitted: U32,
+    pad0: U32,
+}
+
+pub struct CellWrapStepResult {
+    state: CellWrapState,
+    emit_end_byte: U32,
+    wrapped: Bool,
+    pad0: U8,
+    pad1: U16,
+}
+
+pub struct LineYLookupPod {
+    found: Bool,
+    pad0: U8,
+    pad1: U16,
+    line_idx: U32,
+    offset_in_line_px: U32,
+    pad2: U32,
+}
+
+pub struct VisibleRangePod {
+    start_line: U32,
+    end_line: U32,
+}
+
+pub enum LinePathKind {
+    PathMonospaceGlyphGrid,
+    PathShapedComplex,
+}
+
+pub fn text_is_complex_codepoint(cp: U32) -> Bool ! {} {
+    if cp >= 768 && cp <= 879 {
+        true
+    } else {
+        if cp >= 1424 && cp <= 2303 {
+            true
+        } else {
+            if cp == 8205 {
+                true
+            } else {
+                if cp >= 11904 && cp <= 40959 {
+                    true
+                } else {
+                    if cp >= 44032 && cp <= 55215 {
+                        true
+                    } else {
+                        if cp >= 63744 && cp <= 64255 {
+                            true
+                        } else {
+                            if cp >= 64285 && cp <= 65279 {
+                                true
+                            } else {
+                                if cp >= 65281 && cp <= 65376 {
+                                    true
+                                } else {
+                                    cp >= 126976
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+pub fn text_display_cell_width(cp: U32) -> U32 ! {} {
+    if cp <= 31 || cp >= 127 && cp <= 159 || cp == 8205 || cp >= 768 && cp <= 879 {
+        0
+    } else {
+        if cp >= 11904 && cp <= 40959 || cp >= 44032 && cp <= 55215 || cp >= 63744 && cp <= 64255 || cp >= 65281 && cp <= 65376 || cp >= 126976 {
+            2
+        } else {
+            1
+        }
+    }
+}
+
+pub fn text_utf16_len(cp: U32) -> U32 ! {} {
+    if cp > 1114111 || cp >= 55296 && cp <= 57343 {
+        0
+    } else {
+        if cp <= 65535 {
+            1
+        } else {
+            2
+        }
+    }
+}
+
+pub fn text_utf8_len(cp: U32) -> U32 ! {} {
+    if cp > 1114111 || cp >= 55296 && cp <= 57343 {
+        0
+    } else {
+        if cp <= 127 {
+            1
+        } else {
+            if cp <= 2047 {
+                2
+            } else {
+                if cp <= 65535 {
+                    3
+                } else {
+                    4
+                }
+            }
+        }
+    }
+}
+
+pub fn text_is_utf8_cont(b: U8) -> Bool ! {} {
+    b & 192 == 128
+}
+
+pub fn text_wrap_init() -> CellWrapState ! {} {
+    CellWrapState { line_start_byte: 0, col_used: 0, wraps_emitted: 0, pad0: 0 }
+}
+
+pub fn text_wrap_step(st: CellWrapState, cp: U32, byte_idx: U32, max_cols: U32) -> CellWrapStepResult ! {} {
+    let cap: U64 = if max_cols == 0 {
+        1
+    } else {
+        max_cols
+    }
+    let w: U32 = text_display_cell_width(cp)
+    let col_u64: U64 = st.col_used
+    let w_u64: U64 = w
+    if st.col_used > 0 && col_u64 + w_u64 > cap {
+        let next = CellWrapState { line_start_byte: byte_idx, col_used: w, wraps_emitted: st.wraps_emitted + 1, pad0: 0 }
+        CellWrapStepResult { state: next, emit_end_byte: byte_idx, wrapped: true, pad0: 0, pad1: 0 }
+    } else {
+        let next = CellWrapState { line_start_byte: st.line_start_byte, col_used: st.col_used + w, wraps_emitted: st.wraps_emitted, pad0: 0 }
+        CellWrapStepResult { state: next, emit_end_byte: 0, wrapped: false, pad0: 0, pad1: 0 }
+    }
+}
+
+pub fn text_height_uniform_line_at_y(line_count: U32, line_height_px: U32, y_px: U32) -> LineYLookupPod ! {} {
+    let lc: U64 = line_count
+    let lh: U64 = line_height_px
+    let y: U64 = y_px
+    let total: U64 = lc * lh
+    if line_count == 0 || line_height_px == 0 || y >= total {
+        LineYLookupPod { found: false, pad0: 0, pad1: 0, line_idx: 0, offset_in_line_px: 0, pad2: 0 }
+    } else {
+        let idx: U32 = y_px / line_height_px
+        let off: U32 = y_px % line_height_px
+        LineYLookupPod { found: true, pad0: 0, pad1: 0, line_idx: idx, offset_in_line_px: off, pad2: 0 }
+    }
+}
+
+pub fn text_height_uniform_visible_range(line_count: U32, line_height_px: U32, scroll_y_px: U32, viewport_h_px: U32) -> VisibleRangePod ! {} {
+    if line_count == 0 || line_height_px == 0 || viewport_h_px == 0 {
+        VisibleRangePod { start_line: 0, end_line: 0 }
+    } else {
+        let lc: U64 = line_count
+        let lh: U64 = line_height_px
+        let sy: U64 = scroll_y_px
+        let vh: U64 = viewport_h_px
+        let total: U64 = lc * lh
+        if sy >= total {
+            VisibleRangePod { start_line: line_count, end_line: line_count }
+        } else {
+            let start: U32 = scroll_y_px / line_height_px
+            let bottom: U64 = sy + vh
+            let end_u64: U64 = (bottom + lh - 1) / lh
+            let end: U32 = if end_u64 < lc {
+                end_u64
+            } else {
+                line_count
+            }
+            VisibleRangePod { start_line: start, end_line: end }
+        }
+    }
+}

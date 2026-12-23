@@ -15,11 +15,11 @@ This specification defines the handle-indexed flat-slab C11 ABI shared between *
 2. Zero `cbindgen` usage (`MPL-2.0` excluded under `P-01`).
 3. Every `wave2/<mod>/abi/<mod>.h` header is checked into Git and verified byte-for-byte with `diff -u` in `.github/workflows/ci.yml`.
 4. Every struct includes `_Static_assert` checks for both total byte size and every field offset.
-5. Future Rust FFI bindings in `pn-ffi` (`#![deny(unsafe_code)]`) must mirror every assertion with `core::mem::size_of` and `core::mem::offset_of!`.
+5. `crates/pn-ffi` (`#![deny(unsafe_code)]`) mirrors every assertion with `core::mem::size_of` and `core::mem::offset_of!`.
 
 ## 2. Shared Flat-Slab Slice Handle
 
-All eight Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
+All nine Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 
 | Field | C Type | Offset | Role |
 | :--- | :--- | ---: | :--- |
@@ -40,10 +40,11 @@ All eight Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 | `wave2/web` | `wave2/web/abi/web.h` | `srx_BrowserCapsPod_t`, `srx_WebBundleMetricsPod_t`, `srx_CameraGuardState_t`, `srx_CameraRequestResult_t`, `srx_ImeCaretState_t`, `srx_AriaLiveState_t` | `sn_web_validate_*`, `sn_web_check_*`, `sn_web_camera_*`, `sn_web_ime_*`, `sn_web_aria_*` |
 | `wave2/platform` | `wave2/platform/abi/platform.h` | `srx_PackedViewportHeaderPod_t`, `srx_SeqlockReaderState_t`, `srx_SeqlockStepResult_t`, `srx_KeyChordPod_t`, `srx_TelemetryRateState_t`, `srx_TelemetryDecision_t` | `sn_shm_*`, `sn_clip_*`, `sn_keymap_resolve_default`, `sn_ui_state_validate_header`, `sn_telemetry_*` |
 | `wave2/widgets` | `wave2/widgets/abi/widgets.h` | `srx_ViewportScrollState_t`, `srx_ScrollbarThumbPod_t`, `srx_DiffSummaryPod_t`, `srx_PaletteSelectionState_t`, `srx_FuzzyScoreState_t`, `srx_TileCellPod_t` | `sn_viewport_*`, `sn_diff_*`, `sn_palette_*`, `sn_fuzzy_*`, `sn_safety_risk_tag_len`, `sn_tv_tile_cell_rect` |
+| `wave2/text` | `wave2/text/abi/text.h` | `srx_CellWrapState_t`, `srx_CellWrapStepResult_t`, `srx_LineYLookupPod_t`, `srx_VisibleRangePod_t` | `sn_text_is_complex_codepoint`, `sn_text_display_cell_width`, `sn_text_utf16_len`, `sn_text_utf8_len`, `sn_text_wrap_*`, `sn_text_height_uniform_*` |
 
 ## 4. Panic, UB, and `SN-PREREQ-2` Rules
 
 1. Compile all emitted C11 code with `-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined`.
 2. Never pass raw host pointers or unvalidated heap graphs across the C11 boundary at `120 Hz`.
-3. Wrap every future Rust-to-C callback inside `pn-ffi` with `std::panic::catch_unwind` to block unwinding across `extern "C"`.
+3. `crates/pn-ffi::trampoline::srx_ffi_invoke_guarded` wraps every Rust-to-C callback with `std::panic::catch_unwind` to block unwinding across `extern "C"`.
 4. Non-POD widget and tree migration stays gated on upstream `SN-PREREQ-1` and `SN-PREREQ-2` ([DEFERRED.md](../DEFERRED.md)).

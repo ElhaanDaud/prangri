@@ -13,6 +13,7 @@ members = [
     "crates/pn-widgets",
 ]
 exclude = [
+    "crates/pn-ffi",
     "crates/pn-site",
     "crates/pn-arcade",
     "crates/pn-arcade-sys",
