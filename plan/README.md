@@ -12,7 +12,7 @@ This dashboard summarizes the Git-native backlog under `plan/`. Both `cargo xtas
 ## Summary
 
 <!-- srx:plan:start:summary -->
-* **Epics:** 8 | **Tasks:** 18 (`4` done, `0` in progress, `0` in review, `0` blocked, `14` todo, `0` backlog, `0` cancelled)
+* **Epics:** 8 | **Tasks:** 18 (`4` done, `1` in progress, `0` in review, `0` blocked, `13` todo, `0` backlog, `0` cancelled)
 * **Next Ready Task:** `t-pn02-pi-zero-g14` (Measure srx-sbc G14 RSS and CPU on Pi Zero 2 W)
 <!-- srx:plan:end:summary -->
 
@@ -25,7 +25,7 @@ This dashboard summarizes the Git-native backlog under `plan/`. Both `cargo xtas
 | [`e-pn01-rust-oracle`](./epics/e-pn01-rust-oracle.md) | `done` | `p0` | `v0.0.1` | `2/2` | Ten-Crate Pure-Rust Oracle and 20-Gate Proof Harness |
 | [`e-pn02-sbc-hardware`](./epics/e-pn02-sbc-hardware.md) | `todo` | `p0` | `v0.1.0` | `0/2` | Physical 512 MiB ARM SBC Hardware G14 and G13 Validation |
 | [`e-pn03-shulni-prereqs`](./epics/e-pn03-shulni-prereqs.md) | `todo` | `p1` | `v0.1.0` | `0/3` | Upstream Shulni Prerequisites and Flat-Slab C11 ABI |
-| [`e-pn04-os-leaf-spike`](./epics/e-pn04-os-leaf-spike.md) | `todo` | `p1` | `v0.2.0` | `0/2` | OS CJK IME, 1x-DPI, and AccessKit Spike |
+| [`e-pn04-os-leaf-spike`](./epics/e-pn04-os-leaf-spike.md) | `in_progress` | `p1` | `v0.2.0` | `0/2` | OS CJK IME, 1x-DPI, and AccessKit Spike |
 | [`e-pn05-sn-core-migration`](./epics/e-pn05-sn-core-migration.md) | `todo` | `p1` | `v0.2.0` | `0/3` | Wave 3 Crate-by-Crate Shulni Core Migration |
 | [`e-pn06-web-tv-graduation`](./epics/e-pn06-web-tv-graduation.md) | `todo` | `p2` | `v0.3.0` | `0/2` | Web Bundle, TV Soak, and Sharbh gpui Beat-Gates |
 | [`e-pn07-standalone-ga`](./epics/e-pn07-standalone-ga.md) | `todo` | `p2` | `v1.0.0` | `0/2` | Standalone Shulni and Prangri Ecosystem and 1.0 ABI Freeze |
@@ -46,7 +46,7 @@ flowchart TD
     n_t_pn03_sn_prereq_2["[TODO] t-pn03-sn-prereq-2"]
     n_t_pn03_sn_prereq_3["[TODO] t-pn03-sn-prereq-3"]
     n_t_pn04_ime_dpi_spike["[TODO] t-pn04-ime-dpi-spike"]
-    n_t_pn04_pn_ffi_leaf["[TODO] t-pn04-pn-ffi-leaf"]
+    n_t_pn04_pn_ffi_leaf["[WIP] t-pn04-pn-ffi-leaf"]
     n_t_pn05_migrate_layout_core["[TODO] t-pn05-migrate-layout-core"]
     n_t_pn05_migrate_seam["[TODO] t-pn05-migrate-seam"]
     n_t_pn05_migrate_widgets["[TODO] t-pn05-migrate-widgets"]
@@ -92,7 +92,7 @@ flowchart TD
 | [`t-pn03-sn-prereq-2`](./tasks/t-pn03-sn-prereq-2.md) | `todo` | `p1` | `e-pn03-shulni-prereqs` | `v0.2.0` | - | t-pn03-sn-prereq-1 | Freeze handle-indexed flat-slab C11 ABI (SN-PREREQ-2) |
 | [`t-pn03-sn-prereq-3`](./tasks/t-pn03-sn-prereq-3.md) | `todo` | `p1` | `e-pn03-shulni-prereqs` | `v0.3.0` | - | t-pn03-sn-prereq-1 | Gate native wasm32 sn-host emitter under 2.0 MiB |
 | [`t-pn04-ime-dpi-spike`](./tasks/t-pn04-ime-dpi-spike.md) | `todo` | `p1` | `e-pn04-os-leaf-spike` | `v0.2.0` | - | t-pn01-pn-diff-gates | Run OS CJK IME, 1x-DPI, and AccessKit spike |
-| [`t-pn04-pn-ffi-leaf`](./tasks/t-pn04-pn-ffi-leaf.md) | `todo` | `p1` | `e-pn04-os-leaf-spike` | `v0.2.0` | - | t-pn04-ime-dpi-spike | Scaffold isolated deny(unsafe_code) pn-ffi leaf crate |
+| [`t-pn04-pn-ffi-leaf`](./tasks/t-pn04-pn-ffi-leaf.md) | `in_progress` | `p1` | `e-pn04-os-leaf-spike` | `v0.2.0` | - | t-pn04-ime-dpi-spike | Scaffold isolated deny(unsafe_code) pn-ffi leaf crate |
 | [`t-pn05-migrate-layout-core`](./tasks/t-pn05-migrate-layout-core.md) | `todo` | `p1` | `e-pn05-sn-core-migration` | `v0.2.0` | - | t-pn05-migrate-seam | Migrate pn-layout and pn-core IR into .sn with parity |
 | [`t-pn05-migrate-seam`](./tasks/t-pn05-migrate-seam.md) | `todo` | `p1` | `e-pn05-sn-core-migration` | `v0.2.0` | - | t-pn03-sn-prereq-2, t-pn04-pn-ffi-leaf | Migrate pn-seam arenas and intent queue into .sn |
 | [`t-pn05-migrate-widgets`](./tasks/t-pn05-migrate-widgets.md) | `todo` | `p1` | `e-pn05-sn-core-migration` | `v0.3.0` | - | t-pn05-migrate-layout-core | Migrate pn-widgets into .sn and retire Rust duplicates |
