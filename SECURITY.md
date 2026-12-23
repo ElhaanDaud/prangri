@@ -21,3 +21,9 @@ Do not open a public issue for a security vulnerability. Send details privately 
 
 * Memory safety, parser bounds, and fail-closed defaults for the scene graph, GPU compositor, layout engine, accessibility tree, and Safety Capsules.
 * Supply-chain or license violations against [AGENTS.md](./AGENTS.md).
+
+## Signing Fingerprints and Provenance Notes
+
+* **Maintainer SSH key fingerprint:** `SHA256:WwQ2rJYJd1x9u6KG1Fe/2yxGG1XXIxbY4cH+xewWaSQ` (`sarvex.jatasra@gmail.com`).
+* **IP/License contamination reports:** Email `sarvex.jatasra@gmail.com` with subject `[PROVENANCE] Prangri`.
+* **Historical identity note (`OQ-S3`):** Commit `6ccb536` (2026-12-21, 5 doc files, 7 lines) carries `sarvex@ethara.ai` and is preserved intact to avoid history spoliation while waiver review proceeds offline.

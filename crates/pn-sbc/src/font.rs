@@ -1,4 +1,4 @@
-//! Clean-room minimalist `8 x 16` monochrome MSB-first glyph ROM (`MIT`).
+//! Clean-room minimalist `8 x 16` monochrome MSB-first glyph ROM (`Apache-2.0`).
 //!
 //! Covers all `95` printable ASCII characters (`0x20..=0x7E`) plus edge-connecting
 //! box-drawing and block glyphs used by `SbcScene` panes.

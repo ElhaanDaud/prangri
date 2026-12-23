@@ -118,7 +118,7 @@ Current GUI stacks for developer tools and code agents create five failures acro
 2. **Framework lock-in in specs:** Direct references to one UI toolkit's internal state types leak into domain specifications and block clean renderer swaps.
 3. **Oversized browser GPU bundles:** Compiling full GPU shader stacks to `wasm32` yields roughly `23 MB` compressed payloads and breaks native `Cmd+F`, IME, clipboard, and ARIA support.
 4. **Hostile OS input surfaces:** Unfiltered clipboard bytes, malformed font tables, untrusted control sequences, and occluded risk badges expose security boundaries to spoofing and crashes.
-5. **Incompatible transitive licenses:** Copyleft and excluded dependencies (`MPL-2.0`, `LGPL`, and bundled `OFL-1.1` fonts) violate the clean-room `MIT` license boundary.
+5. **Incompatible transitive licenses:** Copyleft and excluded dependencies (`MPL-2.0`, `LGPL`, and bundled `OFL-1.1` fonts) violate the clean-room `Apache-2.0` license boundary.
 
 ### How Prangri Compares
 
@@ -128,7 +128,7 @@ Current GUI stacks for developer tools and code agents create five failures acro
 | **Web gzip bundle** | `<= 2.0 MiB` (`pn-web`, zero `wgpu`) | Not applicable | Large or unsupported | Roughly `23 MB` compressed |
 | **Backend portability** | `StranglerSeam` (`gpui` or `srx-sbc`) | Locked to Chromium | Tied to one widget graph | Tied to shader translation |
 | **Hostile input defense** | Clipboard quarantine and locked capsules | Shared web/DOM surface | App-level responsibility | Breaks native ARIA and IME |
-| **License boundary** | Clean-room `MIT` (`forbid(unsafe_code)`) | Mixed/large dep tree | Often pulls `MPL-2.0` or `LGPL` | Transitive shader deps |
+| **License boundary** | Clean-room `Apache-2.0` (`forbid(unsafe_code)`) | Mixed/large dep tree | Often pulls `MPL-2.0` or `LGPL` | Transitive shader deps |
 
 ---
 
@@ -280,7 +280,7 @@ Explore the full Trinity: [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`, cente
 
 ## License and Author
 
-MIT License — Copyright (c) 2026 Sarvex ☠ Jatasra (`sarvex.jatasra@gmail.com`). Zero CLA required. Permissive Cargo dependencies only ([LICENSE](./LICENSE)).
+Apache-2.0 License — Copyright 2026 Sarvex Jatasra (`sarvex.jatasra@gmail.com`). Zero CLA required. Permissive Cargo dependencies only ([LICENSE](./LICENSE)).
 
 * **Community:** [CONDUCT.md](./CONDUCT.md) · [SUPPORT.md](./SUPPORT.md) · [GOVERNANCE.md](./GOVERNANCE.md) · [MAINTAINERS.md](./MAINTAINERS.md) · [CHANGELOG.md](./CHANGELOG.md).
 * **Writing standard:** Version `0.0.1` · Active Scaffold · Simplified Technical English (`ASD-STE100 Issue 9`).

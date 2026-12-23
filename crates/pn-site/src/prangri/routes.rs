@@ -878,7 +878,7 @@ fn page_shell(
 </ul></div>\
 </div>\
 <div class=\"footer-bottom\"><div class=\"footer-inner\">\
-<span><strong>PRANGRI</strong> v{} &middot; MIT License &middot; {gates_passed}/{gates_total} Gates</span>\
+<span><strong>PRANGRI</strong> v{} &middot; Apache-2.0 License &middot; {gates_passed}/{gates_total} Gates</span>\
 <span class=\"nowrap\">0 B JS &middot; 0 B WASM &middot; <code>{}</code></span>\
 </div></div></footer>\n",
         html_escape(&resolver.href("/")),
