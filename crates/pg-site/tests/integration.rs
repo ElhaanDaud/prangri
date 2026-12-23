@@ -145,6 +145,10 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
     // Bidirectional Trinity cross-links on homepage and llms.txt.
     let index_html = fs::read_to_string(out.join("index.html"))?;
     assert!(
+        !index_html.contains("</tr>\\") && !index_html.contains("</a>\\"),
+        "index.html contains stray template backslash"
+    );
+    assert!(
         index_html.contains("/play/capsule/"),
         "index.html missing /play/capsule/ link"
     );

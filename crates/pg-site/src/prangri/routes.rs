@@ -890,7 +890,7 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 <tr><td>Bootstrap oracle ({} zero-dep Rust crates)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pg-core</code>..<code>pg-widgets</code> and <code>pg-diff</code> pass {gates_passed}/{gates_total} gates as temporary oracle until <code>.sn</code> ports replace them</td></tr>\
 <tr><td>SBC framebuffer &amp; C8/RGB565 quantizer</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>wave2/sbc/sbc.sn</code> + <code>pg-sbc</code> blitter, MIT 8&times;16 font ROM, and 44-state <code>G13</code> contrast audit</td></tr>\
 <tr><td>Multi-surface hosts (Desktop, Mobile, Tablet, TV)</td><td><span class=\"status-pill status-pill--info\">Track A Host</span></td><td>Semantic <code>StranglerSeam</code>, responsive breakpoints, 10-foot <code>NormalizedTileGrid</code>, and conditional GPU fallback</td></tr>\
-<tr><td>Zero-wgpu Web adapter (<code>pg-web</code>)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td>DOM + <code>WebGPU</code> + <code>Canvas2D</code> failover, hostile-HTML sanitizer, and &le; 2.0 MiB gzip target</td></tr>\\
+<tr><td>Zero-wgpu Web adapter (<code>pg-web</code>)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td>DOM + <code>WebGPU</code> + <code>Canvas2D</code> failover, hostile-HTML sanitizer, and &le; 2.0 MiB gzip target</td></tr>\
 </tbody></table></div>\n\
 </section>\n\
 <section class=\"reveal-card\">\n\
@@ -898,7 +898,7 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 <div class=\"grid grid-3\">\
 <a class=\"card-link\" href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">HOST ADE &middot; sr / srx</div><h3>Sharbh</h3><p class=\"muted\">Local-first workspace daemon, PTY multiplexer, sandbox, and headless <code>srx-kit</code> state models.</p></div><span class=\"card-foot\">sharbh.dev {}</span></a>\
 <div class=\"card card--active\"><div><div class=\"eyebrow\">GUI TOOLKIT &middot; pg (You Are Here)</div><h3>Prangri</h3><p class=\"muted\">Shulni-exclusive UI toolkit for any screen: display IR, software compositor, hostile-input quarantine, and 512 MiB SBC core.</p></div><span class=\"card-foot\">prangri.sharbh.dev</span></div>\
-<a class=\"card-link\" href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">COMPILER &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Systems language and strict ISO C11 emitter (<code>srx-sn</code>) powering Prangri&apos;s exclusive <code>.sn</code> runtime across every screen.</p></div><span class=\"card-foot\">shulni.sharbh.dev {}</span></a>\\
+<a class=\"card-link\" href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">COMPILER &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Systems language and strict ISO C11 emitter (<code>srx-sn</code>) powering Prangri&apos;s exclusive <code>.sn</code> runtime across every screen.</p></div><span class=\"card-foot\">shulni.sharbh.dev {}</span></a>\
 </div>\n\
 </section>\n\
 <section class=\"stack-stage\">\n\
