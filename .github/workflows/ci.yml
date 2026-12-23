@@ -43,13 +43,13 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /tmp/shulni/target
-          key: shulni-${{ runner.os }}-ac3e0ce0157ddc150d27351cef37fe900c33b9a7
+          key: shulni-${{ runner.os }}-d1a38871f73fff6f1861e21e033039291746d752
 
       - name: Build srx-sn from SharbhDev/shulni and verify SBC ABI and UBSan parity
         shell: bash
         run: |
           set -euo pipefail
-          SHULNI_SHA="ac3e0ce0157ddc150d27351cef37fe900c33b9a7"
+          SHULNI_SHA="d1a38871f73fff6f1861e21e033039291746d752"
           if [ ! -d /tmp/shulni/.git ]; then
             git init /tmp/shulni
             git -C /tmp/shulni remote add origin https://github.com/SharbhDev/shulni.git
@@ -74,7 +74,13 @@ jobs:
           diff -u wave2/runtime/abi/runtime.h /tmp/rt_w2/abi/runtime.h
           cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/rt_w2/abi /tmp/rt_w2/out/runtime.c wave2/runtime/runtime_harness.c -o /tmp/rt_w2/runtime_parity
           /tmp/rt_w2/runtime_parity
-          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2
+          "$SN_BIN" fmt --check wave2/layout/layout.sn
+          "$SN_BIN" check wave2/layout/layout.sn
+          "$SN_BIN" emit-c11 --out-dir /tmp/layout_w2/out --abi-dir /tmp/layout_w2/abi wave2/layout/layout.sn
+          diff -u wave2/layout/abi/layout.h /tmp/layout_w2/abi/layout.h
+          cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/layout_w2/abi /tmp/layout_w2/out/layout.c wave2/layout/layout_harness.c -o /tmp/layout_w2/layout_parity
+          /tmp/layout_w2/layout_parity
+          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2
 
   rust-workspace:
     name: rust-${{ matrix.os }}
@@ -272,7 +278,6 @@ jobs:
         run: |
           set -euo pipefail
           base="https://prangri.sharbh.dev"
-<<<<<<< HEAD
           matched=false
           for attempt in 1 2 3 4 5 6; do
             manifest=$(curl -fsSL --retry 5 --retry-delay 2 --retry-all-errors "${base}/build-manifest.json")
@@ -288,10 +293,7 @@ jobs:
             echo "ERROR: build-manifest.json did not match git_sha=${GITHUB_SHA}"
             exit 1
           fi
-          for path in "/" "/proofs/" "/crates/" "/docs/" "/brand/" "/glossary/" "/play/capsule/" "/assets/arcade/boot.js" "/assets/arcade/pg_arcade.wasm" "/llms.txt" "/rss.xml"; do
-=======
-          for path in "/" "/proofs/" "/crates/" "/docs/" "/docs/principles/" "/docs/plan/" "/docs/dossiers/" "/brand/" "/glossary/" "/llms.txt" "/rss.xml"; do
->>>>>>> 2048882 (feat(pg-site,ci): ingest canon/dossiers, add plan-DAG/header/token governance checks, and pin shulni CI)
+          for path in "/" "/proofs/" "/crates/" "/docs/" "/docs/principles/" "/docs/plan/" "/docs/dossiers/" "/brand/" "/glossary/" "/play/capsule/" "/assets/arcade/boot.js" "/assets/arcade/pg_arcade.wasm" "/llms.txt" "/rss.xml"; do
             code=$(curl -sS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w "%{http_code}" "${base}${path}")
             echo "${base}${path} -> HTTP ${code}"
             test "$code" -eq 200

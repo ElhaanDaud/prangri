@@ -96,12 +96,12 @@ _Static_assert(offsetof(srx_A11yCoalescerState_t, flushed_commits) == 16u, "srx_
 _Static_assert(offsetof(srx_A11yCoalescerState_t, coalesced_drops) == 24u, "srx_A11yCoalescerState_t.coalesced_drops");
 
 typedef struct srx_OledShiftPod {
-    uint32_t dx_bias;
-    uint32_t dy_bias;
+    int32_t dx;
+    int32_t dy;
 } srx_OledShiftPod_t;
 _Static_assert(sizeof(srx_OledShiftPod_t) == 8u, "srx_OledShiftPod_t size");
-_Static_assert(offsetof(srx_OledShiftPod_t, dx_bias) == 0u, "srx_OledShiftPod_t.dx_bias");
-_Static_assert(offsetof(srx_OledShiftPod_t, dy_bias) == 4u, "srx_OledShiftPod_t.dy_bias");
+_Static_assert(offsetof(srx_OledShiftPod_t, dx) == 0u, "srx_OledShiftPod_t.dx");
+_Static_assert(offsetof(srx_OledShiftPod_t, dy) == 4u, "srx_OledShiftPod_t.dy");
 
 typedef struct srx_GpuRecoveryState {
     uint64_t window_start_ms;
@@ -135,7 +135,8 @@ srx_A11yCoalescerState_t sn_a11y_push_input(srx_A11yCoalescerState_t sn_v_state)
 srx_A11yCoalescerState_t sn_a11y_push_stream(srx_A11yCoalescerState_t sn_v_state, uint64_t sn_v_now_ms);
 srx_A11yCoalescerState_t sn_a11y_poll_stream(srx_A11yCoalescerState_t sn_v_state, uint64_t sn_v_now_ms);
 uint8_t sn_a11y_check_buffer_rev(uint64_t sn_v_expected_rev, uint64_t sn_v_current_rev);
-uint32_t sn_oled_shift_axis_bias(uint64_t sn_v_phase, uint32_t sn_v_max_shift);
+int32_t sn_oled_tri_wave(int32_t sn_v_p);
+int32_t sn_oled_clamp_symmetric(int32_t sn_v_v, int32_t sn_v_lim);
 srx_OledShiftPod_t sn_tv_oled_shift(uint64_t sn_v_tick, uint32_t sn_v_width, uint32_t sn_v_height);
 srx_GpuRecoveryState_t sn_recovery_init(void);
 srx_GpuRecoveryState_t sn_recovery_on_device_lost(srx_GpuRecoveryState_t sn_v_state, uint64_t sn_v_now_ms);

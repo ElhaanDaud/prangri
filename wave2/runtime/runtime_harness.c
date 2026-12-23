@@ -150,8 +150,8 @@ static int check_oled_shift(void) {
 
         for (t = 0ull; t < 64ull; ++t) {
             srx_OledShiftPod_t got = sn_tv_oled_shift(t, w, h);
-            int32_t dx = (int32_t)got.dx_bias - 6;
-            int32_t dy = (int32_t)got.dy_bias - 6;
+            int32_t dx = got.dx;
+            int32_t dy = got.dy;
             int32_t ex = (ref_tri((int32_t)(t % 16ull)) * 3) / 2;
             int32_t ey = (ref_tri((int32_t)((t / 4ull) % 16ull)) * 3) / 2;
             if (ex < -max_shift) { ex = -max_shift; }

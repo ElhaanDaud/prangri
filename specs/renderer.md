@@ -98,6 +98,12 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 
 ## 13. Shulni Runtime State Machines (`wave2/runtime`)
 
-* `runtime.sn`: pure `! {}` Shulni ports of `FramePacer`, `WebGpuFailover`, `A11yCoalescer`, biased unsigned `OledShiftPod`, `GpuRecovery`, and `OverlayOcclusion`.
+* `runtime.sn`: pure `! {}` Shulni ports of `FramePacer`, `WebGpuFailover`, `A11yCoalescer`, direct signed `I32` `OledShiftPod`, `GpuRecovery`, and `OverlayOcclusion`.
 * `abi/runtime.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
 * `runtime_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness covering `while`-loop pacing, failover latches, `67 ms` stream throttling, `64`-tick OLED shifts, `3`-in-`60 s` recovery, and `INV-GUI-08` occlusion.
+
+## 14. Shulni Layout Geometry (`wave2/layout`)
+
+* `layout.sn`: pure `! {}` Shulni ports of signed `RectPod`, `InsetsPod`, nested `SplitPairPod`, point containment, rectangle intersection, clipping, inset saturation, `split_rect_2` remainder conservation, signed scroll clamping, and `5%` TV safe insets.
+* `abi/layout.h`: tracked `ModuleSeam` C11 header (`SRX_ABI_VERSION = 1u`) checked byte-for-byte against `srx-sn emit-c11`.
+* `layout_harness.c`: strict ISO C11 `-fsanitize=undefined` parity harness covering negative coordinates, disjoint clips, exact split conservation, `INT32_MIN`/`INT32_MAX` scroll bounds, and `1920 x 1080` TV overscan insets.

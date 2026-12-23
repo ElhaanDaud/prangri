@@ -32,8 +32,8 @@ pub struct A11yCoalescerState {
 }
 
 pub struct OledShiftPod {
-    dx_bias: U32,
-    dy_bias: U32,
+    dx: I32,
+    dy: I32,
 }
 
 pub struct GpuRecoveryState {
@@ -179,31 +179,36 @@ pub fn a11y_check_buffer_rev(expected_rev: U64, current_rev: U64) -> Bool ! {} {
     expected_rev == current_rev
 }
 
-pub fn oled_shift_axis_bias(phase: U64, max_shift: U32) -> U32 ! {} {
-    let p = phase % 16
-    let mag_raw = if p <= 4 {
+pub fn oled_tri_wave(p: I32) -> I32 ! {} {
+    let wave: I32 = if p <= 4 {
         p
     } else {
-        if p <= 8 {
+        if p <= 12 {
             8 - p
         } else {
-            if p <= 12 {
-                p - 8
-            } else {
-                16 - p
-            }
+            p - 16
         }
     }
-    let mag = mag_raw * 3 / 2
-    let clamped = if mag < max_shift {
-        mag
+    if wave < -4 {
+        -4
     } else {
-        max_shift
+        if wave > 4 {
+            4
+        } else {
+            wave
+        }
     }
-    if p <= 8 {
-        6 + clamped
+}
+
+pub fn oled_clamp_symmetric(v: I32, lim: I32) -> I32 ! {} {
+    if v < -lim {
+        -lim
     } else {
-        6 - clamped
+        if v > lim {
+            lim
+        } else {
+            v
+        }
     }
 }
 
@@ -215,17 +220,19 @@ pub fn tv_oled_shift(tick: U64, width: U32, height: U32) -> OledShiftPod ! {} {
     } else {
         inset_y
     }
-    let max_shift = if inset < 6 {
+    let max_shift: I32 = if inset < 6 {
         inset
     } else {
         6
     }
-    if max_shift == 0 {
-        OledShiftPod { dx_bias: 6, dy_bias: 6 }
+    if max_shift <= 0 {
+        OledShiftPod { dx: 0, dy: 0 }
     } else {
-        let bx = oled_shift_axis_bias(tick % 16, max_shift)
-        let by = oled_shift_axis_bias(tick / 4 % 16, max_shift)
-        OledShiftPod { dx_bias: bx, dy_bias: by }
+        let phase_x: I32 = tick % 16
+        let phase_y: I32 = tick / 4 % 16
+        let dx = oled_clamp_symmetric(oled_tri_wave(phase_x) * 3 / 2, max_shift)
+        let dy = oled_clamp_symmetric(oled_tri_wave(phase_y) * 3 / 2, max_shift)
+        OledShiftPod { dx: dx, dy: dy }
     }
 }
 
