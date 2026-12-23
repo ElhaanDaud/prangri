@@ -111,6 +111,21 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
         assert!(out.join(rel).is_file(), "missing expected output {rel}");
     }
 
+    // Root homepage emits dark and light theme-color meta tags.
+    let home_html = fs::read_to_string(out.join("index.html"))?;
+    assert!(
+        home_html.contains(
+            "<meta name=\"theme-color\" media=\"(prefers-color-scheme: dark)\" content=\"#051925\">"
+        ),
+        "index.html missing dark theme-color meta tag"
+    );
+    assert!(
+        home_html.contains(
+            "<meta name=\"theme-color\" media=\"(prefers-color-scheme: light)\" content=\"#E4F4FF\">"
+        ),
+        "index.html missing light theme-color meta tag"
+    );
+
     // Superseded design/gui.md carries noindex and banner.
     let gui_html = fs::read_to_string(out.join("docs/design/gui/index.html"))?;
     assert!(gui_html.contains("content=\"noindex, follow\""));

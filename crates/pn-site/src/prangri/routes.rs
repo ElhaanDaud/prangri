@@ -877,6 +877,18 @@ fn page_shell(
         resolver.origin,
         resolver.asset("brand/social-banner.jpg")
     );
+    let dark_tc = data
+        .themes
+        .get("prangri-dark")
+        .and_then(|t| t.chrome.get("bg_canvas"))
+        .map(String::as_str)
+        .unwrap_or("#051925");
+    let light_tc = data
+        .themes
+        .get("prangri-light")
+        .and_then(|t| t.chrome.get("bg_canvas"))
+        .map(String::as_str)
+        .unwrap_or("#E4F4FF");
 
     format!(
         "<!doctype html>\n\
@@ -884,6 +896,8 @@ fn page_shell(
 <head>\n\
 <meta charset=\"utf-8\">\n\
 <meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n\
+<meta name=\"theme-color\" media=\"(prefers-color-scheme: dark)\" content=\"{}\">\n\
+<meta name=\"theme-color\" media=\"(prefers-color-scheme: light)\" content=\"{}\">\n\
 {meta_csp}{robots_meta}<title>{}</title>\n\
 <meta name=\"description\" content=\"{}\">\n\
 <link rel=\"canonical\" href=\"{}\">\n\
@@ -923,6 +937,8 @@ fn page_shell(
 {footer_html}\
 </body>\n\
 </html>\n",
+        html_escape(dark_tc),
+        html_escape(light_tc),
         html_escape(&page_title),
         html_escape(description),
         html_escape(&canonical),
