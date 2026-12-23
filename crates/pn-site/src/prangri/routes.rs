@@ -392,7 +392,7 @@ pub fn emit_site(
             "Brand & Theme Studio",
             "Canonical prangri-dark and prangri-light OKLCH tokens, CVD overlays, vector marks, and origin story.",
             false,
-            &render_brand_page(data, resolver),
+            &render_brand_page(data, resolver, ctx.target),
         ),
     );
 
@@ -1674,7 +1674,7 @@ fn render_doc_sidebar(data: &SiteData, resolver: &UrlResolver, active_route: &st
     s
 }
 
-fn render_brand_page(data: &SiteData, resolver: &UrlResolver) -> String {
+fn render_brand_page(data: &SiteData, resolver: &UrlResolver, target: SiteTarget) -> String {
     let dark = data.themes.get("prangri-dark");
     let light = data.themes.get("prangri-light");
 
@@ -1754,7 +1754,7 @@ fn render_brand_page(data: &SiteData, resolver: &UrlResolver) -> String {
         (
             "face.jpg",
             "Prangri Face Card Portrait",
-            "gallery-img--square",
+            "gallery-img--portrait",
         ),
         ("emblem.jpg", "Crest Emblem", "gallery-img--square"),
         ("icon.jpg", "App Icon", "gallery-img--square"),
@@ -1778,6 +1778,65 @@ fn render_brand_page(data: &SiteData, resolver: &UrlResolver) -> String {
         ));
     }
 
+    let wallpapers: &[(&str, &str, &str, &str)] = &[
+        (
+            "Desktop (16:9)",
+            "2560&times;1440",
+            "Trinity Banner v6c",
+            "desktop-trinity-2560x1440.jpg",
+        ),
+        (
+            "Desktop (16:9)",
+            "2560&times;1440",
+            "Prangri Hero",
+            "desktop-prangri-2560x1440.jpg",
+        ),
+        (
+            "Ultrawide (21:9)",
+            "3440&times;1440",
+            "Trinity Banner v6c",
+            "ultrawide-trinity-3440x1440.jpg",
+        ),
+        (
+            "Ultrawide (21:9)",
+            "3440&times;1440",
+            "Prangri Hero",
+            "ultrawide-prangri-3440x1440.jpg",
+        ),
+        (
+            "Mobile (9:19.5)",
+            "1290&times;2796",
+            "Trinity Banner v6c",
+            "mobile-trinity-1290x2796.jpg",
+        ),
+        (
+            "Mobile (9:19.5)",
+            "1290&times;2796",
+            "Prangri Hero",
+            "mobile-prangri-1290x2796.jpg",
+        ),
+    ];
+    let mut wallpaper_rows = String::new();
+    for (device, res, artwork, file) in wallpapers {
+        let link = match target {
+            SiteTarget::Website => {
+                let url = resolver.asset(&format!("wallpapers/{file}"));
+                format!(
+                    "<a href=\"{}\" download=\"{file}\">{file}</a>",
+                    html_escape(&url)
+                )
+            }
+            SiteTarget::GhPages => {
+                format!(
+                    "<a href=\"https://prangri.sharbh.dev/assets/wallpapers/{file}\" rel=\"noopener noreferrer\">{file}</a>"
+                )
+            }
+        };
+        wallpaper_rows.push_str(&format!(
+            "<tr><td>{device}</td><td class=\"nowrap\"><code>{res}</code></td><td>{artwork}</td><td>{link}</td></tr>\n"
+        ));
+    }
+
     format!(
         "<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / Brand</p>\n\
 <div class=\"eyebrow\">{} BRAND &amp; THEME STUDIO</div>\n\
@@ -1790,6 +1849,9 @@ fn render_brand_page(data: &SiteData, resolver: &UrlResolver) -> String {
 <div class=\"grid grid-2\">\n{wide_gallery}</div>\n\
 <h3>Emblems &amp; Marks</h3>\n\
 <div class=\"grid-5\">\n{marks_gallery}</div>\n\
+<h3>Wallpapers</h3>\n\
+<div class=\"table-scroll\" tabindex=\"0\"><table><thead><tr><th>Device</th><th>Resolution</th><th>Artwork</th><th>Download</th></tr></thead><tbody>\n{wallpaper_rows}\
+</tbody></table></div>\n\
 <h2 id=\"origin\">Why the Name Prangri?</h2>\n\
 <div class=\"card prose\">\
 <p>In classical Indian iconography, <strong>Pratyangira</strong> (<em>Maha-Pratyangira</em>) forms the fierce second wing of Sharabheshwara. In the Sharbh Trinity, Prangri stands for the Left-Hand Path (<em>Vamacara / Aghora</em>): confronting untrusted external inputs directly and keeping every rendered surface strictly contained.</p>\

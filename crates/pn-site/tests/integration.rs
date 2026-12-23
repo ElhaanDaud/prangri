@@ -483,3 +483,48 @@ fn pages_deploy_dry_run_builds_valid_manifest_without_edge_configs() -> Result<(
     let _ = fs::remove_dir_all(&out);
     Ok(())
 }
+
+#[test]
+fn dual_targets_surface_wallpapers_appropriately() -> Result<(), Box<dyn Error>> {
+    let repo = repo_root();
+
+    let web_out = temp_out("wallpapers-website");
+    build_site(&BuildOptions {
+        repo: repo.clone(),
+        out: web_out.clone(),
+        origin: "https://prangri.sharbh.dev".to_owned(),
+        base_path: "/".to_owned(),
+        arcade_dir: None,
+        target: SiteTarget::Website,
+    })?;
+    assert!(
+        web_out
+            .join("assets/wallpapers/desktop-prangri-2560x1440.jpg")
+            .is_file()
+    );
+    let web_brand = fs::read_to_string(web_out.join("brand/index.html"))?;
+    assert!(web_brand.contains("gallery-img--portrait"));
+    assert!(web_brand.contains("<h3>Wallpapers</h3>"));
+    assert!(web_brand.contains("/assets/wallpapers/desktop-prangri-2560x1440.jpg"));
+    assert!(web_brand.contains("download=\"desktop-prangri-2560x1440.jpg\""));
+    let _ = fs::remove_dir_all(&web_out);
+
+    let gh_out = temp_out("wallpapers-gh-pages");
+    build_site(&BuildOptions {
+        repo,
+        out: gh_out.clone(),
+        origin: "https://sharbhdev.github.io".to_owned(),
+        base_path: "/prangri".to_owned(),
+        arcade_dir: None,
+        target: SiteTarget::GhPages,
+    })?;
+    assert!(!gh_out.join("assets/wallpapers").exists());
+    let gh_brand = fs::read_to_string(gh_out.join("brand/index.html"))?;
+    assert!(gh_brand.contains("<h3>Wallpapers</h3>"));
+    assert!(
+        gh_brand
+            .contains("https://prangri.sharbh.dev/assets/wallpapers/desktop-prangri-2560x1440.jpg")
+    );
+    let _ = fs::remove_dir_all(&gh_out);
+    Ok(())
+}

@@ -1,3 +1,4 @@
+use crate::core::edge::SiteTarget;
 use crate::core::error::SiteError;
 use crate::core::theme_toml::ParsedTheme;
 use std::collections::BTreeMap;
@@ -11,6 +12,7 @@ pub fn write_theme_and_assets(
     repo_root: &Path,
     out_dir: &Path,
     themes: &BTreeMap<String, ParsedTheme>,
+    target: SiteTarget,
 ) -> Result<(), SiteError> {
     let assets_dir = out_dir.join("assets");
     fs::create_dir_all(&assets_dir)?;
@@ -40,6 +42,34 @@ pub fn write_theme_and_assets(
                 });
                 if ext_ok {
                     fs::copy(&path, brand_dst.join(entry.file_name()))?;
+                }
+            }
+        }
+    }
+
+    if target == SiteTarget::Website {
+        let wall_src = repo_root.join("brand/wallpapers");
+        if wall_src.is_dir() {
+            let wall_dst = assets_dir.join("wallpapers");
+            fs::create_dir_all(&wall_dst)?;
+            let mut entries: Vec<_> = fs::read_dir(&wall_src)?.filter_map(Result::ok).collect();
+            entries.sort_by_key(|e| e.file_name());
+            for entry in entries {
+                let Ok(ft) = entry.file_type() else {
+                    continue;
+                };
+                if ft.is_symlink() || !ft.is_file() {
+                    continue;
+                }
+                let path = entry.path();
+                let ext_ok = path.extension().and_then(|e| e.to_str()).is_some_and(|e| {
+                    matches!(
+                        e.to_ascii_lowercase().as_str(),
+                        "jpg" | "jpeg" | "png" | "webp"
+                    )
+                });
+                if ext_ok {
+                    fs::copy(&path, wall_dst.join(entry.file_name()))?;
                 }
             }
         }

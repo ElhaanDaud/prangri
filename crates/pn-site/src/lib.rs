@@ -74,7 +74,7 @@ pub fn build_site(opts: &BuildOptions) -> Result<BuildManifest, SiteError> {
     }
     fs::create_dir_all(&opts.out)?;
 
-    write_theme_and_assets(&opts.repo, &opts.out, &data.themes)?;
+    write_theme_and_assets(&opts.repo, &opts.out, &data.themes, opts.target)?;
     let proofs = generate_proofs(&opts.out)?;
     let arcade = match opts.arcade_dir.as_deref() {
         Some(dir) => Some(stage_arcade_assets(dir, &opts.out)?),

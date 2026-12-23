@@ -60,4 +60,4 @@ In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the 
 | Companions | Four winged cosmic sapphire-blue companions; zero animal mounts or chariots. |
 | Hard prohibitions | Do not place text, watermarks, or UI badges inside raster artwork. Do not rotate the crescent moon sideways or downward. Do not copy third-party copyrighted artwork. |
 
-Archived drafts live in `brand/drafts/`, platform social packs live in `brand/social/`, and wallpapers live in `brand/wallpapers/`. `pn-site` excludes these three directories from public builds.
+Archived drafts live in `brand/drafts/`, platform social packs live in `brand/social/`, and wallpapers live in `brand/wallpapers/`. `pn-site` excludes `brand/drafts/` and `brand/social/` from all public builds and publishes `brand/wallpapers/` on `prangri.sharbh.dev/brand/` (`website` target only).
