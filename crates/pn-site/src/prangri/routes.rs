@@ -716,6 +716,8 @@ fn render_arcade_game_page(slug: &str, arcade_enabled: bool, resolver: &UrlResol
 <div class=\"arcade-canvas-wrap\">\n\
 <canvas id=\"arcade-canvas\" class=\"arcade-canvas\" width=\"960\" height=\"540\" aria-label=\"{title} 3D viewport\"></canvas>\n\
 <div class=\"arcade-veil\" role=\"alert\">{veil}</div>\n\
+<div class=\"arcade-result arcade-result--win\" role=\"status\">FRAME SEALED &mdash; Click to Replay or Copy Rank Summary</div>\n\
+<div class=\"arcade-result arcade-result--over\" role=\"status\">CAPSULE BREACHED &mdash; Click to Retry Daily Seed</div>\n\
 </div>\n\
 <div class=\"arcade-hud\">\n\
 <div class=\"arcade-hud-metrics\">\n\
@@ -729,6 +731,13 @@ fn render_arcade_game_page(slug: &str, arcade_enabled: bool, resolver: &UrlResol
 <span class=\"badge-pill\">Arcade Telemetry (pn-sbc ABI v1 Schema)</span>\n\
 </div>\n\
 <p id=\"arcade-status\" class=\"arcade-status\" role=\"status\" aria-live=\"polite\">{start_note}</p>\n\
+<div class=\"arcade-legend\" aria-label=\"3D shape legend\">\
+<span><strong>Octahedron</strong> Shield (F/1)</span>\
+<span><strong>Hex Prism</strong> Pass (P/2)</span>\
+<span><strong>Double Torus</strong> Audit (E/3)</span>\
+<span><strong>Gold Ring</strong> Perfect (+150)</span>\
+<span><strong>Click / Swipe</strong> Switch Lane</span>\
+</div>\n\
 <div class=\"arcade-controls\" role=\"group\" aria-label=\"Tactical actions\">\n\
 <button type=\"button\" class=\"btn\" data-act=\"4\">Shield (F)</button>\n\
 <button type=\"button\" class=\"btn\" data-act=\"8\">Pass (P)</button>\n\

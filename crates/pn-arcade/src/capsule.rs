@@ -863,6 +863,10 @@ impl CapsuleGame {
         self.victory = won;
         if won {
             self.score += self.hp * 10;
+            self.ripple = 0.02;
+            for lane in 0..3u8 {
+                self.spawn_shards(lane, INTERCEPT_Z - 3.0, [1.0, 0.88, 0.25, 1.0]);
+            }
             self.caption = self.kind.spec().win_caption;
         } else {
             self.caption = self.kind.spec().lose_caption;
@@ -1364,7 +1368,7 @@ impl CapsuleGame {
         let overdrive = self.streak >= 6;
         let perfect = self.perfect_timer > 0.0;
         format!(
-            "{{\"wave\":{},\"hp\":{},\"score\":{},\"focus\":{},\"streak\":{},\"grade\":\"{grade}\",\"veil\":{},\"preset\":{},\"xray\":{},\"focus_on\":{focus_on},\"overdrive\":{overdrive},\"boss_hp\":{boss_hp},\"perfect\":{perfect},\"caption\":\"{}\",\"rule_pg\":\"{rule}\",\"summary\":\"{summary}\"}}",
+            "{{\"wave\":{},\"hp\":{},\"score\":{},\"focus\":{},\"streak\":{},\"grade\":\"{grade}\",\"veil\":{},\"preset\":{},\"xray\":{},\"focus_on\":{focus_on},\"overdrive\":{overdrive},\"boss_hp\":{boss_hp},\"perfect\":{perfect},\"over\":{},\"won\":{},\"caption\":\"{}\",\"rule_pg\":\"{rule}\",\"summary\":\"{summary}\"}}",
             self.wave,
             self.hp,
             self.score,
@@ -1373,6 +1377,8 @@ impl CapsuleGame {
             self.veil_active,
             self.preset_open,
             self.xray,
+            self.game_over,
+            self.victory,
             self.caption
         )
     }
