@@ -20,14 +20,14 @@ Write all Prangri documentation, specifications, ADRs, skills, CLI help text, an
 
 ## 2. Mechanism and Crate Bindings
 
-* **Owned components (`>= 2`):** `crates/pg-site` (automated header check, banned-token check, unique `<title>` check, and `glossary/` route), `.srx/ste-glossary.toml` (Technical Names and Verbs), and all CLI error formatters in `pg-shell` and `pg-sbc`.
+* **Owned components (`>= 2`):** `crates/pn-site` (automated header check, banned-token check, unique `<title>` check, and `glossary/` route), `.srx/ste-glossary.toml` (Technical Names and Verbs), and all CLI error formatters in `pn-shell` and `pn-sbc`.
 
 ## 3. Enforcement Gates
 
 | Gate | Status | Check |
 | :--- | :--- | :--- |
-| Standard doc header check across canon | Live (in `pg-site check`) | `crates/pg-site/src/core/verify.rs` |
-| Unique `<title>` and banned-token checks | Live | `pg-site check --repo .` |
+| Standard doc header check across canon | Live (in `pn-site check`) | `crates/pn-site/src/core/verify.rs` |
+| Unique `<title>` and banned-token checks | Live | `pn-site check --repo .` |
 | Plain-English glossary route | Live | `https://prangri.sharbh.dev/glossary/` |
 
 ## 4. Refused Anti-Patterns

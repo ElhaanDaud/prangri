@@ -60,4 +60,4 @@ Targets Rust engineers building quick visual tools and game debug UIs. Prangri d
 ## Failure-Mode and Effects Analysis (FMEA)
 
 * **Large-file editor lag:** Mitigated in Prangri by pull-based `VirtualViewport` and `O(log N)` `HeightIndex`.
-* **Web `Cmd+F` loss:** Mitigated by semantic DOM chrome in `pg-web`.
+* **Web `Cmd+F` loss:** Mitigated by semantic DOM chrome in `pn-web`.

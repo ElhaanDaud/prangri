@@ -1,0 +1,15 @@
+[package]
+name = "pn-platform"
+description = "Pure-Rust Prangri platform leaf: clipboard quarantine, SHM viewport seqlock, UiStateStore, CUJ 2 GPU recovery, KeybindingResolver, and GlyphRasterizer."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pn-core = { path = "../pn-core", version = "0.0.1" }
+pn-sbc = { path = "../pn-sbc", version = "0.0.1" }
+
+[lints]
+workspace = true

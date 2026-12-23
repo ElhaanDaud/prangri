@@ -60,4 +60,4 @@ Targets general-purpose Rust desktop apps and Linux desktop applets (`COSMIC`). 
 ## Failure-Mode and Effects Analysis (FMEA)
 
 * **High-frequency stream jank:** Mitigated in Prangri by pull-based `VirtualViewport`, `HeightIndex`, and `DirtyGrid`.
-* **`wgpu` skew:** Eliminated in Prangri's pure zero-dep crates and zero-`wgpu` `pg-web`.
+* **`wgpu` skew:** Eliminated in Prangri's pure zero-dep crates and zero-`wgpu` `pn-web`.

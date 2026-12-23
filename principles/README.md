@@ -7,7 +7,7 @@
 * **Date:** 2026-12-22
 * **References:** [Prangri Vision](../design/prangri.md) | [Architecture](../design/architecture.md) | [ADR Index](../adr/README.md) | [Specs Index](../specs/README.md) | [Dossiers](../dossiers/README.md) | [Sharbh Principles](https://github.com/SharbhDev/sharbh/blob/main/principles/README.md)
 
-This directory is the normative constitution of **Prangri (`pg`)**. Each principle governs at least two crates, maps to live verification gates or planned roadmap milestones, and aligns with the Sharbh Trinity constitution (`P-01`–`P-15` in `SharbhDev/sharbh`).
+This directory is the normative constitution of **Prangri (`pn`)**. Each principle governs at least two crates, maps to live verification gates or planned roadmap milestones, and aligns with the Sharbh Trinity constitution (`P-01`–`P-15` in `SharbhDev/sharbh`).
 
 ---
 
@@ -34,7 +34,7 @@ This directory is the normative constitution of **Prangri (`pg`)**. Each princip
 | [P-01](./cleanroom.md) | Clean-Room MIT and Permissive Dependency Boundary | Rank 1 — Hard Boundary | **Normative** | `MIT` core, closed SPDX allowlist, zero embedded commercial fees, zero copyleft links. |
 | [P-02](./confinement.md) | Hostile-Boundary Confinement and Input Quarantine | Rank 1 — Hard Boundary | **Normative** | `INV-GUI-02` clipboard quarantine, `VER-SURF-67` CSP, `PROT_READ` SHM, `unsafe` leaf isolation. |
 | [P-03](./capsules.md) | Unoccludable Safety Capsules and Risk Visibility | Rank 1 — Hard Boundary | **Normative** | `INV-GUI-08` non-occlusion, Band 2 focus trap, 44-state sealed WCAG/CVD capsule palettes. |
-| [P-04](./determinism.md) | Deterministic Proofs and Honest Benchmarks | Rank 2 — Epistemic Integrity | **Normative** | 20+ automated gates, `pg-diff` heatmaps, `Target` vs. `Measured` reporting discipline. |
+| [P-04](./determinism.md) | Deterministic Proofs and Honest Benchmarks | Rank 2 — Epistemic Integrity | **Normative** | 20+ automated gates, `pn-diff` heatmaps, `Target` vs. `Measured` reporting discipline. |
 | [P-05](./seam.md) | Headless Semantic `StranglerSeam` Portability | Rank 2 — Epistemic Integrity | **Normative** | `ViewModel` / `UiIntent` separation, `SRX_GUI_BACKEND` switch, zero framework leakage. |
 | [P-06](./shulni.md) | Prerequisite-Gated Shulni Core Evolution | Rank 3 — Runtime Architecture | **Normative** | `SN-PREREQ-1..3`, handle-indexed flat-slab C11 ABI, one authoritative implementation, rollback. |
 | [P-07](./frugality.md) | Misery-Floor Frugality and `0 Hz` Dormancy | Rank 3 — Runtime Architecture | **Normative** | `<= 32 MiB` SBC `VmRSS`, `<= 180 MiB` desktop PSS, `<= 2.0 MiB` zero-`wgpu` Web, `0` idle timers. |
@@ -69,13 +69,13 @@ flowchart TD
 
 | Collision Pair | Structural Mechanism | Accepted Secondary Cost |
 | :--- | :--- | :--- |
-| **`P-01` vs. `P-06`** | Compile `.sn` to strict ISO C11 with zero external runtime; isolate `extern "C"` inside `pg-ffi` leaf. | Versioned flat-slab ABI upkeep and C11 cross-compiler matrix. |
+| **`P-01` vs. `P-06`** | Compile `.sn` to strict ISO C11 with zero external runtime; isolate `extern "C"` inside `pn-ffi` leaf. | Versioned flat-slab ABI upkeep and C11 cross-compiler matrix. |
 | **`P-02` vs. `P-07`** | `PROT_READ` seqlock SHM (`MAX_SEQLOCK_RETRIES = 4`) drops stale frames rather than blocking or copying. | Occasional skipped frame under heavy writer contention. |
 | **`P-03` vs. `P-08`** | Seal Safety Capsule slots `0..32` across both `RGB565`/`C8` hardware LUTs and `Web`/`Desktop` overlays. | Reduced free palette entries for non-critical theme accents. |
-| **`P-04` vs. `P-07`** | Run pure-CPU `pg-render`, `pg-sbc`, and `pg-diff` proof suites in CI without resident GPUs. | Hardware timing metrics remain tagged `Target` until device runners attach. |
+| **`P-04` vs. `P-07`** | Run pure-CPU `pn-render`, `pn-sbc`, and `pn-diff` proof suites in CI without resident GPUs. | Hardware timing metrics remain tagged `Target` until device runners attach. |
 | **`P-05` vs. `P-06`** | Hide `.sn` vs. Rust module ownership behind `StranglerSeam`; retire Rust logic once parity passes. | Short overlap window during dual-run parity tests. |
 | **`P-07` vs. `P-09`** | Coalesce streaming `AccessKit` updates to `10–15 Hz` while keeping interactive input flushes at `0 ms`. | Minor screen-reader lag during `100,000`-line build floods. |
-| **`P-08` vs. `P-01`** | Keep `pg-web` zero-`wgpu` (static WGSL + `Canvas2D` + DOM); exclude `Stylo` (`MPL-2.0`) and `WebKitGTK` (`LGPL`). | Custom minimal layout and DOM bridge code. |
+| **`P-08` vs. `P-01`** | Keep `pn-web` zero-`wgpu` (static WGSL + `Canvas2D` + DOM); exclude `Stylo` (`MPL-2.0`) and `WebKitGTK` (`LGPL`). | Custom minimal layout and DOM bridge code. |
 | **`P-10` vs. `P-04`** | Pair every internal gate ID (`G13`, `W2`, `VER-SURF-67`) with a plain-English capability label in public UI. | Slightly wider table headers on `prangri.sharbh.dev`. |
 
 ---
@@ -84,10 +84,10 @@ flowchart TD
 
 ```mermaid
 flowchart LR
-    R1["Rank 1: P-01 to P-03"] --> C1["deny.toml, pg-platform, pg-web, pg-sbc"]
-    R2["Rank 2: P-04 to P-05"] --> C2["pg-diff, pg-shell, pg-seam, pg-site"]
-    R3["Rank 3: P-06 to P-08"] --> C3["wave2/sbc, pg-ffi, pg-render, pg-layout"]
-    R4["Rank 4: P-09 to P-10"] --> C4["pg-widgets, pg-core, brand, docs"]
+    R1["Rank 1: P-01 to P-03"] --> C1["deny.toml, pn-platform, pn-web, pn-sbc"]
+    R2["Rank 2: P-04 to P-05"] --> C2["pn-diff, pn-shell, pn-seam, pn-site"]
+    R3["Rank 3: P-06 to P-08"] --> C3["wave2/sbc, pn-ffi, pn-render, pn-layout"]
+    R4["Rank 4: P-09 to P-10"] --> C4["pn-widgets, pn-core, brand, docs"]
 ```
 
 ---

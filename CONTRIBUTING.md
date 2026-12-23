@@ -48,10 +48,10 @@ cargo clippy --workspace --all-targets -- -D warnings
 cargo test --workspace
 cargo run --bin srx-sbc -- workloads --json
 cargo run --bin srx-gui -- gates --json
-cargo fmt --manifest-path crates/pg-site/Cargo.toml -- --check
-cargo clippy --manifest-path crates/pg-site/Cargo.toml --all-targets -- -D warnings
-cargo test --release --manifest-path crates/pg-site/Cargo.toml
-cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
+cargo fmt --manifest-path crates/pn-site/Cargo.toml -- --check
+cargo clippy --manifest-path crates/pn-site/Cargo.toml --all-targets -- -D warnings
+cargo test --release --manifest-path crates/pn-site/Cargo.toml
+cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .
 ```
 
 ## Commit Rules

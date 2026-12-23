@@ -1,0 +1,953 @@
+use crate::core::edge::SiteTarget;
+use crate::core::error::SiteError;
+use crate::core::png::{PNG_SIGNATURE, probe_image_dimensions, probe_png_dims};
+use flate2::{Compression, GzBuilder};
+use std::collections::BTreeSet;
+use std::fs;
+use std::io::Write;
+use std::path::{Path, PathBuf};
+
+pub const PAGE_GZIP_HARD_CAP: usize = 153_600;
+pub const PROOF_PNG_HARD_CAP: u64 = 102_400;
+pub const SITE_TOTAL_HARD_CAP: u64 = 12 * 1024 * 1024;
+pub const ARCADE_WASM_GZIP_HARD_CAP: usize = 512_000;
+pub const ARCADE_BOOT_JS_GZIP_HARD_CAP: usize = 4_096;
+const ARCADE_ROUTE_REL: &str = "play/capsule/index.html";
+const ARCADE_BOOT_REL: &str = "assets/arcade/boot.js";
+const ARCADE_WASM_REL: &str = "assets/arcade/pn_arcade.wasm";
+
+#[derive(Debug, Clone)]
+pub struct VerifyStats {
+    pub js_file_count: usize,
+    pub wasm_file_count: usize,
+    pub max_page_gzip_bytes: usize,
+    pub total_bytes: u64,
+    pub broken_link_count: usize,
+}
+
+pub fn deterministic_gzip_len(bytes: &[u8]) -> Result<usize, SiteError> {
+    let mut encoder = GzBuilder::new()
+        .mtime(0)
+        .operating_system(0)
+        .write(Vec::new(), Compression::best());
+    encoder.write_all(bytes)?;
+    Ok(encoder.finish()?.len())
+}
+
+pub fn verify_site(
+    repo_root: &Path,
+    out_dir: &Path,
+    base_path: &str,
+) -> Result<VerifyStats, SiteError> {
+    verify_site_with_arcade(repo_root, out_dir, base_path, false)
+}
+
+pub fn verify_site_with_arcade(
+    repo_root: &Path,
+    out_dir: &Path,
+    base_path: &str,
+    arcade_active: bool,
+) -> Result<VerifyStats, SiteError> {
+    verify_site_for_target(
+        repo_root,
+        out_dir,
+        base_path,
+        arcade_active,
+        SiteTarget::Website,
+    )
+}
+
+pub fn verify_site_for_target(
+    repo_root: &Path,
+    out_dir: &Path,
+    base_path: &str,
+    arcade_active: bool,
+    target: SiteTarget,
+) -> Result<VerifyStats, SiteError> {
+    let repo_js = count_repo_js_files(repo_root)?;
+    if repo_js > 0 {
+        return Err(SiteError::SecurityViolation(format!(
+            "Repository contains {repo_js} tracked/source .js file(s)."
+        )));
+    }
+
+    let mut acc = WalkAcc::default();
+    walk_out(out_dir, out_dir, &mut acc)?;
+
+    for rel in &acc.js_files {
+        if !(arcade_active && rel == ARCADE_BOOT_REL) {
+            return Err(SiteError::SecurityViolation(format!(
+                "Unexpected .js file '{rel}' in static output."
+            )));
+        }
+    }
+    for rel in &acc.wasm_files {
+        if !(arcade_active && rel == ARCADE_WASM_REL) {
+            return Err(SiteError::SecurityViolation(format!(
+                "Unexpected .wasm file '{rel}' in static output."
+            )));
+        }
+    }
+    if arcade_active {
+        let wasm_path = out_dir.join(ARCADE_WASM_REL);
+        let boot_path = out_dir.join(ARCADE_BOOT_REL);
+        if !wasm_path.is_file() || !boot_path.is_file() {
+            return Err(SiteError::SecurityViolation(
+                "Arcade mode enabled but staged assets/arcade/ files are missing.".to_owned(),
+            ));
+        }
+        let wasm_gz = deterministic_gzip_len(&fs::read(&wasm_path)?)?;
+        let boot_gz = deterministic_gzip_len(&fs::read(&boot_path)?)?;
+        if wasm_gz > ARCADE_WASM_GZIP_HARD_CAP {
+            return Err(SiteError::BudgetExceeded(format!(
+                "{ARCADE_WASM_REL} gzip {wasm_gz} B exceeds {ARCADE_WASM_GZIP_HARD_CAP} B cap."
+            )));
+        }
+        if boot_gz > ARCADE_BOOT_JS_GZIP_HARD_CAP {
+            return Err(SiteError::BudgetExceeded(format!(
+                "{ARCADE_BOOT_REL} gzip {boot_gz} B exceeds {ARCADE_BOOT_JS_GZIP_HARD_CAP} B cap."
+            )));
+        }
+    }
+    let js_count = acc.js_files.len();
+    let wasm_count = acc.wasm_files.len();
+    let total_bytes = acc.total_bytes;
+    let html_files = acc.html_files;
+    let all_rel_paths = acc.all_rel_paths;
+
+    for rel in &all_rel_paths {
+        if rel.contains("brand/drafts/") || rel.contains("brand/social/") {
+            return Err(SiteError::SecurityViolation(format!(
+                "Forbidden archive asset leaked into output: {rel}"
+            )));
+        }
+        if rel.starts_with("assets/proofs/") && rel.ends_with(".png") {
+            let full = out_dir.join(rel);
+            let bytes = fs::read(&full)?;
+            if bytes.len() as u64 > PROOF_PNG_HARD_CAP {
+                return Err(SiteError::BudgetExceeded(format!(
+                    "Proof PNG {rel} ({} B) exceeds {PROOF_PNG_HARD_CAP} B cap.",
+                    bytes.len()
+                )));
+            }
+            if !bytes.starts_with(PNG_SIGNATURE) || probe_png_dims(&bytes).is_none() {
+                return Err(SiteError::InvalidInput(format!(
+                    "Proof PNG {rel} has invalid PNG header."
+                )));
+            }
+        }
+    }
+
+    if total_bytes > SITE_TOTAL_HARD_CAP {
+        return Err(SiteError::BudgetExceeded(format!(
+            "Output size {total_bytes} B exceeds {SITE_TOTAL_HARD_CAP} B cap."
+        )));
+    }
+
+    match target {
+        SiteTarget::Website => {
+            let headers_path = out_dir.join("_headers");
+            if !headers_path.is_file() {
+                return Err(SiteError::SecurityViolation(
+                    "Output missing Cloudflare _headers file.".to_owned(),
+                ));
+            }
+            let headers = fs::read_to_string(&headers_path)?;
+            verify_cloudflare_headers(&headers, arcade_active)?;
+        }
+        SiteTarget::GhPages => {
+            if !out_dir.join(".nojekyll").is_file() {
+                return Err(SiteError::SecurityViolation(
+                    "gh-pages output missing .nojekyll file.".to_owned(),
+                ));
+            }
+            if out_dir.join("_headers").exists() {
+                return Err(SiteError::SecurityViolation(
+                    "gh-pages output must not include Cloudflare _headers.".to_owned(),
+                ));
+            }
+        }
+    }
+
+    let css_path = out_dir.join("assets/site.css");
+    if css_path.is_file() {
+        let css = fs::read_to_string(&css_path)?;
+        check_duplicate_keyframes(&css_path, &css)?;
+    }
+
+    let mut broken = 0usize;
+    let mut max_gzip = 0usize;
+    let mut seen_titles: BTreeSet<String> = BTreeSet::new();
+
+    for path in &html_files {
+        let bytes = fs::read(path)?;
+        let html = String::from_utf8_lossy(&bytes).into_owned();
+        let lower = html.to_ascii_lowercase();
+        let rel_out = path
+            .strip_prefix(out_dir)
+            .unwrap_or(path)
+            .to_string_lossy()
+            .replace('\\', "/");
+
+        if arcade_active && rel_out == ARCADE_ROUTE_REL {
+            verify_arcade_script_tag(out_dir, &rel_out, &html)?;
+            if lower.contains("<noscript") {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: forbidden <noscript> tag; use normal-DOM fallback."
+                )));
+            }
+        } else if lower.contains("<script") {
+            return Err(SiteError::SecurityViolation(format!(
+                "{rel_out}: forbidden token '<script' detected."
+            )));
+        }
+
+        for banned in [
+            "href=\"javascript:",
+            "src=\"javascript:",
+            "action=\"javascript:",
+            "formaction=\"javascript:",
+            "<iframe",
+            "<object",
+            "<embed",
+            "<applet",
+            "style=\"",
+            "assets/brand/drafts/",
+            "assets/brand/social/",
+        ] {
+            if lower.contains(banned) {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: forbidden token '{banned}' detected."
+                )));
+            }
+        }
+        if let Some(attr) = find_inline_event_handler(&lower) {
+            return Err(SiteError::SecurityViolation(format!(
+                "{rel_out}: forbidden inline event handler '{attr}' detected."
+            )));
+        }
+
+        if target == SiteTarget::GhPages {
+            for req in [
+                "<meta http-equiv=\"content-security-policy\"",
+                "script-src 'none'",
+                "<meta name=\"robots\" content=\"noindex",
+            ] {
+                if !lower.contains(req) {
+                    return Err(SiteError::SecurityViolation(format!(
+                        "{rel_out}: gh-pages output missing required '{req}'."
+                    )));
+                }
+            }
+            if let Some(meta_start) = lower.find("<meta http-equiv=\"content-security-policy\"")
+                && let Some(meta_end) = lower[meta_start..].find('>')
+                && lower[meta_start..meta_start + meta_end].contains("frame-ancestors")
+            {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: gh-pages meta CSP must not contain 'frame-ancestors'."
+                )));
+            }
+        }
+
+        check_external_assets(&rel_out, &html)?;
+        check_img_dimensions(&rel_out, out_dir, &html, base_path)?;
+        check_internal_links(out_dir, &rel_out, &html, base_path, &mut broken)?;
+        check_unguarded_emails(&rel_out, &html)?;
+
+        let visible = strip_style_and_svg(&html).to_ascii_lowercase();
+        if contains_word_token(&visible, "prx") {
+            return Err(SiteError::SecurityViolation(format!(
+                "{rel_out}: forbidden legacy prefix 'prx' detected in visible text."
+            )));
+        }
+        for banned_jargon in [
+            "goldfish",
+            "egm-zoom-out",
+            "egm-synthesizer",
+            "reviewed via egm",
+        ] {
+            if visible.contains(banned_jargon) {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: forbidden internal workflow jargon '{banned_jargon}' detected."
+                )));
+            }
+        }
+
+        let gz_len = deterministic_gzip_len(&bytes)?;
+        if gz_len > max_gzip {
+            max_gzip = gz_len;
+        }
+        if gz_len > PAGE_GZIP_HARD_CAP {
+            return Err(SiteError::BudgetExceeded(format!(
+                "{rel_out} gzip size {gz_len} B exceeds {PAGE_GZIP_HARD_CAP} B cap."
+            )));
+        }
+
+        if rel_out != "404.html"
+            && let Some(title) = extract_title(&html)
+            && !seen_titles.insert(title.clone())
+        {
+            return Err(SiteError::InvalidInput(format!(
+                "Duplicate <title> '{title}' detected in '{rel_out}'."
+            )));
+        }
+    }
+
+    if broken > 0 {
+        return Err(SiteError::BrokenLink(format!(
+            "Found {broken} broken internal link(s)."
+        )));
+    }
+
+    Ok(VerifyStats {
+        js_file_count: repo_js + js_count,
+        wasm_file_count: wasm_count,
+        max_page_gzip_bytes: max_gzip,
+        total_bytes,
+        broken_link_count: broken,
+    })
+}
+
+fn verify_cloudflare_headers(headers: &str, allow_arcade: bool) -> Result<(), SiteError> {
+    let mut sections: Vec<(String, Vec<String>)> = Vec::new();
+    for line in headers.lines() {
+        let trimmed = line.trim();
+        if trimmed.is_empty() || trimmed.starts_with('#') {
+            continue;
+        }
+        if !line.starts_with(' ') && !line.starts_with('\t') {
+            sections.push((trimmed.to_owned(), Vec::new()));
+        } else if let Some((_, lines)) = sections.last_mut() {
+            lines.push(trimmed.to_owned());
+        }
+    }
+    let global = sections
+        .iter()
+        .find(|(pat, _)| pat == "/*")
+        .map(|(_, l)| l.join("\n"))
+        .ok_or_else(|| SiteError::SecurityViolation("_headers missing '/*' section.".to_owned()))?;
+    for required in [
+        "script-src 'none'",
+        "frame-ancestors 'none'",
+        "form-action 'none'",
+        "X-Frame-Options: DENY",
+    ] {
+        if !global.contains(required) {
+            return Err(SiteError::SecurityViolation(format!(
+                "_headers '/*' missing required directive '{required}'."
+            )));
+        }
+    }
+    let arcade_sec = sections.iter().find(|(pat, _)| pat == "/play/capsule/*");
+    if allow_arcade {
+        let (_, lines) = arcade_sec.ok_or_else(|| {
+            SiteError::SecurityViolation("_headers missing '/play/capsule/*' section.".to_owned())
+        })?;
+        let joined = lines.join("\n");
+        for req in [
+            "! Content-Security-Policy",
+            "'wasm-unsafe-eval'",
+            "connect-src 'self'",
+            "worker-src 'none'",
+            "frame-ancestors 'none'",
+        ] {
+            if !joined.contains(req) {
+                return Err(SiteError::SecurityViolation(format!(
+                    "_headers '/play/capsule/*' missing '{req}'."
+                )));
+            }
+        }
+        if joined.contains("blob:") || joined.contains("data:") {
+            return Err(SiteError::SecurityViolation(
+                "_headers '/play/capsule/*' must not allow blob: or data:.".to_owned(),
+            ));
+        }
+        for line in lines {
+            if let Some((name, _)) = line.split_once(':')
+                && !name.trim().eq_ignore_ascii_case("content-security-policy")
+            {
+                return Err(SiteError::SecurityViolation(format!(
+                    "_headers '/play/capsule/*' duplicates non-CSP header '{}'.",
+                    name.trim()
+                )));
+            }
+        }
+    } else if headers.contains("wasm-unsafe-eval") || arcade_sec.is_some() {
+        return Err(SiteError::SecurityViolation(
+            "Non-arcade _headers must not contain wasm-unsafe-eval or /play/capsule/* override."
+                .to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+fn verify_arcade_script_tag(out_dir: &Path, rel_out: &str, html: &str) -> Result<(), SiteError> {
+    let lower = html.to_ascii_lowercase();
+    let count = lower.matches("<script").count();
+    if count != 1 {
+        return Err(SiteError::SecurityViolation(format!(
+            "{rel_out}: expected exactly 1 <script> tag on arcade page, found {count}."
+        )));
+    }
+    let start = lower.find("<script").unwrap_or(0);
+    let end_open = html[start..]
+        .find('>')
+        .ok_or_else(|| SiteError::SecurityViolation("Unclosed <script> tag.".to_owned()))?;
+    let tag = &html[start..start + end_open + 1];
+    let after_open = &html[start + end_open + 1..];
+    let Some(close_idx) = after_open.to_ascii_lowercase().find("</script>") else {
+        return Err(SiteError::SecurityViolation(
+            "Missing </script> closing tag on arcade page.".to_owned(),
+        ));
+    };
+    if !after_open[..close_idx].trim().is_empty() {
+        return Err(SiteError::SecurityViolation(
+            "Arcade <script> tag must have an empty body.".to_owned(),
+        ));
+    }
+    for req in [
+        "type=\"module\"",
+        "crossorigin=\"anonymous\"",
+        "data-wasm-url=\"",
+        "data-wasm-integrity=\"sha256-",
+        "integrity=\"sha256-",
+    ] {
+        if !tag.contains(req) {
+            return Err(SiteError::SecurityViolation(format!(
+                "Arcade <script> tag missing '{req}'."
+            )));
+        }
+    }
+    let boot_sri = parse_str_attr(tag, "integrity=\"")
+        .ok_or_else(|| SiteError::SecurityViolation("Missing boot.js integrity.".to_owned()))?;
+    let wasm_sri = parse_str_attr(tag, "data-wasm-integrity=\"").ok_or_else(|| {
+        SiteError::SecurityViolation("Missing pn_arcade.wasm integrity.".to_owned())
+    })?;
+    let expected_boot = crate::core::edge::sha256_sri(&fs::read(out_dir.join(ARCADE_BOOT_REL))?);
+    let expected_wasm = crate::core::edge::sha256_sri(&fs::read(out_dir.join(ARCADE_WASM_REL))?);
+    if boot_sri != expected_boot {
+        return Err(SiteError::SecurityViolation(format!(
+            "boot.js SRI mismatch: HTML has '{boot_sri}', disk is '{expected_boot}'."
+        )));
+    }
+    if wasm_sri != expected_wasm {
+        return Err(SiteError::SecurityViolation(format!(
+            "pn_arcade.wasm SRI mismatch: HTML has '{wasm_sri}', disk is '{expected_wasm}'."
+        )));
+    }
+    Ok(())
+}
+
+#[derive(Default)]
+struct WalkAcc {
+    js_files: Vec<String>,
+    wasm_files: Vec<String>,
+    total_bytes: u64,
+    html_files: Vec<PathBuf>,
+    all_rel_paths: Vec<String>,
+}
+
+fn count_repo_js_files(repo_root: &Path) -> Result<usize, SiteError> {
+    let mut count = 0usize;
+    walk_repo_for_js(repo_root, &mut count)?;
+    Ok(count)
+}
+
+fn walk_repo_for_js(dir: &Path, count: &mut usize) -> Result<(), SiteError> {
+    if !dir.is_dir() {
+        return Ok(());
+    }
+    let mut entries: Vec<_> = fs::read_dir(dir)?.filter_map(Result::ok).collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let name = entry.file_name();
+        let name_s = name.to_string_lossy();
+        if matches!(name_s.as_ref(), ".git" | "target" | "dist" | "node_modules") {
+            continue;
+        }
+        let path = entry.path();
+        if path.is_dir() {
+            walk_repo_for_js(&path, count)?;
+        } else if path.is_file()
+            && matches!(
+                path.extension().and_then(|e| e.to_str()),
+                Some("js") | Some("mjs")
+            )
+        {
+            *count += 1;
+        }
+    }
+    Ok(())
+}
+
+fn walk_out(root: &Path, dir: &Path, acc: &mut WalkAcc) -> Result<(), SiteError> {
+    let mut entries: Vec<_> = fs::read_dir(dir)?.filter_map(Result::ok).collect();
+    entries.sort_by_key(|e| e.file_name());
+    for entry in entries {
+        let path = entry.path();
+        let meta = entry.metadata()?;
+        if meta.is_dir() {
+            walk_out(root, &path, acc)?;
+        } else if meta.is_file() {
+            acc.total_bytes += meta.len();
+            let rel = path
+                .strip_prefix(root)
+                .unwrap_or(&path)
+                .to_string_lossy()
+                .replace('\\', "/");
+            match path.extension().and_then(|e| e.to_str()) {
+                Some("js") | Some("mjs") => acc.js_files.push(rel.clone()),
+                Some("wasm") => acc.wasm_files.push(rel.clone()),
+                Some("html") => acc.html_files.push(path),
+                _ => {}
+            }
+            acc.all_rel_paths.push(rel);
+        }
+    }
+    Ok(())
+}
+
+fn find_inline_event_handler(lower_html: &str) -> Option<String> {
+    let bytes = lower_html.as_bytes();
+    let mut i = 0usize;
+    let mut in_tag = false;
+    while i < bytes.len() {
+        if bytes[i] == b'<' {
+            // Skip HTML comments
+            if lower_html[i..].starts_with("<!--")
+                && let Some(end) = lower_html[i + 4..].find("-->")
+            {
+                i += 4 + end + 3;
+                continue;
+            }
+            in_tag = true;
+            i += 1;
+            continue;
+        }
+        if bytes[i] == b'>' {
+            in_tag = false;
+            i += 1;
+            continue;
+        }
+        if in_tag
+            && bytes[i].is_ascii_whitespace()
+            && i + 3 < bytes.len()
+            && bytes[i + 1] == b'o'
+            && bytes[i + 2] == b'n'
+        {
+            let mut j = i + 3;
+            while j < bytes.len() && bytes[j].is_ascii_alphabetic() {
+                j += 1;
+            }
+            if j > i + 3 && j < bytes.len() && bytes[j] == b'=' {
+                return Some(lower_html[i + 1..=j].to_owned());
+            }
+        }
+        i += 1;
+    }
+    None
+}
+
+fn check_external_assets(rel_out: &str, html: &str) -> Result<(), SiteError> {
+    for attr in ["src=\"", "srcset=\""] {
+        let mut rest = html;
+        while let Some(pos) = rest.find(attr) {
+            let after = &rest[pos + attr.len()..];
+            let Some(end) = after.find('"') else { break };
+            let val = &after[..end];
+            let lower = val.to_ascii_lowercase();
+            if lower.starts_with("http://") || lower.starts_with("https://") {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: external asset reference '{val}'."
+                )));
+            }
+            rest = &after[end + 1..];
+        }
+    }
+    Ok(())
+}
+
+fn check_img_dimensions(
+    rel_out: &str,
+    out_dir: &Path,
+    html: &str,
+    base_path: &str,
+) -> Result<(), SiteError> {
+    let bp = base_path.trim_end_matches('/');
+    let mut rest = html;
+    while let Some(pos) = rest.find("<img ") {
+        let after = &rest[pos + 5..];
+        let Some(gt) = after.find('>') else { break };
+        let attrs = &after[..gt];
+        let Some(w) = parse_integer_attr(attrs, "width=\"") else {
+            return Err(SiteError::InvalidInput(format!(
+                "{rel_out}: <img> missing integer width: <img {attrs}>"
+            )));
+        };
+        let Some(h) = parse_integer_attr(attrs, "height=\"") else {
+            return Err(SiteError::InvalidInput(format!(
+                "{rel_out}: <img> missing integer height: <img {attrs}>"
+            )));
+        };
+        if let Some(src) = parse_str_attr(attrs, "src=\"") {
+            let path_part = src.split(['#', '?']).next().unwrap_or(src);
+            let stripped = if !bp.is_empty() {
+                path_part.strip_prefix(bp).unwrap_or(path_part)
+            } else {
+                path_part
+            };
+            let target = out_dir.join(stripped.trim_start_matches('/'));
+            if target.is_file()
+                && let Some((iw, ih)) = probe_image_dimensions(&target)
+            {
+                let expected_ratio = iw as f64 / ih as f64;
+                let actual_ratio = w as f64 / h as f64;
+                if (expected_ratio - actual_ratio).abs() > 0.05 {
+                    return Err(SiteError::InvalidInput(format!(
+                        "{rel_out}: <img> '{src}' ratio {w}x{h} mismatches intrinsic {iw}x{ih}."
+                    )));
+                }
+            }
+        }
+        rest = &after[gt + 1..];
+    }
+    Ok(())
+}
+
+fn check_internal_links(
+    out_dir: &Path,
+    rel_out: &str,
+    html: &str,
+    base_path: &str,
+    broken: &mut usize,
+) -> Result<(), SiteError> {
+    let bp = base_path.trim_end_matches('/');
+    let mut checked: BTreeSet<String> = BTreeSet::new();
+    for attr in ["href=\"", "src=\""] {
+        let mut rest = html;
+        while let Some(pos) = rest.find(attr) {
+            let after = &rest[pos + attr.len()..];
+            let Some(end) = after.find('"') else { break };
+            let raw = &after[..end];
+            rest = &after[end + 1..];
+            if raw.is_empty()
+                || raw.starts_with('#')
+                || raw.starts_with("http://")
+                || raw.starts_with("https://")
+                || raw.starts_with("mailto:")
+            {
+                continue;
+            }
+            let path_part = raw.split(['#', '?']).next().unwrap_or(raw);
+            if !checked.insert(path_part.to_owned()) {
+                continue;
+            }
+            let stripped = if !bp.is_empty() {
+                path_part.strip_prefix(bp).unwrap_or(path_part)
+            } else {
+                path_part
+            };
+            let rel = stripped.trim_start_matches('/');
+            let exists = if rel.is_empty() {
+                out_dir.join("index.html").is_file()
+            } else if rel == "build-manifest.json" {
+                // Emitted immediately after verify_site completes.
+                true
+            } else if rel.ends_with('/') {
+                out_dir.join(rel).join("index.html").is_file()
+            } else {
+                out_dir.join(rel).is_file() || out_dir.join(rel).join("index.html").is_file()
+            };
+            if !exists {
+                eprintln!("BROKEN LINK in {rel_out}: '{raw}'");
+                *broken += 1;
+            }
+        }
+    }
+    Ok(())
+}
+
+fn check_unguarded_emails(rel_out: &str, html: &str) -> Result<(), SiteError> {
+    let Some(body_idx) = html.find("<body") else {
+        return Ok(());
+    };
+    let mut rest = &html[body_idx..];
+    while !rest.is_empty() {
+        if let Some(off_start) = rest.find("<!--email_off-->") {
+            let before = strip_tags(&rest[..off_start]);
+            if before.contains('@') {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: unguarded '@' found outside <!--email_off-->."
+                )));
+            }
+            let after_start = &rest[off_start + 16..];
+            if let Some(off_end) = after_start.find("<!--/email_off-->") {
+                rest = &after_start[off_end + 17..];
+            } else {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: unclosed <!--email_off--> marker."
+                )));
+            }
+        } else {
+            let tail = strip_tags(rest);
+            if tail.contains('@') {
+                return Err(SiteError::SecurityViolation(format!(
+                    "{rel_out}: unguarded '@' found outside <!--email_off-->."
+                )));
+            }
+            break;
+        }
+    }
+    Ok(())
+}
+
+fn strip_tags(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    let mut in_tag = false;
+    for ch in s.chars() {
+        if ch == '<' {
+            in_tag = true;
+        } else if ch == '>' {
+            in_tag = false;
+        } else if !in_tag {
+            out.push(ch);
+        }
+    }
+    out
+}
+
+fn strip_style_and_svg(html: &str) -> String {
+    let mut out = String::with_capacity(html.len());
+    let mut rest = html;
+    while !rest.is_empty() {
+        let next_style = rest.find("<style");
+        let next_svg = rest.find("<svg");
+        let cut = match (next_style, next_svg) {
+            (Some(a), Some(b)) => Some((a.min(b), if a <= b { "</style>" } else { "</svg>" })),
+            (Some(a), None) => Some((a, "</style>")),
+            (None, Some(b)) => Some((b, "</svg>")),
+            (None, None) => None,
+        };
+        if let Some((start, end_tag)) = cut {
+            out.push_str(&rest[..start]);
+            if let Some(end_pos) = rest[start..].find(end_tag) {
+                rest = &rest[start + end_pos + end_tag.len()..];
+            } else {
+                break;
+            }
+        } else {
+            out.push_str(rest);
+            break;
+        }
+    }
+    out
+}
+
+fn check_duplicate_keyframes(path: &Path, css: &str) -> Result<(), SiteError> {
+    let mut seen: BTreeSet<String> = BTreeSet::new();
+    let mut rest = css;
+    while let Some(pos) = rest.find("@keyframes ") {
+        let after = &rest[pos + 11..];
+        let name: String = after
+            .trim_start()
+            .chars()
+            .take_while(|c| c.is_ascii_alphanumeric() || *c == '-' || *c == '_')
+            .collect();
+        if !name.is_empty() && !seen.insert(name.clone()) {
+            return Err(SiteError::InvalidInput(format!(
+                "{}: duplicate @keyframes '{name}'.",
+                path.display()
+            )));
+        }
+        rest = after;
+    }
+    Ok(())
+}
+
+fn parse_str_attr<'a>(attrs: &'a str, needle: &str) -> Option<&'a str> {
+    let pos = attrs.find(needle)?;
+    let rest = &attrs[pos + needle.len()..];
+    let end = rest.find('"')?;
+    Some(&rest[..end])
+}
+
+fn parse_integer_attr(attrs: &str, needle: &str) -> Option<u32> {
+    let val = parse_str_attr(attrs, needle)?;
+    if !val.is_empty() && val.bytes().all(|b| b.is_ascii_digit()) {
+        val.parse::<u32>().ok().filter(|&n| n > 0)
+    } else {
+        None
+    }
+}
+
+fn extract_title(html: &str) -> Option<String> {
+    let start = html.find("<title>")? + 7;
+    let end = html[start..].find("</title>")?;
+    Some(html[start..start + end].trim().to_owned())
+}
+
+fn contains_word_token(haystack: &str, token: &str) -> bool {
+    let bytes = haystack.as_bytes();
+    let mut i = 0usize;
+    while let Some(pos) = haystack[i..].find(token) {
+        let abs = i + pos;
+        let prev_ok = abs == 0 || !bytes[abs - 1].is_ascii_alphanumeric();
+        let next = abs + token.len();
+        let next_ok = next >= bytes.len() || !bytes[next].is_ascii_alphanumeric();
+        if prev_ok && next_ok {
+            return true;
+        }
+        i = abs + token.len();
+    }
+    false
+}
+
+pub fn verify_plan_dag(nodes: &[crate::prangri::ingest::PlanMeta]) -> Result<(), SiteError> {
+    use std::collections::{BTreeMap, VecDeque};
+
+    let mut epics = BTreeSet::new();
+    let mut keys = BTreeSet::new();
+    for node in nodes {
+        if !keys.insert(node.key.as_str()) {
+            return Err(SiteError::InvalidInput(format!(
+                "Duplicate plan key '{}' in {}.",
+                node.key, node.rel_path
+            )));
+        }
+        if node.kind == "epic" {
+            epics.insert(node.key.as_str());
+        }
+    }
+
+    let mut indegree: BTreeMap<&str, usize> = BTreeMap::new();
+    let mut adj: BTreeMap<&str, Vec<&str>> = BTreeMap::new();
+    for node in nodes {
+        indegree.entry(node.key.as_str()).or_insert(0);
+        if node.kind == "task"
+            && let Some(epic) = node.epic.as_deref()
+            && !epics.contains(epic)
+        {
+            return Err(SiteError::InvalidInput(format!(
+                "Plan task '{}' references unknown epic '{epic}'.",
+                node.key
+            )));
+        }
+        for dep in &node.depends_on {
+            if !keys.contains(dep.as_str()) {
+                return Err(SiteError::InvalidInput(format!(
+                    "Plan node '{}' depends on unknown key '{dep}'.",
+                    node.key
+                )));
+            }
+            adj.entry(dep.as_str()).or_default().push(node.key.as_str());
+            *indegree.entry(node.key.as_str()).or_insert(0) += 1;
+        }
+    }
+
+    let mut queue: VecDeque<&str> = indegree
+        .iter()
+        .filter_map(|(&k, &deg)| if deg == 0 { Some(k) } else { None })
+        .collect();
+    let mut visited = 0usize;
+    while let Some(cur) = queue.pop_front() {
+        visited += 1;
+        if let Some(nexts) = adj.get(cur) {
+            for &nxt in nexts {
+                if let Some(deg) = indegree.get_mut(nxt) {
+                    *deg -= 1;
+                    if *deg == 0 {
+                        queue.push_back(nxt);
+                    }
+                }
+            }
+        }
+    }
+
+    if visited != indegree.len() {
+        return Err(SiteError::InvalidInput(
+            "Cycle detected in plan/ dependency DAG.".to_owned(),
+        ));
+    }
+    Ok(())
+}
+
+pub fn verify_doc_headers(docs: &[crate::prangri::ingest::DocPage]) -> Result<(), SiteError> {
+    for doc in docs {
+        let stripped = crate::core::markdown::strip_leading_metadata(&doc.body_md);
+        let head: String = stripped.lines().take(28).collect::<Vec<_>>().join("\n");
+        for required in [
+            "* **Author:**",
+            "* **Version:**",
+            "* **Status:**",
+            "* **Standard:** ASD-STE100",
+        ] {
+            if !head.contains(required) {
+                return Err(SiteError::InvalidInput(format!(
+                    "{}: missing required ASD-STE100 header '{required}'.",
+                    doc.rel_path
+                )));
+            }
+        }
+    }
+    Ok(())
+}
+
+pub fn verify_brand_token_parity(
+    repo_root: &Path,
+    themes: &std::collections::BTreeMap<String, crate::core::theme_toml::ParsedTheme>,
+) -> Result<(), SiteError> {
+    let tokens_path = repo_root.join("brand/tokens.toml");
+    let raw = fs::read_to_string(&tokens_path).map_err(|_| {
+        SiteError::InvalidInput("Missing canonical brand/tokens.toml manifest.".to_owned())
+    })?;
+
+    let mut current_theme: Option<&str> = None;
+    let mut checked = 0usize;
+    for line in raw.lines() {
+        let t = line.trim();
+        if t.is_empty() || t.starts_with('#') {
+            continue;
+        }
+        if t == "[anchors.prangri-dark]" {
+            current_theme = Some("prangri-dark");
+            continue;
+        } else if t == "[anchors.prangri-light]" {
+            current_theme = Some("prangri-light");
+            continue;
+        } else if t.starts_with('[') {
+            current_theme = None;
+            continue;
+        }
+        if let Some(theme_key) = current_theme
+            && let Some((k, v)) = t.split_once('=')
+        {
+            let key = k.trim();
+            let val = v.trim().trim_matches('"');
+            let expected = themes
+                .get(theme_key)
+                .and_then(|th| th.chrome.get(key))
+                .map(String::as_str);
+            match expected {
+                Some(exp) if exp.eq_ignore_ascii_case(val) => {
+                    checked += 1;
+                }
+                Some(exp) => {
+                    return Err(SiteError::InvalidInput(format!(
+                        "brand/tokens.toml drift for {theme_key}.{key}: got '{val}', expected '{exp}' (brand/themes/prangri.toml)."
+                    )));
+                }
+                None => {
+                    return Err(SiteError::InvalidInput(format!(
+                        "brand/tokens.toml references unknown key {theme_key}.{key}."
+                    )));
+                }
+            }
+        }
+    }
+    if checked < 16 {
+        return Err(SiteError::InvalidInput(format!(
+            "brand/tokens.toml parity check verified only {checked} anchors; expected at least 16."
+        )));
+    }
+    Ok(())
+}

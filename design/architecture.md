@@ -7,7 +7,7 @@
 * **Date:** 2026-12-22
 * **References:** [Prangri Vision](./prangri.md) | [Renderer Design](./renderer.md) | [SBC Design](./sbc.md) | [ADR-0003](../adr/0003-shulni-exclusive.md) | [ADR-0004](../adr/0004-shulni-evolution.md) | [ADR-0005](../adr/0005-namespace-and-governance.md) | [Renderer Spec](../specs/renderer.md) | [SBC Spec](../specs/sbc.md)
 
-This document defines the cross-crate topology, layered Rust-to-Shulni (`.sn`) ownership model, and isolated FFI boundary for **Prangri (`pg`)**. Detailed GPU/Web compositor rules live in [renderer.md](./renderer.md). Low-memory KMS/DRM rules live in [sbc.md](./sbc.md).
+This document defines the cross-crate topology, layered Rust-to-Shulni (`.sn`) ownership model, and isolated FFI boundary for **Prangri (`pn`)**. Detailed GPU/Web compositor rules live in [renderer.md](./renderer.md). Low-memory KMS/DRM rules live in [sbc.md](./sbc.md).
 
 ---
 
@@ -20,7 +20,7 @@ flowchart TD
     Host["Host ADE (Sharbh or App)"] --> Seam["StranglerSeam (ViewModel/UiIntent)"]
     Seam --> Pure["Pure Core (Rust -> Shulni .sn)"]
     Pure --> IR["SrxDisplayList (10 Primitives)"]
-    IR --> Leaf["pg-ffi Leaf (deny unsafe)"]
+    IR --> Leaf["pn-ffi Leaf (deny unsafe)"]
     Leaf --> Desk["Desktop GPU or SW Fallback"]
     Leaf --> Web["Web DOM + WGSL + Canvas2D"]
     Leaf --> Sbc["SBC KMS/DRM (C8 or RGB565)"]
@@ -30,7 +30,7 @@ flowchart TD
 
 * **Host boundary (`StranglerSeam`):** Consumes logical `ViewModel` snapshots and emits bounded `UiIntent` commands (`MAX_INTENT_QUEUE = 256`).
 * **Pure core (`#![forbid(unsafe_code)]` today -> `.sn` Waves 2–4):** Owns display list IR, integer layout, reactive signals, typed text offsets, widgets, Safety Capsules, pixel-diff logic, and SBC dirty-row blitter.
-* **Thin host leaf (`pg-ffi`, future `#![deny(unsafe_code)]`):** Owns `.sn`-emitted C11 `extern "C"` calls, OS windowing, CJK IME, `AccessKit` OS bridges, GPU drivers, `PROT_READ` SHM maps, and KMS/DRM `ioctl` calls.
+* **Thin host leaf (`pn-ffi`, future `#![deny(unsafe_code)]`):** Owns `.sn`-emitted C11 `extern "C"` calls, OS windowing, CJK IME, `AccessKit` OS bridges, GPU drivers, `PROT_READ` SHM maps, and KMS/DRM `ioctl` calls.
 
 ---
 
@@ -40,17 +40,17 @@ All ten workspace crates compile with zero external dependencies and `#![forbid(
 
 | Layer | Crate | Binary | Migration Target |
 | :--- | :--- | :--- | :--- |
-| Seam | `pg-seam` | — | Pure logic -> `.sn` (Wave 3, after `SN-PREREQ-2`) |
-| Core IR | `pg-core` | — | Pure logic -> `.sn` (Wave 3, after `SN-PREREQ-1..2`) |
-| Layout & Signals | `pg-layout` | — | Pure logic -> `.sn` (Wave 3, after `SN-PREREQ-1..2`) |
-| Widgets | `pg-widgets` | — | Pure logic -> `.sn` (Wave 3, after `SN-PREREQ-1..2`) |
-| SBC Engine | `pg-sbc` | `srx-sbc` | Core POD logic already in `wave2/sbc/sbc.sn`; KMS leaf stays C11/Rust |
-| Render & Pacer | `pg-render` | — | Pacer/failover logic -> `.sn`; GPU drivers stay host leaf |
-| Platform Boundary | `pg-platform` | — | Pure sanitizer/policy -> `.sn`; OS SHM/IME/clipboard move to `pg-ffi` |
-| Web Adapter | `pg-web` | — | Stays Rust/DOM/WGSL until `SN-PREREQ-3` proves `<= 2.0 MiB` gzip |
-| Visual Diff | `pg-diff` | — | Stays pure-Rust CI/dev oracle (no runtime shipping weight) |
-| Workbench & Gates | `pg-shell` | `srx-gui` | Host runner verifying both Rust oracle and `.sn` backends |
-| Static Portal | `pg-site` *(excluded)* | `pg-site` | Stays pure-Rust (`pulldown-cmark` + `flate2`) |
+| Seam | `pn-seam` | — | Pure logic -> `.sn` (Wave 3, after `SN-PREREQ-2`) |
+| Core IR | `pn-core` | — | Pure logic -> `.sn` (Wave 3, after `SN-PREREQ-1..2`) |
+| Layout & Signals | `pn-layout` | — | Pure logic -> `.sn` (Wave 3, after `SN-PREREQ-1..2`) |
+| Widgets | `pn-widgets` | — | Pure logic -> `.sn` (Wave 3, after `SN-PREREQ-1..2`) |
+| SBC Engine | `pn-sbc` | `srx-sbc` | Core POD logic already in `wave2/sbc/sbc.sn`; KMS leaf stays C11/Rust |
+| Render & Pacer | `pn-render` | — | Pacer/failover logic -> `.sn`; GPU drivers stay host leaf |
+| Platform Boundary | `pn-platform` | — | Pure sanitizer/policy -> `.sn`; OS SHM/IME/clipboard move to `pn-ffi` |
+| Web Adapter | `pn-web` | — | Stays Rust/DOM/WGSL until `SN-PREREQ-3` proves `<= 2.0 MiB` gzip |
+| Visual Diff | `pn-diff` | — | Stays pure-Rust CI/dev oracle (no runtime shipping weight) |
+| Workbench & Gates | `pn-shell` | `srx-gui` | Host runner verifying both Rust oracle and `.sn` backends |
+| Static Portal | `pn-site` *(excluded)* | `pn-site` | Stays pure-Rust (`pulldown-cmark` + `flate2`) |
 
 ---
 
@@ -67,7 +67,7 @@ Pointer-rich cyclic trees perform poorly across a C11 FFI boundary and create al
 
 ## 4. Three-Band Compositor & Fail-Closed Overlay Model
 
-Both `pg-render` (RGBA software/GPU) and `pg-sbc` (KMS/DRM quantized) share one three-band z-order contract:
+Both `pn-render` (RGBA software/GPU) and `pn-sbc` (KMS/DRM quantized) share one three-band z-order contract:
 
 * **Band 0 (Chrome):** Cached backgrounds, rails, split dividers, and static chrome tiles.
 * **Band 1 (Viewports):** High-frequency instanced monospace `GlyphGrid`, editor buffers, unified diff panes, and PTY outputs.
@@ -77,4 +77,4 @@ Both `pg-render` (RGBA software/GPU) and `pg-sbc` (KMS/DRM quantized) share one 
 
 ## 5. Verification Boundary
 
-Every architectural invariant is verified by `srx-gui gates --json` (`20` gates), `srx-sbc workloads --json`, and `pg-site check --repo .` (including plan-DAG and token-parity governance checks). See [specs/renderer.md](../specs/renderer.md) and [specs/sbc.md](../specs/sbc.md) for normative thresholds.
+Every architectural invariant is verified by `srx-gui gates --json` (`20` gates), `srx-sbc workloads --json`, and `pn-site check --repo .` (including plan-DAG and token-parity governance checks). See [specs/renderer.md](../specs/renderer.md) and [specs/sbc.md](../specs/sbc.md) for normative thresholds.

@@ -32,7 +32,7 @@
 Direct SDF shader rendering produces sharp scaling controls and very fast live-design hot reload without waiting for full Rust recompiles.
 
 ### 2. How Prangri Outperforms or Uses It
-Prangri avoids bespoke untyped DSL lock-in, bundled `OFL-1.1` font assets (outside Sharbh's SPDX allowlist), GPU-only hard requirements, and weak screen-reader/IME integration. Prangri ships built-in `AccessKit` coalescing (`VER-SURF-06`), typed text offsets (`VER-SURF-36`), and software/SBC fallbacks (`pg-render`, `pg-sbc`).
+Prangri avoids bespoke untyped DSL lock-in, bundled `OFL-1.1` font assets (outside Sharbh's SPDX allowlist), GPU-only hard requirements, and weak screen-reader/IME integration. Prangri ships built-in `AccessKit` coalescing (`VER-SURF-06`), typed text offsets (`VER-SURF-36`), and software/SBC fallbacks (`pn-render`, `pn-sbc`).
 
 ### 3. Structural Weaknesses Prangri Refuses to Inherit
 Bundled `OFL-1.1` fonts, weak OS accessibility parity, bespoke shader-DSL lock-in, and no pure-CPU or `512 MiB` SBC mode.
@@ -59,5 +59,5 @@ Targets creative-coding, audio DSP, and indie GPU app authors. Low overlap with 
 
 ## Failure-Mode and Effects Analysis (FMEA)
 
-* **GPU-less Linux boot failure:** Mitigated in Prangri by `SoftwareCompositor`, `CUJ 2` recovery, and `pg-sbc`.
+* **GPU-less Linux boot failure:** Mitigated in Prangri by `SoftwareCompositor`, `CUJ 2` recovery, and `pn-sbc`.
 * **Font license rejection:** Eliminated by native OS font defaults and clean-room `8x16` ROM (`P-01`).

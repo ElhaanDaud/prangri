@@ -9,45 +9,45 @@
 
   <rect x="28" y="76" width="824" height="50" rx="10" fill="#D5ECFC" stroke="#075985" stroke-width="1.5" />
   <text x="440" y="100" text-anchor="middle" fill="#075985" font-family="ui-monospace, monospace" font-size="12" font-weight="700">srxd Kernel Daemon &amp; srx-kit (ViewModel / UiIntent)</text>
-  <text x="440" y="117" text-anchor="middle" fill="#252F37" font-family="system-ui, sans-serif" font-size="10.5">StranglerSeam (pg-seam): Retained Arenas · AtlasSlab · SRX_GUI_BACKEND=gpui | srx-sbc</text>
+  <text x="440" y="117" text-anchor="middle" fill="#252F37" font-family="system-ui, sans-serif" font-size="10.5">StranglerSeam (pn-seam): Retained Arenas · AtlasSlab · SRX_GUI_BACKEND=gpui | srx-sbc</text>
 
   <rect x="28" y="148" width="194" height="68" rx="9" fill="#C9E3F5" stroke="#4B5961" stroke-width="1.2" />
-  <text x="42" y="172" fill="#0D171E" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pg-core</text>
+  <text x="42" y="172" fill="#0D171E" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pn-core</text>
   <text x="42" y="190" fill="#252F37" font-family="system-ui, sans-serif" font-size="10">SrxDisplayList · Overlays</text>
   <text x="42" y="205" fill="#47555D" font-family="system-ui, sans-serif" font-size="10">TV Grid · AccessKit</text>
 
   <rect x="238" y="148" width="194" height="68" rx="9" fill="#C9E3F5" stroke="#4B5961" stroke-width="1.2" />
-  <text x="252" y="172" fill="#0D171E" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pg-layout</text>
+  <text x="252" y="172" fill="#0D171E" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pn-layout</text>
   <text x="252" y="190" fill="#252F37" font-family="system-ui, sans-serif" font-size="10">Integer Flex/Split Tree</text>
   <text x="252" y="205" fill="#47555D" font-family="system-ui, sans-serif" font-size="10">SignalGraph · HeightIndex</text>
 
   <rect x="448" y="148" width="194" height="68" rx="9" fill="#C9E3F5" stroke="#980447" stroke-width="1.2" />
-  <text x="462" y="172" fill="#980447" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pg-platform</text>
+  <text x="462" y="172" fill="#980447" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pn-platform</text>
   <text x="462" y="190" fill="#252F37" font-family="system-ui, sans-serif" font-size="10">Clipboard Quarantine</text>
   <text x="462" y="205" fill="#47555D" font-family="system-ui, sans-serif" font-size="10">PROT_READ SHM · Recovery</text>
 
   <rect x="658" y="148" width="194" height="68" rx="9" fill="#C9E3F5" stroke="#7F5600" stroke-width="1.2" />
-  <text x="672" y="172" fill="#7F5600" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pg-widgets + pg-diff</text>
+  <text x="672" y="172" fill="#7F5600" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pn-widgets + pn-diff</text>
   <text x="672" y="190" fill="#252F37" font-family="system-ui, sans-serif" font-size="10">Editor · Diff · Capsules</text>
   <text x="672" y="205" fill="#47555D" font-family="system-ui, sans-serif" font-size="10">P6 Pixeldiff · 44 Swatches</text>
 
   <rect x="28" y="236" width="262" height="66" rx="9" fill="#C9E3F5" stroke="#075985" stroke-width="1.4" />
-  <text x="42" y="260" fill="#075985" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pg-render (Desktop &amp; GPU)</text>
+  <text x="42" y="260" fill="#075985" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pn-render (Desktop &amp; GPU)</text>
   <text x="42" y="278" fill="#252F37" font-family="system-ui, sans-serif" font-size="10.5">3-Band Compositor · LRU Vector Tiles</text>
   <text x="42" y="293" fill="#14532D" font-family="ui-monospace, monospace" font-size="10">p99 &lt;= 12 ms · 0 Hz dormant</text>
 
   <rect x="309" y="236" width="262" height="66" rx="9" fill="#C9E3F5" stroke="#14532D" stroke-width="1.4" />
-  <text x="323" y="260" fill="#14532D" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pg-web (Zero-wgpu WASM)</text>
+  <text x="323" y="260" fill="#14532D" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pn-web (Zero-wgpu WASM)</text>
   <text x="323" y="278" fill="#252F37" font-family="system-ui, sans-serif" font-size="10.5">GlyphGrid WGSL · Canvas2D · DOM IME</text>
   <text x="323" y="293" fill="#14532D" font-family="ui-monospace, monospace" font-size="10">&lt;= 2.0 MiB gzip · VER-SURF-67 CSP</text>
 
   <rect x="590" y="236" width="262" height="66" rx="9" fill="#C9E3F5" stroke="#7F5600" stroke-width="1.4" />
-  <text x="604" y="260" fill="#7F5600" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pg-sbc (KMS/DRM + Shulni ABI)</text>
+  <text x="604" y="260" fill="#7F5600" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pn-sbc (KMS/DRM + Shulni ABI)</text>
   <text x="604" y="278" fill="#252F37" font-family="system-ui, sans-serif" font-size="10.5">8x16 ROM · RGB565/C8 · abi/sbc.h v1</text>
   <text x="604" y="293" fill="#7F5600" font-family="ui-monospace, monospace" font-size="10">&lt;= 32 MiB VmRSS · 1,000 frames</text>
 
   <rect x="28" y="318" width="824" height="36" rx="8" fill="#D5ECFC" stroke="#14532D" stroke-width="1.2" />
-  <text x="440" y="340" text-anchor="middle" fill="#14532D" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pg-shell (PrangriWorkbench · srx-gui CLI · 20/20 Automated Verification Gates)</text>
+  <text x="440" y="340" text-anchor="middle" fill="#14532D" font-family="ui-monospace, monospace" font-size="11.5" font-weight="700">pn-shell (PrangriWorkbench · srx-gui CLI · 20/20 Automated Verification Gates)</text>
 
   <line x1="125" y1="126" x2="125" y2="148" stroke="#075985" stroke-width="1.6" />
   <line x1="335" y1="126" x2="335" y2="148" stroke="#075985" stroke-width="1.6" />

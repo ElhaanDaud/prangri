@@ -7,7 +7,7 @@
 * **Date:** 2026-12-22
 * **References:** [Sources & Watchlist](./sources.md) | [Prangri Vision](../design/prangri.md) | [GTM Strategy](../design/gtm.md) | [Legacy GUI Audit](../design/gui.md)
 
-This directory catalogs **16 contemporary GUI toolkits** that evolved through the same architectural patterns as **Prangri (`pg`)**: language/DSL co-evolution, flagship IDE/editor extraction, and Misery-Floor embedded or multi-surface rendering.
+This directory catalogs **16 contemporary GUI toolkits** that evolved through the same architectural patterns as **Prangri (`pn`)**: language/DSL co-evolution, flagship IDE/editor extraction, and Misery-Floor embedded or multi-surface rendering.
 
 ---
 

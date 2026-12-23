@@ -1,11 +1,11 @@
-# Prangri Social Media Brand Kit (`pg`)
+# Prangri Social Media Brand Kit (`pn`)
 
 * **Author:** Sarvex ☠ Jatasra
 * **Version:** `0.0.1`
 * **Status:** Active
 * **Standard:** ASD-STE100 Issue 9
 
-This directory stores platform-sized social media assets for **Prangri (`pg`)** across X, YouTube, Instagram, Threads, and LinkedIn.
+This directory stores platform-sized social media assets for **Prangri (`pn`)** across X, YouTube, Instagram, Threads, and LinkedIn.
 
 | Platform | File | Format and Size | Usage |
 | :--- | :--- | :--- | :--- |

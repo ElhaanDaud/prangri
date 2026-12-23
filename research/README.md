@@ -7,7 +7,7 @@
 * **Date:** 2026-12-23
 * **References:** [Protocol](./protocol.md) | [Synthesis](./synthesis.md) | [Catalog](./catalog.yaml) | [Core Principles](../principles/README.md)
 
-This directory stores verified literature records, source-class verification rules, and synthesis notes that ground **Prangri (`pg`)** architecture, rendering, colorimetry, layout, text handling, and security decisions.
+This directory stores verified literature records, source-class verification rules, and synthesis notes that ground **Prangri (`pn`)** architecture, rendering, colorimetry, layout, text handling, and security decisions.
 
 ## Contents
 

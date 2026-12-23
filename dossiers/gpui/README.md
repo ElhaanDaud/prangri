@@ -59,5 +59,5 @@ Targets high-refresh Rust desktop developer tools. Switching Sharbh off GPUI has
 
 ## Failure-Mode and Effects Analysis (FMEA)
 
-* **Desktop IME/DPI failure:** GPUI already handles native IME; Prangri must pass its `< 200 LOC` spike before attempting replacement (`e-pg04`).
+* **Desktop IME/DPI failure:** GPUI already handles native IME; Prangri must pass its `< 200 LOC` spike before attempting replacement (`e-pn04`).
 * **Observer leak (`VER-SURF-26`):** Mitigated in Prangri by `PaneEpochArena` (`0` leaks across `50` morphs).

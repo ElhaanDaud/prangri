@@ -7,13 +7,13 @@
 <p align="center">
   <strong>Shulni-exclusive UI toolkit built for every screen.</strong><br />
   Desktop, thin Web (<code>&lt;= 2.0 MiB</code> gzip), TV kiosk, and <code>512 MiB</code> ARM SBCs behind one semantic <code>StranglerSeam</code>.<br />
-  Built as the <strong>Left Wing (<code>pg</code>)</strong> of the Sharbh Trinity under <a href="./adr/0003-shulni-exclusive.md"><strong>ADR-0003</strong></a>.
+  Built as the <strong>Left Wing (<code>pn</code>)</strong> of the Sharbh Trinity under <a href="./adr/0003-shulni-exclusive.md"><strong>ADR-0003</strong></a>.
 </p>
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1D4ED8?style=flat-square" alt="License: MIT" /></a>
   <a href="./adr/0003-shulni-exclusive.md"><img src="https://img.shields.io/badge/Runtime-Shulni_(.sn)_%C2%B7_ADR--0003-030F17?style=flat-square" alt="Runtime: Shulni (.sn), ADR-0003" /></a>
-  <a href="./crates/pg-shell/src/gates.rs"><img src="https://img.shields.io/badge/Gates-20_Verified-047857?style=flat-square" alt="20 verified gates" /></a>
+  <a href="./crates/pn-shell/src/gates.rs"><img src="https://img.shields.io/badge/Gates-20_Verified-047857?style=flat-square" alt="20 verified gates" /></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/Targets-Desktop_%C2%B7_Web_%C2%B7_TV_%C2%B7_SBC-0B2435?style=flat-square" alt="Targets: Desktop, Web, TV, and SBC" /></a>
   <a href="https://github.com/SharbhDev/prangri/actions/workflows/ci.yml"><img src="https://github.com/SharbhDev/prangri/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
 </p>
@@ -36,14 +36,14 @@
 
 > **In one line:** One clean-room UI toolkit that targets **Shulni (`.sn`)** exclusively across desktops, browsers (`<= 2.0 MiB` gzip), TVs, and `512 MiB` ARM SBCs with locked accessible Safety Capsules.
 
-**Prangri (`pg`)** forms the **Left Wing (*Vamacara / Aghora*)** of the **Sharbh Trinity**, paired with [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`) and [**Shulni**](https://shulni.sharbh.dev/) (`sn` / `.sn`). Zero Electron, zero `wgpu` WASM bloat, zero unsafe code across all `10` bootstrap oracle crates.
+**Prangri (`pn`)** forms the **Left Wing (*Vamacara / Aghora*)** of the **Sharbh Trinity**, paired with [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`) and [**Shulni**](https://shulni.sharbh.dev/) (`sn` / `.sn`). Zero Electron, zero `wgpu` WASM bloat, zero unsafe code across all `10` bootstrap oracle crates.
 
-* **Any-screen architecture:** Desktop `gpui` stays behind `StranglerSeam`; `pg-web` ships zero-`wgpu` WebGPU/Canvas2D; `pg-sbc` targets `512 MiB` KMS/DRM SBCs (`abi/sbc.h`).
+* **Any-screen architecture:** Desktop `gpui` stays behind `StranglerSeam`; `pn-web` ships zero-`wgpu` WebGPU/Canvas2D; `pn-sbc` targets `512 MiB` KMS/DRM SBCs (`abi/sbc.h`).
 * **Hostile-boundary defense:** Sanitizes clipboard bytes, rejects malformed fonts, enforces `PROT_READ` SHM seqlocks, and blocks Safety Capsule occlusion.
 * **20 automated verification gates:** `srx-gui gates --json` verifies dormant `0 Hz` idle, keystroke isolation, `44`-state `WCAG 2.1` + `CVD` contrast, pixeldiff regressions, and CSP airlocks.
 
 > [!NOTE]
-> **Release status (`VERSION 0.0.1`):** Per [ADR-0003](./adr/0003-shulni-exclusive.md), all **Prangri (`pg`)** UI runtime code across every screen targets **Shulni (`.sn`)** exclusively. This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, ten zero-dependency Rust bootstrap oracle crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)). The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
+> **Release status (`VERSION 0.0.1`):** Per [ADR-0003](./adr/0003-shulni-exclusive.md), all **Prangri (`pn`)** UI runtime code across every screen targets **Shulni (`.sn`)** exclusively. This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, ten zero-dependency Rust bootstrap oracle crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)). The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
 
 ---
 
@@ -55,33 +55,33 @@ Prangri separates the semantic `StranglerSeam` from renderer backends. Desktop `
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./brand/assets/architecture-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./brand/assets/architecture-light.svg" />
-    <img alt="Prangri StranglerSeam and any-screen topology diagram showing pg-seam, core/layout/platform/widgets/diff crates, render/web/sbc backends, and pg-shell 20-gate runner" src="./brand/assets/architecture-dark.svg" width="100%" />
+    <img alt="Prangri StranglerSeam and any-screen topology diagram showing pn-seam, core/layout/platform/widgets/diff crates, render/web/sbc backends, and pn-shell 20-gate runner" src="./brand/assets/architecture-dark.svg" width="100%" />
   </picture>
 </p>
 
 ```mermaid
 flowchart TD
-    Host["srxd Daemon and srx-kit (ViewModel / UiIntent)"] --> Seam["pg-seam (StranglerSeam, Retained Arenas, AtlasSlab)"]
-    Seam --> Core["pg-core (SrxDisplayList, Overlays, TV Grid, AccessKit)"]
-    Seam --> Layout["pg-layout (Integer Flex/Split, SignalGraph, HeightIndex)"]
-    Seam --> Platform["pg-platform (Clipboard Quarantine, SHM Seqlock, GPU Recovery)"]
-    Core --> Render["pg-render (3-Band Compositor, LRU Tiles, WebGPU Failover)"]
+    Host["srxd Daemon and srx-kit (ViewModel / UiIntent)"] --> Seam["pn-seam (StranglerSeam, Retained Arenas, AtlasSlab)"]
+    Seam --> Core["pn-core (SrxDisplayList, Overlays, TV Grid, AccessKit)"]
+    Seam --> Layout["pn-layout (Integer Flex/Split, SignalGraph, HeightIndex)"]
+    Seam --> Platform["pn-platform (Clipboard Quarantine, SHM Seqlock, GPU Recovery)"]
+    Core --> Render["pn-render (3-Band Compositor, LRU Tiles, WebGPU Failover)"]
     Layout --> Render
     Platform --> Render
-    Core --> Sbc["pg-sbc (KMS/DRM Blitter, 8x16 Font ROM, RGB565/C8 LUTs)"]
+    Core --> Sbc["pn-sbc (KMS/DRM Blitter, 8x16 Font ROM, RGB565/C8 LUTs)"]
     Layout --> Sbc
     Platform --> Sbc
-    Core --> Web["pg-web (Zero-wgpu GlyphGrid WGSL, Canvas2D, DOM Bridge)"]
+    Core --> Web["pn-web (Zero-wgpu GlyphGrid WGSL, Canvas2D, DOM Bridge)"]
     Render --> Web
-    Core --> Widgets["pg-widgets (Editor, Diff, Palette, SafetyCapsule, TV Grid)"]
+    Core --> Widgets["pn-widgets (Editor, Diff, Palette, SafetyCapsule, TV Grid)"]
     Layout --> Widgets
     Sbc --> Widgets
-    Core --> Diff["pg-diff (P6 PPM Decoder, Pixeldiff, 44-State Swatch Sheets)"]
+    Core --> Diff["pn-diff (P6 PPM Decoder, Pixeldiff, 44-State Swatch Sheets)"]
     Render --> Diff
     Sbc --> Diff
     Sn["wave2/sbc/sbc.sn (Shulni C11 ModuleSeam)"] --> Abi["wave2/sbc/abi/sbc.h (SRX_ABI_VERSION = 1)"]
     Abi --> Sbc
-    Render --> Shell["pg-shell (PrangriWorkbench, 20-Gate Suite, srx-gui CLI)"]
+    Render --> Shell["pn-shell (PrangriWorkbench, 20-Gate Suite, srx-gui CLI)"]
     Diff --> Shell
     Sbc --> Shell
     Web --> Shell
@@ -96,17 +96,17 @@ Ten temporary Rust bootstrap oracle crates share one workspace (`#![forbid(unsaf
 
 | Crate | Binary | Purpose |
 | :--- | :--- | :--- |
-| `crates/pg-core` | — | Display list IR (`SrxDisplayList`), overlay stack, TV tile focus grid, `AccessKit` coalescer, and telemetry sink. |
-| `crates/pg-diff` | — | Binary `P6` PPM decoder, `pixeldiff` regression comparator, heatmap renderer, and `44`-state theme swatch sheets. |
-| `crates/pg-layout` | — | Integer Flex/Split `LayoutTree`, reactive `SignalGraph` with cycle breaker, typed text offsets, and `HeightIndex`. |
-| `crates/pg-platform` | — | Clipboard quarantine, SHM seqlock, `UiStateStore`, CUJ 2 GPU recovery, `KeybindingResolver`, and `GlyphRasterizer`. |
-| `crates/pg-render` | — | 3-band software compositor, LRU vector tile cache, frame pacer, and `WebGPU` failover state machine. |
-| `crates/pg-sbc` | `srx-sbc` | Blitter, clean-room `8x16` font ROM, dirty-row grid, `W2` 4-pane scene, `G13` 44-state theme audit, `DisplaySurface`, hostile input sanitizer, `FocusRing`, `SbcHost`, PPM export, and Wave 2 ABI parity. |
-| `crates/pg-seam` | — | `StranglerSeam` trait contracts, retained arenas, `AtlasSlab`, and `SeamHost`. |
-| `crates/pg-web` | — | Zero-`wgpu` `GLYPH_GRID_WGSL` packer, `Canvas2dBackend`, DOM IME/ARIA/search bridge, and `VER-SURF-67` CSP guards. |
-| `crates/pg-widgets` | — | Pull-based virtual viewport, code editor, unified diff, command palette, sealed `SafetyCapsuleCard`, and TV tile wallboard. |
-| `crates/pg-shell` | `srx-gui` | Integrated `PrangriWorkbench`, `20`-gate verification suite, and `diff-ppm` / `swatch-sheet` CLI. |
-| `crates/pg-site` | *(excluded)* | Pure-Rust zero-JS static site generator for `prangri.sharbh.dev`. |
+| `crates/pn-core` | — | Display list IR (`SrxDisplayList`), overlay stack, TV tile focus grid, `AccessKit` coalescer, and telemetry sink. |
+| `crates/pn-diff` | — | Binary `P6` PPM decoder, `pixeldiff` regression comparator, heatmap renderer, and `44`-state theme swatch sheets. |
+| `crates/pn-layout` | — | Integer Flex/Split `LayoutTree`, reactive `SignalGraph` with cycle breaker, typed text offsets, and `HeightIndex`. |
+| `crates/pn-platform` | — | Clipboard quarantine, SHM seqlock, `UiStateStore`, CUJ 2 GPU recovery, `KeybindingResolver`, and `GlyphRasterizer`. |
+| `crates/pn-render` | — | 3-band software compositor, LRU vector tile cache, frame pacer, and `WebGPU` failover state machine. |
+| `crates/pn-sbc` | `srx-sbc` | Blitter, clean-room `8x16` font ROM, dirty-row grid, `W2` 4-pane scene, `G13` 44-state theme audit, `DisplaySurface`, hostile input sanitizer, `FocusRing`, `SbcHost`, PPM export, and Wave 2 ABI parity. |
+| `crates/pn-seam` | — | `StranglerSeam` trait contracts, retained arenas, `AtlasSlab`, and `SeamHost`. |
+| `crates/pn-web` | — | Zero-`wgpu` `GLYPH_GRID_WGSL` packer, `Canvas2dBackend`, DOM IME/ARIA/search bridge, and `VER-SURF-67` CSP guards. |
+| `crates/pn-widgets` | — | Pull-based virtual viewport, code editor, unified diff, command palette, sealed `SafetyCapsuleCard`, and TV tile wallboard. |
+| `crates/pn-shell` | `srx-gui` | Integrated `PrangriWorkbench`, `20`-gate verification suite, and `diff-ppm` / `swatch-sheet` CLI. |
+| `crates/pn-site` | *(excluded)* | Pure-Rust zero-JS static site generator for `prangri.sharbh.dev`. |
 
 ---
 
@@ -122,10 +122,10 @@ Current GUI stacks for developer tools and code agents create five failures acro
 
 ### How Prangri Compares
 
-| Dimension | Prangri (`pg`) | Electron / Chromium | Monolithic Rust GPU Toolkits | Full `wgpu` WASM Stacks |
+| Dimension | Prangri (`pn`) | Electron / Chromium | Monolithic Rust GPU Toolkits | Full `wgpu` WASM Stacks |
 | :--- | :--- | :--- | :--- | :--- |
 | **Idle memory** | `<= 32 MiB` SBC; `<= 180 MiB` desktop PSS | `741`-`2,397 MiB` RAM | High GPU/driver footprint | Browser tab plus GPU runtime |
-| **Web gzip bundle** | `<= 2.0 MiB` (`pg-web`, zero `wgpu`) | Not applicable | Large or unsupported | Roughly `23 MB` compressed |
+| **Web gzip bundle** | `<= 2.0 MiB` (`pn-web`, zero `wgpu`) | Not applicable | Large or unsupported | Roughly `23 MB` compressed |
 | **Backend portability** | `StranglerSeam` (`gpui` or `srx-sbc`) | Locked to Chromium | Tied to one widget graph | Tied to shader translation |
 | **Hostile input defense** | Clipboard quarantine and locked capsules | Shared web/DOM surface | App-level responsibility | Breaks native ARIA and IME |
 | **License boundary** | Clean-room `MIT` (`forbid(unsafe_code)`) | Mixed/large dep tree | Often pulls `MPL-2.0` or `LGPL` | Transitive shader deps |
@@ -140,7 +140,7 @@ All `20` automated gates run via `cargo run --bin srx-gui -- gates --json`, and 
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="./brand/assets/budgets-dark.svg" />
     <source media="(prefers-color-scheme: light)" srcset="./brand/assets/budgets-light.svg" />
-    <img alt="Prangri any-screen memory and bundle budgets chart comparing desktop PSS, SBC VmRSS, and pg-web gzip payload against Electron and full wgpu stacks" src="./brand/assets/budgets-dark.svg" width="100%" />
+    <img alt="Prangri any-screen memory and bundle budgets chart comparing desktop PSS, SBC VmRSS, and pn-web gzip payload against Electron and full wgpu stacks" src="./brand/assets/budgets-dark.svg" width="100%" />
   </picture>
 </p>
 
@@ -165,10 +165,10 @@ All `20` automated gates run via `cargo run --bin srx-gui -- gates --json`, and 
 
 Prangri treats every OS event, clipboard byte, font table, and embedded view as untrusted input:
 
-1. **Hostile OS input quarantine (`INV-GUI-02`):** `pg-platform` and `pg-sbc` sanitize clipboard payloads, reject malformed fonts, and strip untrusted control sequences.
-2. **Unoccludable Safety Capsules (`INV-GUI-08`):** `pg-sbc` enforces non-occlusion and locks `44` theme and `CVD` states to `WCAG 2.1` contrast rules.
-3. **Web CSP airlock (`VER-SURF-67`):** `pg-web` enforces strict CSP isolation and links zero `wgpu` or `naga` code.
-4. **Read-only shared memory framing:** `pg-platform` maps viewport frames read-only (`PROT_READ`) with bounded seqlock retries.
+1. **Hostile OS input quarantine (`INV-GUI-02`):** `pn-platform` and `pn-sbc` sanitize clipboard payloads, reject malformed fonts, and strip untrusted control sequences.
+2. **Unoccludable Safety Capsules (`INV-GUI-08`):** `pn-sbc` enforces non-occlusion and locks `44` theme and `CVD` states to `WCAG 2.1` contrast rules.
+3. **Web CSP airlock (`VER-SURF-67`):** `pn-web` enforces strict CSP isolation and links zero `wgpu` or `naga` code.
+4. **Read-only shared memory framing:** `pn-platform` maps viewport frames read-only (`PROT_READ`) with bounded seqlock retries.
 5. **Zero-unsafe bootstrap boundary:** All `10` Rust bootstrap oracle crates enforce `#![forbid(unsafe_code)]`, `unwrap_used = "deny"`, and `expect_used = "deny"`.
 
 ---
@@ -190,7 +190,7 @@ cargo run --bin srx-gui -- gates --json
 cargo run --bin srx-gui -- preview-ppm --out /tmp/prangri-preview.ppm
 
 # Verify the zero-JS static website (prangri.sharbh.dev) and governance checks
-cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
+cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .
 ```
 
 ---
@@ -200,10 +200,10 @@ cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
 | Stage | Scope | Status |
 | :--- | :--- | :--- |
 | **Wave 0 (`probes/sbc`)** | Throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`) under `G14`. | Active Scaffold |
-| **Wave 2 (`srx-sbc` + `pg-sbc`)** | Tracked `wave2/sbc/abi/sbc.h` (`SRX_ABI_VERSION = 1`), UBSan harness, and `pg-sbc` ABI parity. | Active |
+| **Wave 2 (`srx-sbc` + `pn-sbc`)** | Tracked `wave2/sbc/abi/sbc.h` (`SRX_ABI_VERSION = 1`), UBSan harness, and `pn-sbc` ABI parity. | Active |
 | **Phase B1 (`gpui`)** | Track A `srx-ui` on patched `gpui 0.3.x` behind `srx-kit` `StranglerSeam`. | Track A |
 | **Phase B2 (`srx-gui`, conditional)** | `< 200 LOC` IME/`1x`-DPI spike and 3-crate desktop fallback if Phase B1 hits a Hard Fail. | Contingency Only |
-| **Web and TV (`v0.3.0`)** | Single-bundle `srx-web` (`<= 2.0 MiB` gzip) with `WebGPU`-to-`Canvas2D` failover and TV kiosk. | Active Scaffold (`pg-web`) |
+| **Web and TV (`v0.3.0`)** | Single-bundle `srx-web` (`<= 2.0 MiB` gzip) with `WebGPU`-to-`Canvas2D` failover and TV kiosk. | Active Scaffold (`pn-web`) |
 | **Telemetry Ring (`v0.4.0`)** | Attach `srx-telemetry` downstream to `UiTelemetrySink` with zero forward coupling. | Planned |
 
 ---
@@ -220,14 +220,14 @@ cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
 | `specs/` | Normative scene-graph, GPU compositor, input, accessibility, and SBC specifications (`renderer.md`, `sbc.md`). |
 | `adr/` | Architecture Decision Records (`0001-toolkit.md`–`0005-namespace-and-governance.md`). |
 | `principles/` | Ten normative constitutional principles (`P-01`–`P-10`) with `M-01` precedence. |
-| `features/` | Six-surface capability matrix, sensible defaults, freeze ledger (`PG-F-001`–`032`), and YAML ledger. |
+| `features/` | Six-surface capability matrix, sensible defaults, freeze ledger (`PN-F-001`–`032`), and YAML ledger. |
 | `dossiers/` | Sixteen contemporary GUI toolkit dossiers across language, IDE, and Misery-Floor lineages. |
 | `plan/` | Git-native backlog (`8` epics, `18` tasks) with acyclic TOML dependency DAG. |
 | `probes/sbc/` | Wave 0 throwaway KMS/DRM probe (`main.sn` and `main.c`, `<= 300 LOC`). |
 | `wave2/sbc/` | Wave 2 `srx-sbc` core (`sbc.sn`), tracked ABI header (`abi/sbc.h`), and UBSan harness (`sbc_harness.c`). |
 | `wave2/runtime/` | Wave 2 Shulni runtime state machines (`runtime.sn`), tracked ABI header (`abi/runtime.h`), and UBSan parity harness (`runtime_harness.c`). |
 | `wave2/layout/` | Wave 2 Shulni layout geometry (`layout.sn`), tracked ABI header (`abi/layout.h`), and UBSan parity harness (`layout_harness.c`). |
-| `crates/` | Ten temporary Rust bootstrap oracle crates and excluded `pg-site` build tooling (see [Crate Architecture](#crate-architecture) and [ADR-0003](./adr/0003-shulni-exclusive.md)). |
+| `crates/` | Ten temporary Rust bootstrap oracle crates and excluded `pn-site` build tooling (see [Crate Architecture](#crate-architecture) and [ADR-0003](./adr/0003-shulni-exclusive.md)). |
 
 ---
 
@@ -247,7 +247,7 @@ In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the 
   <img src="./brand/assets/trinity-banner.jpg" alt="Sharbh Trinity banner showing emerald-green winged Shulni on the viewer-left, marbled emerald-sapphire Sharbh at the center apex, and cosmic sapphire-blue winged Prangri on the viewer-right" width="100%" />
 </p>
 
-Explore the full Trinity: [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`, center ADE kernel), [**Shulni**](https://shulni.sharbh.dev/) (`sn` / `.sn`, Right Wing language), and [**Prangri**](https://prangri.sharbh.dev/) (`pg`, Left Wing GPU GUI toolkit).
+Explore the full Trinity: [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`, center ADE kernel), [**Shulni**](https://shulni.sharbh.dev/) (`sn` / `.sn`, Right Wing language), and [**Prangri**](https://prangri.sharbh.dev/) (`pn`, Left Wing GPU GUI toolkit).
 
 ---
 
@@ -261,7 +261,7 @@ Explore the full Trinity: [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`, cente
 | [dossiers/README.md](./dossiers/README.md) | Sixteen contemporary GUI toolkit dossiers and verdict matrix. |
 | [plan/README.md](./plan/README.md) | Git-native backlog (`8` epics, `18` tasks) and Mermaid dependency DAG. |
 | [brand/DESIGN.md](./brand/DESIGN.md) | Prangri visual design system, quantized palette rules, and iconography. |
-| [specs/README.md](./specs/README.md) | Normative `pg` toolkit specification index. |
+| [specs/README.md](./specs/README.md) | Normative `pn` toolkit specification index. |
 | [adr/README.md](./adr/README.md) | Architecture Decision Records (`0001`–`0005`). |
 | [AGENTS.md](./AGENTS.md) | Clean-room rules, license allowlist, naming, and ASD-STE100 standard. |
 | [CONTRIBUTING.md](./CONTRIBUTING.md) | Worktree workflow, commit signing, hooks, and review rules. |

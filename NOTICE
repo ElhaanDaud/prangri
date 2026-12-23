@@ -1,8 +1,8 @@
-Prangri (`pg`)
+Prangri (`pn`)
 Copyright (c) 2026 Sarvex ☠ Jatasra
 
 This project is part of the Sharbh Trinity (`Sharbh -> Prangri -> Shulni`).
 Core source code and original documentation are licensed under the MIT License (see LICENSE).
 
 Third-party attributions:
-* Lucide Icons (https://lucide.dev), ISC License — minimal inline SVG icon paths in `crates/pg-site`.
+* Lucide Icons (https://lucide.dev), ISC License — minimal inline SVG icon paths in `crates/pn-site`.

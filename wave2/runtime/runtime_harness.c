@@ -1,7 +1,7 @@
 /*
  * Wave 2 Prangri runtime state-machine parity harness (strict ISO C11).
  * Verifies wave2/runtime/runtime.sn generated C11 under -fsanitize=undefined
- * against the Rust bootstrap oracles (pg-core, pg-render, pg-platform).
+ * against the Rust bootstrap oracles (pn-core, pn-render, pn-platform).
  */
 
 #include "runtime.h"

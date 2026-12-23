@@ -7,7 +7,7 @@
 * **Date:** 2026-12-21
 * **Scope:** `probes/sbc`, `wave2/sbc`, and `SRX_ABI_VERSION = 1u`
 
-This document defines the normative ABI, quantization, and swapchain contract for `srx-sbc` in **Prangri (`pg`)**.
+This document defines the normative ABI, quantization, and swapchain contract for `srx-sbc` in **Prangri (`pn`)**.
 
 ## 1. Wave 0 Probe Contract (`probes/sbc`)
 
@@ -39,7 +39,7 @@ This document defines the normative ABI, quantization, and swapchain contract fo
 * `sn_sbc_pack_rgb565` uses hardware bit shifts (`r >> 3`, `g >> 2`, `b >> 3`).
 * `sn_sbc_idle_timer_count` returns `0u` to enforce tickless dormant idle.
 
-## 4. Retained Surface Renderer (`crates/pg-sbc`)
+## 4. Retained Surface Renderer (`crates/pn-sbc`)
 
 * `src/font.rs` supplies clean-room `8 x 16` monochrome bitmaps for `95` printable ASCII characters plus edge-connecting box-drawing glyphs (`MIT`).
 * `src/grid.rs` (`DirtyGrid`) coalesces row spans via `sbc_coalesce_row_span` and tracks age-2 damage across ping-pong swapchain slots.
@@ -56,7 +56,7 @@ This document defines the normative ABI, quantization, and swapchain contract fo
 
 * Compile `sbc.c` and `wave2/sbc/sbc_harness.c` with `-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined`.
 * Run the resulting binary and confirm exit code `0`.
-* Run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and `cargo test --release --workspace` for `crates/pg-sbc`.
+* Run `cargo fmt --all -- --check`, `cargo clippy --workspace --all-targets -- -D warnings`, `cargo test --workspace`, and `cargo test --release --workspace` for `crates/pn-sbc`.
 
 ## Cross-References
 

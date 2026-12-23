@@ -14,8 +14,8 @@ This document traces eight concrete end-to-end journeys across developers, end u
 ## 1. First-Time Evaluator Runs Local Proofs (`v0.0.1`)
 
 * **Given:** A Rust engineer clones `SharbhDev/prangri` on macOS, Linux, or Windows with zero GPU setup.
-* **When:** They run `cargo test --workspace`, `cargo run --bin srx-gui -- gates --json`, and `cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .`.
-* **Then:** All `20` gates pass, deterministic PNG proofs emit under `dist/`, and `pg-site check` confirms zero `.js`, zero broken links, valid plan DAG, and exact brand token parity.
+* **When:** They run `cargo test --workspace`, `cargo run --bin srx-gui -- gates --json`, and `cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .`.
+* **Then:** All `20` gates pass, deterministic PNG proofs emit under `dist/`, and `pn-site check` confirms zero `.js`, zero broken links, valid plan DAG, and exact brand token parity.
 
 ## 2. `120 Hz` Desktop Editing Under Concurrent PTY Flood (`CUJ 1`)
 
@@ -33,7 +33,7 @@ This document traces eight concrete end-to-end journeys across developers, end u
 
 * **Given:** An operator deploys `srx-sbc` on a `512 MiB` Raspberry Pi Zero 2 W without Mesa `Lavapipe`.
 * **When:** `srx-sbc` probes `drmModeGetPlane` at startup.
-* **Then:** It selects `DRM_FORMAT_C8` + `GAMMA_LUT` or falls back to double-buffered `RGB565`, renders clean-room `8x16` glyphs with sealed Safety Capsules, idles ticklessly at `0 Hz` (`0` timers), and targets `<= 32 MiB` `VmRSS` (`Measured` gate planned in `e-pg02`).
+* **Then:** It selects `DRM_FORMAT_C8` + `GAMMA_LUT` or falls back to double-buffered `RGB565`, renders clean-room `8x16` glyphs with sealed Safety Capsules, idles ticklessly at `0 Hz` (`0` timers), and targets `<= 32 MiB` `VmRSS` (`Measured` gate planned in `e-pn02`).
 
 ## 5. Single-Bundle Browser Boot and `WebGPU` Failover (`CUJ 3`)
 
@@ -50,11 +50,11 @@ This document traces eight concrete end-to-end journeys across developers, end u
 ## 7. Hostile Clipboard and `SafetyModal` Containment (`INV-GUI-02`/`08`)
 
 * **Given:** A user pastes untrusted HTML/SVG bytes while a `SafetyModal` opens above an embedded view.
-* **When:** `pg-platform` and `OverlayDispatcher` process the input.
+* **When:** `pn-platform` and `OverlayDispatcher` process the input.
 * **Then:** Clipboard quarantine strips tags/scripts/comments, blocks `SVG`, and validates raster magic bytes. Band 2 `SafetyModal` strictly occludes underlying views, displays `[HIGH]`/`[BLKD]` sigils, and traps global shortcuts inside `KeybindingResolver`.
 
 ## 8. Crate-to-`.sn` Shadow-Parity Migration and Rollback (`P-06`)
 
 * **Given:** Upstream Shulni completes `SN-PREREQ-1` and `SN-PREREQ-2`.
-* **When:** A contributor ports pure logic from `pg-layout` into `.sn` behind the `pg-ffi` flat-slab C11 ABI.
+* **When:** A contributor ports pure logic from `pn-layout` into `.sn` behind the `pn-ffi` flat-slab C11 ABI.
 * **Then:** CI runs dual-run equivalence across all `20+` gates (asserting identical layout rects and FNV-1a digests), flips default behind a one-restart rollback switch during soak, and deletes the duplicate Rust logic once soak completes.

@@ -1,0 +1,13 @@
+[package]
+name = "pn-sbc"
+description = "Pure-Rust low-memory SBC blitter, palette quantizer, and swapchain contract for Prangri."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+
+[lints]
+workspace = true

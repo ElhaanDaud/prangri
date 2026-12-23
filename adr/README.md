@@ -12,5 +12,5 @@ This directory stores sequential Architecture Decision Records named `NNNN-<slug
 | [ADR-0001](./0001-toolkit.md) | Prangri GPU GUI Toolkit Evolution and StranglerSeam | **Accepted** | `StranglerSeam`, `srx-gui` contingency, `srx-sbc` wing, `K-INV-15` |
 | [ADR-0002](./0002-sbc-architecture.md) | Prangri `srx-sbc` Core and `StranglerSeam` Isolation | **Accepted** | `probes/sbc`, `wave2/sbc`, `G13`/`G14` |
 | [ADR-0003](./0003-shulni-exclusive.md) | Shulni-Exclusive Runtime Target for Prangri | **Accepted** | Shulni (`.sn`) runtime target, Rust bootstrap oracle retirement |
-| [ADR-0004](./0004-shulni-evolution.md) | Layered Shulni Core Evolution and FFI Leaf Isolation | **Accepted** | `SN-PREREQ-1..3`, flat-slab C11 ABI, `pg-ffi` leaf, retirement parity |
-| [ADR-0005](./0005-namespace-and-governance.md) | Portable Namespace Boundary and Self-Enforcing Site Governance | **Accepted** | `pg-*` vs `srx-*`, split brand ownership, `pg-site check` verifier |
+| [ADR-0004](./0004-shulni-evolution.md) | Layered Shulni Core Evolution and FFI Leaf Isolation | **Accepted** | `SN-PREREQ-1..3`, flat-slab C11 ABI, `pn-ffi` leaf, retirement parity |
+| [ADR-0005](./0005-namespace-and-governance.md) | Portable Namespace Boundary and Self-Enforcing Site Governance | **Accepted** | `pn-*` vs `srx-*`, split brand ownership, `pn-site check` verifier |

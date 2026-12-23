@@ -9,7 +9,7 @@
 
 ## Overview
 
-**Prangri (`pg`)** is the Left Wing GUI toolkit of the Sharbh Trinity. It targets low-memory Linux ARM single-board computers (`512 MiB` RAM) without GPU drivers or Mesa `Lavapipe`.
+**Prangri (`pn`)** is the Left Wing GUI toolkit of the Sharbh Trinity. It targets low-memory Linux ARM single-board computers (`512 MiB` RAM) without GPU drivers or Mesa `Lavapipe`.
 
 The toolkit uses the `StranglerSeam` contract from [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh/blob/main/adr/0009-shulini.md). Hosts switch backends with `SRX_GUI_BACKEND=gpui|srx-sbc`.
 

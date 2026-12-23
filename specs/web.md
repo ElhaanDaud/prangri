@@ -7,9 +7,9 @@
 * **Date:** 2026-12-23
 * **References:** [Renderer Spec](./renderer.md) | [P-02 Confinement](../principles/confinement.md) | [P-08 Surfaces](../principles/surfaces.md) | [W3C WebGPU](https://www.w3.org/TR/webgpu/)
 
-This specification defines the normative contracts for Prangri's zero-`wgpu` Web surface (`pg-web`) and read-only `10-foot` TV Kiosk surface (`pg-core::tv` and `pg-widgets::TileWallboardWidget`).
+This specification defines the normative contracts for Prangri's zero-`wgpu` Web surface (`pn-web`) and read-only `10-foot` TV Kiosk surface (`pn-core::tv` and `pn-widgets::TileWallboardWidget`).
 
-## 1. Web Surface (`pg-web`)
+## 1. Web Surface (`pn-web`)
 
 | Requirement | Rule | Gate |
 | :--- | :--- | :--- |
@@ -31,4 +31,4 @@ This specification defines the normative contracts for Prangri's zero-`wgpu` Web
 
 ## 3. Deferred Hardware Verification
 
-Real browser bundle timing, live `GPUDevice.lost` injection, and physical `72 h` Smart TV soak logs remain tracked in [DEFERRED.md](../DEFERRED.md) (`PG-DEF-007`, `PG-DEF-008`).
+Real browser bundle timing, live `GPUDevice.lost` injection, and physical `72 h` Smart TV soak logs remain tracked in [DEFERRED.md](../DEFERRED.md) (`PN-DEF-007`, `PN-DEF-008`).

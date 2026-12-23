@@ -5,7 +5,7 @@
 * **Status:** Normative
 * **Standard:** ASD-STE100 Issue 9
 * **Precedence:** Rank 2 — Epistemic Integrity
-* **Scope:** 20+ automated verification gates, `pg-diff` pixel heatmaps, deterministic builds, and `Target` vs. `Measured` labeling.
+* **Scope:** 20+ automated verification gates, `pn-diff` pixel heatmaps, deterministic builds, and `Target` vs. `Measured` labeling.
 * **References:** [Principles Index](./README.md) | [Renderer Spec](../specs/renderer.md) | [Portal Design](../design/portal.md) | [Sharbh P-04](https://github.com/SharbhDev/sharbh/blob/main/principles/determinism.md)
 
 ## 1. Normative Rule
@@ -14,21 +14,21 @@ Every engineering claim about rendering fidelity, memory footprint, contrast, or
 
 * **`Target` vs. `Measured` rule:** Tag every numeric metric in docs and portals as either `Target` (design budget cap) or `Measured (<hardware>, <command>)`.
 * **Cross-OS determinism:** Avoid platform-dependent float transcendental functions (`f64::powf`) in WCAG contrast math and proof rendering. Use constant sRGB lookup tables and ordered `BTreeMap` collections.
-* **Pixel-diff evidence:** Verify visual regressions with `pg-diff` binary `P6` PPM decoding, deterministic FNV-1a frame digests, and opaque heatmap outputs.
+* **Pixel-diff evidence:** Verify visual regressions with `pn-diff` binary `P6` PPM decoding, deterministic FNV-1a frame digests, and opaque heatmap outputs.
 * **Byte-exact ABI checks:** Verify generated C11 headers (`wave2/sbc/abi/sbc.h`) byte-for-byte in CI alongside `-fsanitize=undefined` harness execution.
 
 ## 2. Mechanism and Crate Bindings
 
-* **Owned crates (`>= 2`):** `pg-diff` (pixeldiff, `P6` PPM decoder, swatch sheets), `pg-shell` (20-gate JSON suite), `pg-sbc` (workload runner and FNV-1a digest export), and `pg-site` (byte-identical rebuild test and proof PNG emission).
+* **Owned crates (`>= 2`):** `pn-diff` (pixeldiff, `P6` PPM decoder, swatch sheets), `pn-shell` (20-gate JSON suite), `pn-sbc` (workload runner and FNV-1a digest export), and `pn-site` (byte-identical rebuild test and proof PNG emission).
 
 ## 3. Enforcement Gates
 
 | Gate | Status | Check |
 | :--- | :--- | :--- |
 | 20-gate automated verification suite | Live | `cargo run --bin srx-gui -- gates --json` |
-| `VER-SURF-66` pixeldiff and swatch sheets | Live | `pg-diff` and `srx-gui gates --json` |
+| `VER-SURF-66` pixeldiff and swatch sheets | Live | `pn-diff` and `srx-gui gates --json` |
 | `G16` byte-exact `sbc.h` ABI parity | Live | `sbc-parity` CI job with UBSan |
-| Deterministic static site rebuild | Live | `crates/pg-site/tests/integration.rs` |
+| Deterministic static site rebuild | Live | `crates/pn-site/tests/integration.rs` |
 
 ## 4. Refused Anti-Patterns
 

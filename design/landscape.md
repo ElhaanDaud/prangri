@@ -7,7 +7,7 @@
 * **Date:** 2026-12-23
 * **References:** [Dossiers Index](../dossiers/README.md) | [Sources & Watchlist](../dossiers/sources.md) | [GTM Strategy](./gtm.md) | [Prangri Vision](./prangri.md)
 
-This matrix synthesizes all **16 contemporary GUI toolkit dossiers** and **7 watchlist projects** into one six-surface comparison for **Prangri (`pg`)**.
+This matrix synthesizes all **16 contemporary GUI toolkit dossiers** and **7 watchlist projects** into one six-surface comparison for **Prangri (`pn`)**.
 
 ## 1. Verdict Breakdown
 

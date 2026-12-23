@@ -60,4 +60,4 @@ Serves Kotlin/Android teams extending mobile apps to desktop and web. High switc
 ## Failure-Mode and Effects Analysis (FMEA)
 
 * **Cold-start latency:** Mitigated in Prangri by native Rust / C11 binaries with zero VM warmup.
-* **Canvas-only Web friction:** Mitigated in Prangri by semantic DOM chrome (`pg-web`).
+* **Canvas-only Web friction:** Mitigated in Prangri by semantic DOM chrome (`pn-web`).

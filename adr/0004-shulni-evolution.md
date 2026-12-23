@@ -5,11 +5,11 @@
 * **Status:** Accepted
 * **Standard:** ASD-STE100 Issue 9
 * **Date:** 2026-12-22
-* **Scope:** Dual-track Rust-to-Shulni (`.sn`) migration, flat-slab C11 ABI, `pg-ffi` leaf isolation, and non-blocking Sharbh graduation
+* **Scope:** Dual-track Rust-to-Shulni (`.sn`) migration, flat-slab C11 ABI, `pn-ffi` leaf isolation, and non-blocking Sharbh graduation
 
 ## Context
 
-Prangri (`pg`) ships ten pure-Rust crates under workspace `unsafe_code = "forbid"` (`pg-core`, `pg-diff`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, `pg-seam`, `pg-shell`, `pg-web`, `pg-widgets`). They run 20 automated verification gates and generate live proof PNGs on `prangri.sharbh.dev`.
+Prangri (`pn`) ships ten pure-Rust crates under workspace `unsafe_code = "forbid"` (`pn-core`, `pn-diff`, `pn-layout`, `pn-platform`, `pn-render`, `pn-sbc`, `pn-seam`, `pn-shell`, `pn-web`, `pn-widgets`). They run 20 automated verification gates and generate live proof PNGs on `prangri.sharbh.dev`.
 
 The long-term goal is to author Prangri's pure toolkit logic in **Shulni (`.sn`)** and graduate Prangri behind `StranglerSeam` to power Sharbh. However, three constraints block an immediate rewrite:
 
@@ -20,19 +20,19 @@ The long-term goal is to author Prangri's pure toolkit logic in **Shulni (`.sn`)
 ## Decision
 
 1. **Layered `.sn` core with thin host leaves:** Migrate pure logic (scene IR, layout, reactive signals, widgets, Safety Capsules, software/SBC blitter) into Shulni (`.sn`). Keep OS windowing, CJK IME, `AccessKit`, Metal/Vulkan/DX12 drivers, and Web DOM/WebGPU bridges in thin Rust or C host leaves.
-2. **Ten-crate Rust oracle until prerequisites pass:** Keep the ten existing Rust `pg-*` crates as the live executable oracle. Block Waves 3–4 `.sn` core migration on three upstream Shulni prerequisites:
+2. **Ten-crate Rust oracle until prerequisites pass:** Keep the ten existing Rust `pn-*` crates as the live executable oracle. Block Waves 3–4 `.sn` core migration on three upstream Shulni prerequisites:
    * `SN-PREREQ-1`: Mutable arrays/slices, struct field writes, string byte emission, and multi-module imports in `srx-sn`.
    * `SN-PREREQ-2`: Handle-indexed flat-slab arena C11 ABI (zero per-frame pointer chasing or heap aliasing across the seam).
    * `SN-PREREQ-3`: Native `wasm32` `sn-host` emitter whose compressed browser bundle stays at or below `2.0 MiB` gzip.
-3. **Isolated `#![deny(unsafe_code)]` FFI leaf:** When `.sn` migration crosses beyond SBC parity, place all `extern "C"` bindings and OS platform shims inside one dedicated leaf crate (`pg-ffi`). Keep all pure logic crates under `#![forbid(unsafe_code)]`.
+3. **Isolated `#![deny(unsafe_code)]` FFI leaf:** When `.sn` migration crosses beyond SBC parity, place all `extern "C"` bindings and OS platform shims inside one dedicated leaf crate (`pn-ffi`). Keep all pure logic crates under `#![forbid(unsafe_code)]`.
 4. **One authoritative implementation per module:** After a `.sn` module passes bit-exact dual-run parity across all 20+ gates and a rollback soak, delete the duplicate Rust logic immediately. Keep one-restart rollback (`SRX_GUI_BACKEND` / feature switch) during the transition cycle.
 5. **Planned benchmark-gated Sharbh graduation:** Position Prangri to replace `gpui 0.3.x` inside Sharbh behind `StranglerSeam` without blocking Track A. Graduation requires passing a `< 200 LOC` CJK IME and `1x`-DPI legibility spike, beating `gpui` on `W1`–`W5` and `AccessKit`, and a subsequent ADR amendment to Sharbh `P-12`.
 
 ## Consequences
 
-* The 20-gate Rust suite and `pg-site` proof pipeline stay green throughout Shulni compiler development.
+* The 20-gate Rust suite and `pn-site` proof pipeline stay green throughout Shulni compiler development.
 * No module stays permanently duplicated across Rust and Shulni.
-* Every future `unsafe` boundary is confined to one auditable leaf crate (`pg-ffi`).
+* Every future `unsafe` boundary is confined to one auditable leaf crate (`pn-ffi`).
 * Sharbh Track A releases remain unblocked.
 
 ## Cross-References

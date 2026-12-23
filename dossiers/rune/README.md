@@ -60,4 +60,4 @@ Targets `opencode-desktop` ADE engineers. Prangri adapts its best testing and `c
 ## Failure-Mode and Effects Analysis (FMEA)
 
 * **Build-time explosion:** Mitigated in Prangri by zero external runtime deps and `<= 5 s` incremental target (`renderer.md`).
-* **Unverified UI regressions:** Mitigated by `pg-diff` heatmaps and `20`-gate CI suite.
+* **Unverified UI regressions:** Mitigated by `pn-diff` heatmaps and `20`-gate CI suite.

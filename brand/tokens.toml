@@ -6,7 +6,7 @@ schema_version = 2
 
 [meta]
 wing = "prangri"
-prefix = "pg"
+prefix = "pn"
 default_theme = "prangri-dark"
 light_theme = "prangri-light"
 theme_file = "brand/themes/prangri.toml"
@@ -77,6 +77,6 @@ unoccludable = true
 
 [typography]
 default_profile = "system-native"
-sbc_bitmap_font = "pg-sbc-8x16-ascii-box"
+sbc_bitmap_font = "pn-sbc-8x16-ascii-box"
 sbc_glyph_count = 95
 bundled_ofl_bytes = 0

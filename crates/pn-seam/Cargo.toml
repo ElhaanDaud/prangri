@@ -1,0 +1,14 @@
+[package]
+name = "pn-seam"
+description = "Pure-Rust Prangri StranglerSeam: non-reentrant UiIntent queue, retained arenas, LRU glyph atlas, and RenderGuard."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pn-sbc = { path = "../pn-sbc", version = "0.0.1" }
+
+[lints]
+workspace = true

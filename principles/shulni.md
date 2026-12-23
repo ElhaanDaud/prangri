@@ -13,33 +13,33 @@
 Prangri evolves its pure logic (scene IR, layout, reactive signals, widgets, Safety Capsules, software/SBC blitter) into **Shulni (`.sn`)** progressively behind versioned C11 ABI seams. Thin OS, GPU, IME, `AccessKit`, and Web DOM/WebGPU leaves stay in Rust or C.
 
 * **Prerequisite-gated migration:** Never start migrating a non-POD module into `.sn` before upstream Shulni passes the required compiler prerequisite (`SN-PREREQ-1`: mutable slices, field writes, string bytes, module imports; `SN-PREREQ-2`: handle-indexed flat-slab arena ABI; `SN-PREREQ-3`: native `wasm32` emitter under `2.0 MiB` gzip).
-* **Single authoritative implementation:** Keep the ten Rust `pg-*` crates as the live oracle today. Once a `.sn` module passes bit-exact dual-run parity across all 20+ gates, delete the duplicate Rust logic immediately.
+* **Single authoritative implementation:** Keep the ten Rust `pn-*` crates as the live oracle today. Once a `.sn` module passes bit-exact dual-run parity across all 20+ gates, delete the duplicate Rust logic immediately.
 * **Rollback safety:** Maintain a one-restart fallback switch (`SRX_GUI_BACKEND` or Cargo backend feature) during the soak cycle after each module cutover.
 * **Pinned compiler CI:** Pin `SharbhDev/shulni` to an exact commit SHA in `.github/workflows/ci.yml` so upstream compiler drift cannot break Prangri asynchronously.
 
 ## 2. Mechanism and Crate Bindings
 
 * **Current `.sn` artifacts:** `probes/sbc/main.sn` (Wave 0 probe), `wave2/sbc/sbc.sn` (`SRX_ABI_VERSION = 1u` tracked header `wave2/sbc/abi/sbc.h`), and `wave2/runtime/runtime.sn` (`wave2/runtime/abi/runtime.h`).
-* **Oracle crates slated for selective `.sn` migration:** `pg-seam`, `pg-layout`, `pg-core`, `pg-widgets`, and `pg-sbc` pure logic cores (all kept behind `pg-ffi` leaf once migrated).
+* **Oracle crates slated for selective `.sn` migration:** `pn-seam`, `pn-layout`, `pn-core`, `pn-widgets`, and `pn-sbc` pure logic cores (all kept behind `pn-ffi` leaf once migrated).
 
 ## 3. Enforcement Gates
 
 | Gate | Status | Check |
 | :--- | :--- | :--- |
 | `G16` byte-exact `sbc.h` ABI parity | Live | `sbc-parity` CI job (SHA-pinned `shulni` + UBSan) |
-| Dual-run equivalence harness per migrated crate | Planned (`Wave 3`) | `plan/tasks/t-pg05-sn-core-migration.md` |
+| Dual-run equivalence harness per migrated crate | Planned (`Wave 3`) | `plan/tasks/t-pn05-sn-core-migration.md` |
 | Native `wasm32` `sn-host` `<= 2.0 MiB` gzip | Planned (`Wave 3–4`) | `SN-PREREQ-3` |
 
 ## 4. Refused Anti-Patterns
 
 * Maintaining permanent parallel Rust and Shulni implementations of the same widget or layout engine.
 * Copying per-frame pointer-rich scene graphs across a C11 FFI boundary at `120 Hz`.
-* Linking C11-compiled `.sn` into `pg-web` `wasm32` before native `sn-host` proves bundle-size compliance.
+* Linking C11-compiled `.sn` into `pn-web` `wasm32` before native `sn-host` proves bundle-size compliance.
 
 ## 5. Trade-Offs and Conflict Precedence
 
 * **Accepted cost:** Versioned flat-slab ABI design and cross-language stack traces add upfront engineering work relative to pure Rust.
-* **Conflict precedence:** Under `M-01`, `P-06` holds Rank 3. `P-01` (MIT/SPDX), `P-02` (`pg-ffi` isolation), and `P-04` (parity proof) gate every `.sn` migration step.
+* **Conflict precedence:** Under `M-01`, `P-06` holds Rank 3. `P-01` (MIT/SPDX), `P-02` (`pn-ffi` isolation), and `P-04` (parity proof) gate every `.sn` migration step.
 
 ## 6. Cross-References
 

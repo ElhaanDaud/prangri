@@ -29,10 +29,10 @@
 ## How Prangri Surpasses or Uses This
 
 ### 1. What Makes Dioxus / Blitz Effective Today
-Native browser DOM efficiency on Web validates Prangri's own `pg-web` DOM-chrome choice. Blitz proves modular HTML/CSS rendering (`taffy` + GPU) can shrink desktop footprints relative to Electron.
+Native browser DOM efficiency on Web validates Prangri's own `pn-web` DOM-chrome choice. Blitz proves modular HTML/CSS rendering (`taffy` + GPU) can shrink desktop footprints relative to Electron.
 
 ### 2. How Prangri Outperforms or Uses It
-Prangri strictly excludes **`Stylo` (`MPL-2.0`)** under its closed SPDX allowlist (`P-01`). It drops full HTML/CSS parsing overhead entirely, using a closed `10`-primitive `SrxDisplayList`, integer Flex/Split layouts, sealed `44`-state Safety Capsules, zero-`wgpu` Web (`pg-web`), and `<= 32 MiB` SBC KMS/DRM rendering (`pg-sbc`).
+Prangri strictly excludes **`Stylo` (`MPL-2.0`)** under its closed SPDX allowlist (`P-01`). It drops full HTML/CSS parsing overhead entirely, using a closed `10`-primitive `SrxDisplayList`, integer Flex/Split layouts, sealed `44`-state Safety Capsules, zero-`wgpu` Web (`pn-web`), and `<= 32 MiB` SBC KMS/DRM rendering (`pn-sbc`).
 
 ### 3. Structural Weaknesses Prangri Refuses to Inherit
 Transitive **`MPL-2.0`** licensing from Servo `Stylo`, broad HTML/CSS parser attack surface, and reliance on OS WebViews for mature desktop compatibility.

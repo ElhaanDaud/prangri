@@ -14,19 +14,19 @@ Domain crates, daemon IPC schemas, and behavioral specifications must never refe
 
 * **Bounded non-reentrant intent queue:** Reject re-entrant queue drains fail-closed (`MAX_INTENT_QUEUE = 256`, `G11`) to avoid state-corruption feedback loops.
 * **Swap without data loss:** Switching backends (`SRX_GUI_BACKEND=gpui|srx-sbc` or future `prangri`) must preserve `ui-state.v1.json` layout state, active `srxd` sessions, and sealed Safety Capsules.
-* **Zero wall-clock coupling in headless seam:** Keep `pg-seam` and `pg-layout` free of implicit timers so tests execute deterministically across hosts.
+* **Zero wall-clock coupling in headless seam:** Keep `pn-seam` and `pn-layout` free of implicit timers so tests execute deterministically across hosts.
 
 ## 2. Mechanism and Crate Bindings
 
-* **Owned crates (`>= 2`):** `pg-seam` (`IntentQueue`, `FrameArena`, `PaneEpochArena`, `AtlasSlab`, `RenderGuard`, `SeamHost`), `pg-core` (`SrxDisplayList`), `pg-sbc` (`SbcHost`), and `pg-shell` (`PrangriWorkbench`).
+* **Owned crates (`>= 2`):** `pn-seam` (`IntentQueue`, `FrameArena`, `PaneEpochArena`, `AtlasSlab`, `RenderGuard`, `SeamHost`), `pn-core` (`SrxDisplayList`), `pn-sbc` (`SbcHost`), and `pn-shell` (`PrangriWorkbench`).
 
 ## 3. Enforcement Gates
 
 | Gate | Status | Check |
 | :--- | :--- | :--- |
 | `G11` intent non-reentrancy | Live | `srx-gui gates --json` |
-| `W4` zero leaked observers (50 morphs) | Live | `pg-seam` `PaneEpochArena` tests |
-| `VER-SURF-29` `UiStateStore` atomic `.bak` | Live | `pg-platform` contract tests |
+| `W4` zero leaked observers (50 morphs) | Live | `pn-seam` `PaneEpochArena` tests |
+| `VER-SURF-29` `UiStateStore` atomic `.bak` | Live | `pn-platform` contract tests |
 
 ## 4. Refused Anti-Patterns
 

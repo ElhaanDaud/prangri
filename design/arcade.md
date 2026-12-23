@@ -1,4 +1,4 @@
-# Prangri Procedural 3D Developer Arcade (`pg-arcade`)
+# Prangri Procedural 3D Developer Arcade (`pn-arcade`)
 
 * **Author:** Sarvex ☠ Jatasra
 * **Date:** 2026-12-22
@@ -11,7 +11,7 @@
 
 ## Overview
 
-`pg-arcade` adds a standalone procedural 3D WebGL2 developer arcade to `prangri.sharbh.dev/play/capsule/`. Each run lasts 2 to 4 minutes inside pure-Rust WebAssembly crates (`crates/pg-arcade` and `crates/pg-arcade-sys`). Both crates stay outside the 9-crate runtime workspace alongside `crates/pg-site` and hold zero cross-repository `../../` dependencies on `sharbh`.
+`pn-arcade` adds a standalone procedural 3D WebGL2 developer arcade to `prangri.sharbh.dev/play/capsule/`. Each run lasts 2 to 4 minutes inside pure-Rust WebAssembly crates (`crates/pn-arcade` and `crates/pn-arcade-sys`). Both crates stay outside the 9-crate runtime workspace alongside `crates/pn-site` and hold zero cross-repository `../../` dependencies on `sharbh`.
 
 The arcade targets two outcomes:
 
@@ -22,14 +22,14 @@ JavaScript and WebAssembly ship only on `prangri.sharbh.dev/play/capsule/` when 
 
 ### Key Terms
 
-* **`StranglerSeam` (`pg-seam`):** Trait boundary that separates `ViewModel`/`UiIntent` state from renderer backends (`gpui` or `srx-sbc`).
-* **`SafetyCapsuleCard` (`pg-widgets`):** Sealed high-contrast risk card that untrusted popovers must never obscure.
-* **`INV-GUI-08`:** Overlay occlusion invariant enforced by `pg-core`, `pg-sbc`, and `pg-widgets`.
-* **Clipboard Quarantine (`pg-platform`):** Sanitizer that strips malformed ANSI, OSC, and bidi control sequences from OS input.
-* **`G13` 44-State Audit (`pg-sbc`):** Palette verification across dark/light, `CVD`, quantized `RGB565`, and indexed `C8` modes.
-* **`SignalGraph` (`pg-layout`):** Reactive layout graph equipped with a deterministic cycle breaker.
+* **`StranglerSeam` (`pn-seam`):** Trait boundary that separates `ViewModel`/`UiIntent` state from renderer backends (`gpui` or `srx-sbc`).
+* **`SafetyCapsuleCard` (`pn-widgets`):** Sealed high-contrast risk card that untrusted popovers must never obscure.
+* **`INV-GUI-08`:** Overlay occlusion invariant enforced by `pn-core`, `pn-sbc`, and `pn-widgets`.
+* **Clipboard Quarantine (`pn-platform`):** Sanitizer that strips malformed ANSI, OSC, and bidi control sequences from OS input.
+* **`G13` 44-State Audit (`pn-sbc`):** Palette verification across dark/light, `CVD`, quantized `RGB565`, and indexed `C8` modes.
+* **`SignalGraph` (`pn-layout`):** Reactive layout graph equipped with a deterministic cycle breaker.
 * **`W1` Zero-Idle (`VER-SURF-28`):** Dormant state target (`0 Hz`, `< 0.5%` CPU) when no input or animation occurs.
-* **`WebGpuFailoverState` (`pg-render`):** Bounded GPU recovery state machine.
+* **`WebGpuFailoverState` (`pn-render`):** Bounded GPU recovery state machine.
 * **Machado `ΔE_OK`:** Perceptual color-vision-deficiency distance metric (`>= 0.12`).
 
 ---
@@ -37,10 +37,10 @@ JavaScript and WebAssembly ship only on `prangri.sharbh.dev/play/capsule/` when 
 ## The Problem
 
 1. **Static framebuffer PNGs hide hostile-UI pressure:** `/proofs/` shows crisp snapshots, yet visitors cannot feel active clickjack occlusion or clipboard spoof triage.
-2. **Low discovery for the 9-crate architecture:** Engineers rarely explore `pg-platform`, `pg-layout`, `pg-render`, or `pg-widgets` without interactive telemetry.
-3. **Heavy browser GPU stacks break `pg-site` budgets:** Full `wgpu` WASM stacks emit roughly `23 MB` compressed and violate `pg-site`'s `12 MiB` total site budget and zero-tracked-JS gate.
+2. **Low discovery for the 9-crate architecture:** Engineers rarely explore `pn-platform`, `pn-layout`, `pn-render`, or `pn-widgets` without interactive telemetry.
+3. **Heavy browser GPU stacks break `pn-site` budgets:** Full `wgpu` WASM stacks emit roughly `23 MB` compressed and violate `pn-site`'s `12 MiB` total site budget and zero-tracked-JS gate.
 
-`pg-arcade` solves these gaps with one pure-Rust WebGL2 engine, zero external crates, zero tracked `.js` files, and route-scoped SHA-256 Subresource Integrity (SRI).
+`pn-arcade` solves these gaps with one pure-Rust WebGL2 engine, zero external crates, zero tracked `.js` files, and route-scoped SHA-256 Subresource Integrity (SRI).
 
 ---
 
@@ -48,12 +48,12 @@ JavaScript and WebAssembly ship only on `prangri.sharbh.dev/play/capsule/` when 
 
 | Metric | Target | Hard CI Gate |
 | :--- | :--- | :--- |
-| Runtime workspace isolation | 9 runtime crates unchanged | `crates/pg-arcade` and `crates/pg-arcade-sys` sit in root `[workspace].exclude` |
+| Runtime workspace isolation | 9 runtime crates unchanged | `crates/pn-arcade` and `crates/pn-arcade-sys` sit in root `[workspace].exclude` |
 | Cross-repo coupling | Zero `../../` Cargo deps | `cargo deny` passes root `deny.toml` with zero external crates |
-| Memory safety boundary | Safe engine (`0` `unsafe` blocks) | `pg-arcade` uses `unsafe_code = "forbid"`; `pg-arcade-sys` caps at `<= 200` SLOC under `unsafe_code = "deny"` |
+| Memory safety boundary | Safe engine (`0` `unsafe` blocks) | `pn-arcade` uses `unsafe_code = "forbid"`; `pn-arcade-sys` caps at `<= 200` SLOC under `unsafe_code = "deny"` |
 | Tracked JavaScript files | `0` `.js` files in Git | `git ls-files '*.js'` stays empty in CI |
-| Non-arcade static purity | `0 B` JS and `0 B` WASM | `pg-site` enforces zero non-arcade JS/WASM on every other route |
-| HTML and site byte budgets | `pg-site` caps preserved | Each HTML page `<= 153_600 B` gzip; total site `<= 12 MiB` |
+| Non-arcade static purity | `0 B` JS and `0 B` WASM | `pn-site` enforces zero non-arcade JS/WASM on every other route |
+| HTML and site byte budgets | `pn-site` caps preserved | Each HTML page `<= 153_600 B` gzip; total site `<= 12 MiB` |
 | Payload budget (M1 and M2) | `<= 163_840 B` gzip `.wasm` | Hard cap `512_000 B` gzip `.wasm` and `4_096 B` gzip `boot.js` |
 | Code size cap (M1 and M2) | Engine plus Title 1 (`capsule`) | `<= 2_500` non-test SLOC combined |
 | Shader budget | Combined `VS_SRC` and `FS_SRC` | `GLSL ES 3.00` source `<= 5_120 B` |
@@ -90,7 +90,7 @@ Note: SLOC counts non-blank, non-comment Rust lines outside `#[cfg(test)]` modul
 
 ### Four-Wave Progression
 
-1. **Wave 1 — Clipboard Quarantine (`pg-platform`):** Introduces one slow ANSI/bidi spoof in Focus Mode, then mixes clean UTF-8 events with hostile pastes.
+1. **Wave 1 — Clipboard Quarantine (`pn-platform`):** Introduces one slow ANSI/bidi spoof in Focus Mode, then mixes clean UTF-8 events with hostile pastes.
 2. **Wave 2 — Occlusion Shield (`INV-GUI-08`):** Popover veils attempt to cover the `SafetyCapsuleCard`. Players trigger the overlay shield to repel them and preserve unobstructed risk text.
 3. **Wave 3 — `G13` Contrast and `SignalGraph` Cycles:** Introduces quantized `RGB565`/`C8` contrast checks and reactive graph cycle spikes that threaten the `8 ms` / `16.67 ms` frame target.
 4. **Wave 4 — `StranglerSeam` Failover Preset:** Presents a 3-choice verified preset selector (`LockOverlayZ`, `QuarantineClipboard`, `ThrottleIdleZeroHz`) that updates live Rust gate rules and clears its threat class.
@@ -109,10 +109,10 @@ Note: SLOC counts non-blank, non-comment Rust lines outside `#[cfg(test)]` modul
 ```mermaid
 flowchart TD
     subgraph PrangriRepo["SharbhDev/prangri (Excluded Tooling)"]
-        Engine["crates/pg-arcade (unsafe_code forbid, 0 deps)"]
-        SysAbi["crates/pg-arcade-sys (unsafe_code deny, max 200 SLOC)"]
-        Stage["target/arcade (pg_arcade.wasm and boot.js)"]
-        Site["crates/pg-site (optional --arcade-dir)"]
+        Engine["crates/pn-arcade (unsafe_code forbid, 0 deps)"]
+        SysAbi["crates/pn-arcade-sys (unsafe_code deny, max 200 SLOC)"]
+        Stage["target/arcade (pn_arcade.wasm and boot.js)"]
+        Site["crates/pn-site (optional --arcade-dir)"]
     end
 
     subgraph Surfaces["Published Outputs"]
@@ -129,8 +129,8 @@ flowchart TD
 
 ### Crate Split and 6-Export WASM ABI
 
-* **`crates/pg-arcade` (`unsafe_code = "forbid"`, 0 external crates):** Holds `Vec3`/`Mat4`, fixed 60 Hz clock, `SplitMix64` PRNG, procedural meshes with `gl.LINES` edge indices, `GLSL ES 3.00` GGX PBR shaders (`<= 5_120 B`), `boot.rs` JS emitter using `core::mem::offset_of!`, and `capsule.rs` game logic.
-* **`crates/pg-arcade-sys` (`unsafe_code = "deny"`, `<= 200` SLOC, 0 external crates):** `crate-type = ["cdylib", "rlib"]`, path dependency `pg-arcade = { path = "../pg-arcade" }`, `[profile.release]` (`opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`, `strip = true`), state inside `std::sync::Mutex<Option<ArcadeEngine>>`, and `// SAFETY:` comments above every export.
+* **`crates/pn-arcade` (`unsafe_code = "forbid"`, 0 external crates):** Holds `Vec3`/`Mat4`, fixed 60 Hz clock, `SplitMix64` PRNG, procedural meshes with `gl.LINES` edge indices, `GLSL ES 3.00` GGX PBR shaders (`<= 5_120 B`), `boot.rs` JS emitter using `core::mem::offset_of!`, and `capsule.rs` game logic.
+* **`crates/pn-arcade-sys` (`unsafe_code = "deny"`, `<= 200` SLOC, 0 external crates):** `crate-type = ["cdylib", "rlib"]`, path dependency `pn-arcade = { path = "../pn-arcade" }`, `[profile.release]` (`opt-level = "z"`, `lto = true`, `codegen-units = 1`, `panic = "abort"`, `strip = true`), state inside `std::sync::Mutex<Option<ArcadeEngine>>`, and `// SAFETY:` comments above every export.
 * **Exports:** `arcade_init(game_id, utc_day, width, height, flags)`, `arcade_resize(width, height)`, `arcade_tick(dt_us)`, `arcade_render()`, `arcade_cmd_ptr()`, `arcade_input_ptr()`.
 * **Return Codes:** `0` OK, `1` invalid game, `2` uninitialized, `3` buffer overflow.
 * **One-Shot Input Guard:** Clear `OPT_RESTART`, `lane_click`, and `preset_choice` after the first fixed step inside `tick`, and honor `OPT_RESTART` on sub-tick frames (`dt < TICK_US`).
@@ -140,11 +140,11 @@ flowchart TD
 * **Controls:** `A`/`D`, Arrow keys, or `H`/`L` move lanes; `P`/`2` Pass; `F`/`1` Quarantine/Shield; `E`/`3` Break/Audit; `Space` Focus; `X` or backtick `` ` `` toggles `gl.LINES` X-Ray Blueprint wireframe mode; `Esc` closes drawer or releases focus (WCAG 2.1.2). Standard Gamepad API is optional.
 * **Audio:** `boot.js` triggers `OscillatorNode`, `GainNode`, and `BiquadFilterNode` synth cues from 1-byte IDs. Create `AudioContext` only after a user gesture (`Ignite Crest`).
 * **Classic Fallback:** Render the pure-HTML/CSS `INV-GUI-08` and clipboard drill normally in DOM (no `<noscript>`). Add class `arcade-active` only after WebGL2 starts; clicking `Classic Pure-CSS Drill` removes it and stops `requestAnimationFrame`, and toggling back resumes `requestAnimationFrame`.
-* **Honest Labels:** Label Phase-1 telemetry panels `"Arcade Telemetry (pg-sbc ABI v1 Schema)"` until direct `pg-sbc` `SrxDisplayList` linkage lands.
+* **Honest Labels:** Label Phase-1 telemetry panels `"Arcade Telemetry (pn-sbc ABI v1 Schema)"` until direct `pn-sbc` `SrxDisplayList` linkage lands.
 
-### Route-Scoped Security Airlock (`crates/pg-site`)
+### Route-Scoped Security Airlock (`crates/pn-site`)
 
-Add optional `--arcade-dir <dir>` to `crates/pg-site`. When omitted, `pg-site` emits `0 B` JS and `0 B` WASM. When supplied, `pg-site` stages `pg_arcade.wasm` and `boot.js` into `assets/arcade/`, computes dual `sha256-...` SRI digests, and injects one empty-body `<script type="module">` strictly on `/play/capsule/index.html`. Keep the existing `<!--email_off-->` wrapper rule active across all arcade copy.
+Add optional `--arcade-dir <dir>` to `crates/pn-site`. When omitted, `pn-site` emits `0 B` JS and `0 B` WASM. When supplied, `pn-site` stages `pn_arcade.wasm` and `boot.js` into `assets/arcade/`, computes dual `sha256-...` SRI digests, and injects one empty-body `<script type="module">` strictly on `/play/capsule/index.html`. Keep the existing `<!--email_off-->` wrapper rule active across all arcade copy.
 
 ```text
 /*
@@ -172,9 +172,9 @@ Split `ci.yml` website deployment into a secretless `build` job and an artifact-
 
 * **Pros:** Shares engine code directly across repositories.
 * **Cons:** Violates `prangri/design/portal.md`'s rule against `../../` cross-repo Cargo dependencies.
-* **Decision Trade-Off:** Keep `crates/pg-arcade` self-contained inside `SharbhDev/prangri`.
+* **Decision Trade-Off:** Keep `crates/pn-arcade` self-contained inside `SharbhDev/prangri`.
 
-### Alternative B: Bundle `wgpu` or `pg-render` Software Compositor on Day One
+### Alternative B: Bundle `wgpu` or `pn-render` Software Compositor on Day One
 
 * **Pros:** Reuses desktop rendering abstractions.
 * **Cons:** `wgpu` breaks the `<= 163_840 B` gzip `.wasm` budget and `12 MiB` total site budget.
@@ -192,9 +192,9 @@ Split `ci.yml` website deployment into a secretless `build` job and an artifact-
 
 | Risk | Impact | Likelihood | Mitigation |
 | :--- | :--- | :---: | :--- |
-| Cloudflare `_headers` CSP append | Blocks WASM load on `/play/capsule/*`. | Medium | Use `! Content-Security-Policy` detach, assert section-scoped parsing in `pg-site`, and verify live headers in CI. |
+| Cloudflare `_headers` CSP append | Blocks WASM load on `/play/capsule/*`. | Medium | Use `! Content-Security-Policy` detach, assert section-scoped parsing in `pn-site`, and verify live headers in CI. |
 | `memory.grow` detachment | Stale `TypedArray` throws or reads zeros. | Medium | Re-acquire `new DataView(ex.memory.buffer)` on every frame and use `.slice()` for `Float32Array` uploads. |
-| Total site size drift | Breaks `12 MiB` `pg-site` cap. | Low | Enforce `<= 163_840 B` gzip `.wasm` target (`<= 512_000 B` cap) and `<= 4_096 B` gzip `boot.js`. |
+| Total site size drift | Breaks `12 MiB` `pn-site` cap. | Low | Enforce `<= 163_840 B` gzip `.wasm` target (`<= 512_000 B` cap) and `<= 4_096 B` gzip `boot.js`. |
 | CI secret exposure | Build step sees Cloudflare credentials. | Low | Split `build` (no secrets) from artifact-only `deploy` in `.github/workflows/ci.yml`. |
 
 ---
@@ -202,7 +202,7 @@ Split `ci.yml` website deployment into a secretless `build` job and an artifact-
 ## Future Improvements
 
 * **Title 2 — `TILE: PACER`:** Dirty-row `DirtyGrid` and `LRU` vector tile pacing challenge after Title 1 proves conversion.
-* **Direct `pg-sbc` Telemetry Bridge:** Link `pg-sbc` `SrxDisplayList` telemetry structs directly inside `pg-arcade`.
+* **Direct `pn-sbc` Telemetry Bridge:** Link `pn-sbc` `SrxDisplayList` telemetry structs directly inside `pn-arcade`.
 * **Cross-Portal Discovery Link:** Add an optional outbound card on `sharbh.dev/learn/play/` pointing to `https://prangri.sharbh.dev/play/capsule/`.
 
 ---
@@ -211,19 +211,19 @@ Split `ci.yml` website deployment into a secretless `build` job and an artifact-
 
 ### M0: Workspace Exclusion, Stub Crates, Airlock, and CI Split
 
-1. **`Cargo.toml` (Modify):** Add `"crates/pg-arcade"` and `"crates/pg-arcade-sys"` to `[workspace].exclude`.
-2. **`crates/pg-arcade` and `crates/pg-arcade-sys` (Create):** Create compiling stub crates with zero external dependencies, matching Edition `2024` lints and 6 ABI exports.
-3. **`crates/pg-site` (Modify):** Add `--arcade-dir <dir>`, pure-Rust SHA-256 SRI pinning, scoped `_headers` detach for `/play/capsule/*`, normal-DOM classic fallback drill, and 6 negative security verifier tests.
-4. **`.github/workflows/ci.yml` (Modify):** Add `cargo-deny` entries for `pg-arcade` and `pg-arcade-sys`, `wasm32-unknown-unknown` clippy, and secretless `build` / artifact-only `deploy` split.
+1. **`Cargo.toml` (Modify):** Add `"crates/pn-arcade"` and `"crates/pn-arcade-sys"` to `[workspace].exclude`.
+2. **`crates/pn-arcade` and `crates/pn-arcade-sys` (Create):** Create compiling stub crates with zero external dependencies, matching Edition `2024` lints and 6 ABI exports.
+3. **`crates/pn-site` (Modify):** Add `--arcade-dir <dir>`, pure-Rust SHA-256 SRI pinning, scoped `_headers` detach for `/play/capsule/*`, normal-DOM classic fallback drill, and 6 negative security verifier tests.
+4. **`.github/workflows/ci.yml` (Modify):** Add `cargo-deny` entries for `pn-arcade` and `pn-arcade-sys`, `wasm32-unknown-unknown` clippy, and secretless `build` / artifact-only `deploy` split.
 
 ### M1 and M2: Shared WebGL2 Engine and `CAPSULE: OCCLUDE`
 
-5. **`crates/pg-arcade/src/{math,mesh,shaders,protocol,boot,capsule}.rs` (Create):** Implement math, `SplitMix64`, procedural meshes with `gl.LINES` edges, `GLSL ES 3.00` GGX PBR (`<= 5_120 B`), `boot.rs` (`<= 4_096 B` gzip), and all 4 waves of `CAPSULE: OCCLUDE` (`<= 2_500` total non-test SLOC).
+5. **`crates/pn-arcade/src/{math,mesh,shaders,protocol,boot,capsule}.rs` (Create):** Implement math, `SplitMix64`, procedural meshes with `gl.LINES` edges, `GLSL ES 3.00` GGX PBR (`<= 5_120 B`), `boot.rs` (`<= 4_096 B` gzip), and all 4 waves of `CAPSULE: OCCLUDE` (`<= 2_500` total non-test SLOC).
 
 ### Verification Plan
 
-* Run `cargo build --manifest-path crates/pg-arcade-sys/Cargo.toml --target wasm32-unknown-unknown --release`.
-* Run `cargo fmt --check`, host and `wasm32` `cargo clippy -- -D warnings`, and `cargo test --release` on `pg-arcade`, `pg-arcade-sys`, and `pg-site`.
-* Run `cargo deny --config deny.toml --manifest-path crates/pg-arcade/Cargo.toml check` and repeat for `pg-arcade-sys`.
-* Run `cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .` with and without `--arcade-dir`.
+* Run `cargo build --manifest-path crates/pn-arcade-sys/Cargo.toml --target wasm32-unknown-unknown --release`.
+* Run `cargo fmt --check`, host and `wasm32` `cargo clippy -- -D warnings`, and `cargo test --release` on `pn-arcade`, `pn-arcade-sys`, and `pn-site`.
+* Run `cargo deny --config deny.toml --manifest-path crates/pn-arcade/Cargo.toml check` and repeat for `pn-arcade-sys`.
+* Run `cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .` with and without `--arcade-dir`.
 * Verify `prangri.sharbh.dev/play/capsule/` in Chrome, Firefox, and Safari: WebGL2 render, `Ignite Crest` gesture and retry-after-breach, `X`/`Esc` X-Ray drawer, `Classic Pure-CSS Drill` toggle, JS-disabled fallback, and `0 B` JS on all other routes.

@@ -1,0 +1,16 @@
+[package]
+name = "pn-widgets"
+description = "Pure-Rust Prangri retained ADE widget primitives: virtual viewport, code editor, unified diff, command palette, SafetyCapsule card, and TV tile wallboard."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pn-core = { path = "../pn-core", version = "0.0.1" }
+pn-layout = { path = "../pn-layout", version = "0.0.1" }
+pn-sbc = { path = "../pn-sbc", version = "0.0.1" }
+
+[lints]
+workspace = true

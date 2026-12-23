@@ -60,4 +60,4 @@ Targets industrial, automotive, and IoT teams building touch UIs on MCUs/SBCs. S
 ## Failure-Mode and Effects Analysis (FMEA)
 
 * **Embedded licensing audit failure:** Eliminated completely by Prangri's pure `MIT` license (`P-01`).
-* **SBC hardware gap:** Prangri must pass physical Pi Zero 2 W `G14` (`e-pg02`) before claiming parity with Slint on real hardware.
+* **SBC hardware gap:** Prangri must pass physical Pi Zero 2 W `G14` (`e-pn02`) before claiming parity with Slint on real hardware.

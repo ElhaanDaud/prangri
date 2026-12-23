@@ -13,22 +13,22 @@
 Treat every operating-system event, clipboard byte, font table, terminal escape sequence, shared-memory frame, and embedded view as untrusted input. Validate bounds and reject malformed inputs fail-closed before they reach retained widget state or display surfaces.
 
 * **Pure-core memory safety:** Keep every pure logic crate under `#![forbid(unsafe_code)]`, `unwrap_used = "deny"`, and `expect_used = "deny"`.
-* **FFI leaf isolation:** Isolate future `.sn` C11 `extern "C"` calls and OS windowing primitives inside one `#![deny(unsafe_code)]` leaf crate (`pg-ffi`) with documented safety invariants.
+* **FFI leaf isolation:** Isolate future `.sn` C11 `extern "C"` calls and OS windowing primitives inside one `#![deny(unsafe_code)]` leaf crate (`pn-ffi`) with documented safety invariants.
 * **Bounded input caps:** Reject oversized clipboard payloads (`> 64 KiB` on SBC), strip scripts/HTML comments, block `SVG` paste vectors, and validate raster magic bytes before decode.
-* **Web CSP airlock:** Enforce `default-src 'none'; script-src 'none'` on static portals and strict Document/Worker CSP separation in `pg-web`.
+* **Web CSP airlock:** Enforce `default-src 'none'; script-src 'none'` on static portals and strict Document/Worker CSP separation in `pn-web`.
 
 ## 2. Mechanism and Crate Bindings
 
-* **Owned crates (`>= 2`):** `pg-platform` (clipboard quarantine, `PROT_READ` seqlock reader with `MAX_SEQLOCK_RETRIES = 4`), `pg-sbc` (`64 KiB` hostile input sanitizer, bracketed-paste escape rejection), `pg-web` (`SRX-WEB-E01`..`E05` CSP guards), and `pg-core` (`K-INV-12` secret scrubbing in `RingTelemetrySink`).
+* **Owned crates (`>= 2`):** `pn-platform` (clipboard quarantine, `PROT_READ` seqlock reader with `MAX_SEQLOCK_RETRIES = 4`), `pn-sbc` (`64 KiB` hostile input sanitizer, bracketed-paste escape rejection), `pn-web` (`SRX-WEB-E01`..`E05` CSP guards), and `pn-core` (`K-INV-12` secret scrubbing in `RingTelemetrySink`).
 
 ## 3. Enforcement Gates
 
 | Gate | Status | Check |
 | :--- | :--- | :--- |
-| `INV-GUI-02` clipboard quarantine | Live | `srx-gui gates --json` (`pg-shell/src/gates.rs`) |
-| `VER-SURF-67` Web CSP isolation | Live | `srx-gui gates --json` (`pg-web/src/security.rs`) |
-| `K-INV-12` telemetry secret scrub | Live | `pg-core` unit and contract tests |
-| `#![forbid(unsafe_code)]` audit | Live | Workspace `Cargo.toml` lints and `pg-site` ingest check |
+| `INV-GUI-02` clipboard quarantine | Live | `srx-gui gates --json` (`pn-shell/src/gates.rs`) |
+| `VER-SURF-67` Web CSP isolation | Live | `srx-gui gates --json` (`pn-web/src/security.rs`) |
+| `K-INV-12` telemetry secret scrub | Live | `pn-core` unit and contract tests |
+| `#![forbid(unsafe_code)]` audit | Live | Workspace `Cargo.toml` lints and `pn-site` ingest check |
 
 ## 4. Refused Anti-Patterns
 
@@ -52,4 +52,4 @@ Treat every operating-system event, clipboard byte, font table, terminal escape 
 | Supporting | [Saltzer & Schroeder (1975)](https://doi.org/10.1109/PROC.1975.9939) | `T1` | Least privilege, fail-safe defaults, and complete mediation constrain untrusted inputs. |
 | Supporting | [Unicode UAX #9](https://unicode.org/reports/tr9/) | `T2` | Bidirectional controls can reorder displayed source text unless isolated or rejected. |
 | Supporting | [W3C WebGPU](https://www.w3.org/TR/webgpu/) | `T2` | Browser graphics require strict origin isolation and explicit device-loss handling. |
-| Limit | [DEFERRED.md](../DEFERRED.md) | `T5` | Real OS IME and `pg-ffi` leaf safety audits remain pending until `t-pg04-pg-ffi-leaf`. |
+| Limit | [DEFERRED.md](../DEFERRED.md) | `T5` | Real OS IME and `pn-ffi` leaf safety audits remain pending until `t-pn04-pn-ffi-leaf`. |

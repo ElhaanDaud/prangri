@@ -1,32 +1,32 @@
-# Prangri Dedicated Static Website (`pg-site`)
+# Prangri Dedicated Static Website (`pn-site`)
 
 * **Author:** Sarvex ☠ Jatasra
 * **Version:** `0.0.1`
 * **Status:** Approved
 * **Standard:** ASD-STE100 Issue 9
 * **Date:** 2026-12-21
-* **Scope:** `crates/pg-site`, Cloudflare Pages (`prangri-web`), and `https://prangri.sharbh.dev`
+* **Scope:** `crates/pn-site`, Cloudflare Pages (`prangri-web`), and `https://prangri.sharbh.dev`
 
 ## Overview
 
-**Prangri (`pg`)** operates a dedicated static website at `https://prangri.sharbh.dev`. All site generator code, stylesheets, tests, and deployment workflows stay inside `SharbhDev/prangri`.
+**Prangri (`pn`)** operates a dedicated static website at `https://prangri.sharbh.dev`. All site generator code, stylesheets, tests, and deployment workflows stay inside `SharbhDev/prangri`.
 
-The site serves engineers who evaluate Prangri across any screen (`512 MiB` SBCs, mobile, tablet, desktop, web, and TV). Per [ADR-0003](../adr/0003-shulni-exclusive.md), Prangri UI runtime code targets Shulni (`.sn`) exclusively. On each build, `crates/pg-site` runs the pure-CPU bootstrap oracle crates (`pg-sbc`, `pg-diff`, `pg-render`, and `pg-shell`). It emits deterministic PNG framebuffer proofs, quantized palette audits (`RGB565` and indexed `C8`), color-vision deficiency (`CVD`) checks, pixeldiff heatmaps, and live 20-gate verdicts. Every page enforces a permanent `0 B JS`, `0 B WASM`, and `script-src 'none'` policy.
+The site serves engineers who evaluate Prangri across any screen (`512 MiB` SBCs, mobile, tablet, desktop, web, and TV). Per [ADR-0003](../adr/0003-shulni-exclusive.md), Prangri UI runtime code targets Shulni (`.sn`) exclusively. On each build, `crates/pn-site` runs the pure-CPU bootstrap oracle crates (`pn-sbc`, `pn-diff`, `pn-render`, and `pn-shell`). It emits deterministic PNG framebuffer proofs, quantized palette audits (`RGB565` and indexed `C8`), color-vision deficiency (`CVD`) checks, pixeldiff heatmaps, and live 20-gate verdicts. Every page enforces a permanent `0 B JS`, `0 B WASM`, and `script-src 'none'` policy.
 
 Cloudflare Pages (`prangri-web`) hosts the site. Every canonical URL, sitemap entry, Open Graph tag, and `llms.txt` link reads from the `--origin` CLI flag. A future move to an independent apex domain requires only DNS cutover and a Cloudflare Redirect Rule.
 
 ## Architecture Decisions
 
-1. **Workspace isolation:** `Cargo.toml` sets `exclude = ["crates/pg-site"]`. The ten bootstrap Rust oracle crates keep zero external dependencies and a separate `Cargo.lock`. Build tooling (`pg-site`) stays in Rust until Shulni host tooling supports static site builds.
-2. **Permissive dependency floor:** `crates/pg-site` uses strictly two external crates:
+1. **Workspace isolation:** `Cargo.toml` sets `exclude = ["crates/pn-site"]`. The ten bootstrap Rust oracle crates keep zero external dependencies and a separate `Cargo.lock`. Build tooling (`pn-site`) stays in Rust until Shulni host tooling supports static site builds.
+2. **Permissive dependency floor:** `crates/pn-site` uses strictly two external crates:
    * `pulldown-cmark` (`default-features = false`) for Markdown parsing.
    * `flate2` (`default-features = false`, `features = ["rust_backend"]`) for gzip size budgets, PNG `IDAT` compression, and CRC-32 checksums.
 3. **Zero-dependency helpers:** A flat TOML parser reads `brand/themes/prangri.toml`. A pure-Rust PNG encoder emits indexed `C8` (`PLTE` color type 3), `RGB8`, and `RGBA8` images with no `tIME` metadata.
-4. **Cross-OS determinism:** A constant 256-entry sRGB lookup table replaces `f64::powf` in WCAG contrast math. All maps use `BTreeMap`. A test builds the site twice with a fixed `PG_GIT_SHA` and checks byte equality.
+4. **Cross-OS determinism:** A constant 256-entry sRGB lookup table replaces `f64::powf` in WCAG contrast math. All maps use `BTreeMap`. A test builds the site twice with a fixed `PN_GIT_SHA` and checks byte equality.
 5. **Two-layer module boundary:**
    * `src/core/` holds domain-agnostic code: Markdown, Mermaid flowchart SVG compilation, syntax highlighting, PNG encoding, image header probing, TOML theme parsing, URL resolution, edge headers, and fail-closed verification.
    * `src/prangri/` holds Prangri ingestion, live proof emission, architecture SVG diagrams, route templates, and CLI commands.
-6. **Palette single source of truth:** `SbcThemeId::PrangriDark` and `PrangriLight` in `crates/pg-sbc/src/theme.rs` match `brand/themes/prangri.toml` exactly.
+6. **Palette single source of truth:** `SbcThemeId::PrangriDark` and `PrangriLight` in `crates/pn-sbc/src/theme.rs` match `brand/themes/prangri.toml` exactly.
 7. **Zero-JS interactivity:** Discrete witness states (dark, light, `CVD`, `RGB565`, `C8`, and `INV-GUI-08` modal overlay) switch through native HTML radio inputs and CSS `:checked` rules.
 
 ## Routes and Artifacts

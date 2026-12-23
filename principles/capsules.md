@@ -19,7 +19,7 @@ Security warnings, human-approval dialogs, and risk-tier badges must stay visibl
 
 ## 2. Mechanism and Crate Bindings
 
-* **Owned crates (`>= 2`):** `pg-core` (`OverlayDispatcher`), `pg-platform` (`KeybindingResolver`), `pg-widgets` (`SafetyCapsuleCard`), `pg-sbc` (`SafetyBadgePod` and `G13` 44-state palette audit), and `pg-diff` (44-state swatch sheet proofs).
+* **Owned crates (`>= 2`):** `pn-core` (`OverlayDispatcher`), `pn-platform` (`KeybindingResolver`), `pn-widgets` (`SafetyCapsuleCard`), `pn-sbc` (`SafetyBadgePod` and `G13` 44-state palette audit), and `pn-diff` (44-state swatch sheet proofs).
 
 ## 3. Enforcement Gates
 
@@ -27,7 +27,7 @@ Security warnings, human-approval dialogs, and risk-tier badges must stay visibl
 | :--- | :--- | :--- |
 | `INV-GUI-08` overlay occlusion | Live | `srx-gui gates --json` |
 | `G13` 44-state WCAG/CVD audit | Live | `srx-gui gates --json` and `srx-sbc audit-themes` |
-| `VER-SURF-66` swatch sheet proof | Live | `pg-diff` and `pg-site` build-time PNG proof |
+| `VER-SURF-66` swatch sheet proof | Live | `pn-diff` and `pn-site` build-time PNG proof |
 
 ## 4. Refused Anti-Patterns
 

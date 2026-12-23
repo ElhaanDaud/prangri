@@ -6,7 +6,7 @@
 * **Standard:** ASD-STE100 Issue 9
 * **Cross-References:** [Specs Index](./README.md) | [Renderer Design](../design/renderer.md) | [GUI Audit](../design/gui.md) | [ADR-0001](../adr/0001-toolkit.md) | [Sharbh Surfaces Spec](https://github.com/SharbhDev/sharbh/blob/main/specs/surfaces.md)
 
-This specification defines the normative toolkit boundary for Prangri (`pg`). It links the desktop `StranglerSeam`, software fallback rules, and SBC display artifacts.
+This specification defines the normative toolkit boundary for Prangri (`pn`). It links the desktop `StranglerSeam`, software fallback rules, and SBC display artifacts.
 
 ---
 
@@ -33,13 +33,13 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * At startup, `srx-sbc` probes `DRM_FORMAT_C8` plus `GAMMA_LUT` and falls back to double-buffered `RGB565`.
 * `abi/sbc.h` freezes the `ModuleSeam` C11 header with zero `cbindgen` usage.
 
-## 4. Headless `StranglerSeam` Host (`crates/pg-seam`)
+## 4. Headless `StranglerSeam` Host (`crates/pn-seam`)
 
 * `src/intent.rs`: bounded `IntentQueue` (`MAX_INTENT_QUEUE = 256`) rejecting re-entrant drains (`G11`).
 * `src/arena.rs`: `FrameArena` (reset to `0` per frame), `PaneEpochArena` (`0` leaked observers across `50` morphs), and bounded LRU `AtlasSlab` (`W4`).
 * `src/host.rs`: `RenderGuard` (`BufferRev` freeze during IME preedit, `0` periodic idle timers) and `SeamHost`.
 
-## 5. Renderer IR and Surface Contracts (`crates/pg-core`)
+## 5. Renderer IR and Surface Contracts (`crates/pn-core`)
 
 * `src/display_list.rs`: closed ten-primitive `SrxDisplayList` (`MAX_DISPLAY_OPS = 65_536`, `MAX_CLIP_DEPTH = 32`) and `RenderBackend` trait.
 * `src/overlay.rs`: layered `OverlayDispatcher` (`INV-GUI-08` WebView occlusion under `SafetyModal` and strict focus ownership).
@@ -47,14 +47,14 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/a11y.rs`: `A11yNodeSpec` checks and `A11yCoalescer` (`0 ms` input flush, `<= 15 Hz` stream cap, and `BufferRev` CAS guard, `VER-SURF-06`).
 * `src/telemetry.rs`: `UiTelemetrySink` and `RingTelemetrySink` with `K-INV-12` secret scrubbing, pinned startup records, and `1/s` device-lost throttling.
 
-## 6. Software Compositor and Failover (`crates/pg-render`)
+## 6. Software Compositor and Failover (`crates/pn-render`)
 
 * `src/surface.rs`: bounded `RgbaSurface` (`3840 x 2160` max, integer source-over blending, `P6` PPM export), `RgbaAtlas`, and LRU `VectorTileCache`.
-* `src/compositor.rs`: three-band `SoftwareCompositor` implementing `pg_core::RenderBackend` with strict clip stacks and damage-rectangle scissoring.
+* `src/compositor.rs`: three-band `SoftwareCompositor` implementing `pn_core::RenderBackend` with strict clip stacks and damage-rectangle scissoring.
 * `src/pacer.rs`: demand-driven `FramePacer` (`120 Hz`, `15 Hz`, `2 Hz`, and `0 Hz` dormant with zero timers).
 * `src/failover.rs`: `WebGpuFailoverMachine` (`<= 500 ms` reinit, `<= 1,500 ms` `Canvas2D` latch, `VER-SURF-44`).
 
-## 7. Platform Boundary and Recovery (`crates/pg-platform`)
+## 7. Platform Boundary and Recovery (`crates/pn-platform`)
 
 * `src/clipboard.rs`: clipboard quarantine (`INV-GUI-02`) stripping HTML tags/scripts/comments, blocking `SVG`, and validating raster image magic bytes.
 * `src/shm.rs`: `PackedViewportFrameV1` seqlock reader (`MAX_SEQLOCK_RETRIES = 4`) retaining the last verified frame on contention.
@@ -62,27 +62,27 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/recovery.rs`: CUJ 2 `GpuRecoveryController` (`3`-in-`60 s` resets, WAL flushes, `VulkanLavapipe`/`WARP`, `srx-tui`, non-zero exit, and dialog outcomes).
 * `src/keymap.rs`: context-scoped `KeybindingResolver` isolating `SafetyModal` from global shortcuts, plus `GlyphRasterizer` (`Builtin8x16Rasterizer`).
 
-## 8. Integrated Workbench and Verification CLI (`crates/pg-shell`)
+## 8. Integrated Workbench and Verification CLI (`crates/pn-shell`)
 
-* `src/workbench.rs`: `PrangriWorkbench` uniting `pg-core`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, and `pg-seam` with strict dirty-pane damage isolation.
+* `src/workbench.rs`: `PrangriWorkbench` uniting `pn-core`, `pn-layout`, `pn-platform`, `pn-render`, `pn-sbc`, and `pn-seam` with strict dirty-pane damage isolation.
 * `src/gates.rs`: unified 20-gate suite (`W1`–`W5`, `G11`–`G14`, `INV-GUI-02`, `INV-GUI-08`, `VER-SURF-06`, `VER-SURF-29`, `VER-SURF-36`, `VER-SURF-50`, `VER-SURF-66`, `VER-SURF-67`) emitting JSON verdicts.
 * `src/bin/srx-gui.rs`: zero-dependency `srx-gui` CLI (`gates --json`, `preview-ppm`, `diff-ppm`, and `swatch-sheet`).
 
-## 9. Layout, Signals, and Text Engine (`crates/pg-layout`)
+## 9. Layout, Signals, and Text Engine (`crates/pn-layout`)
 
 * `src/tree.rs`: integer Flex/Split `LayoutTree` (`MAX_LAYOUT_NODES = 10_000`) and clamped `split_pane_rects`.
 * `src/signals.rs`: owner-scoped reactive `SignalGraph` rejecting cycles fail-closed and disposing owners with zero leaks.
 * `src/text.rs`: typed `ByteOffset`/`CharOffset`/`Utf16UnitOffset` conversions, CJK/ZWJ/BiDi line promotion, cell wrapping, and `O(log N)` `HeightIndex`.
 
-## 10. Zero-`wgpu` Web Surface Adapter (`crates/pg-web`)
+## 10. Zero-`wgpu` Web Surface Adapter (`crates/pn-web`)
 
 * `src/wgsl.rs`: static `GLYPH_GRID_WGSL` vertex/fragment shader contract (zero `@compute`, zero `naga`) and `32`-byte `GlyphInstance` packing.
-* `src/canvas2d.rs`: deterministic three-band `Canvas2dBackend` implementing `pg_core::RenderBackend`.
+* `src/canvas2d.rs`: deterministic three-band `Canvas2dBackend` implementing `pn_core::RenderBackend`.
 * `src/dom.rs`: hidden IME textarea UTF-16 sync, counter-keyed ARIA live announcements, and direct `virtualized_find` text search.
 * `src/security.rs`: Document vs. Worker CSP split, `SRX-WEB-E01`..`E05` fail-closed guards, `CameraGuard` teardown, `W5` bundle budget (`<= 2.0 MiB`), and `72 h` TV soak RSS slope check (`<= 120 MiB`).
 * `src/host.rs`: `WebSurfaceHost` preserving `WebSessionState` across `GPUDevice.lost` failover from `WebGpu` to `Canvas2dFallback`.
 
-## 11. Retained ADE Widget Primitives (`crates/pg-widgets`)
+## 11. Retained ADE Widget Primitives (`crates/pn-widgets`)
 
 * `src/viewport.rs`: `VirtualViewport` wrapping `O(log N)` `HeightIndex`, minimal scroll reveal, and right-edge scrollbar emission.
 * `src/editor.rs`: pull-based `CodeEditorWidget` painting only visible rows, promoting complex scripts to `ShapedRun`, emitting IME underlines, and implementing `A11yNodeSpec`.
@@ -90,7 +90,7 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/palette.rs`: deterministic fuzzy-ranked `CommandPaletteWidget` with wrapping roving selection and `Overlay` emission.
 * `src/safety.rs`: sealed `SafetyCapsuleCard` (`[LOW]`/`[MED]`/`[HIGH]`/`[BLKD]`) and `10-foot` TV `TileWallboardWidget` enforcing `5%` overscan inset and OLED pixel shift.
 
-## 12. Visual Regression and Swatch Sheets (`crates/pg-diff`)
+## 12. Visual Regression and Swatch Sheets (`crates/pn-diff`)
 
 * `src/ppm.rs`: fail-closed binary `P6` PPM decoder (`maxval = 255`, `3840 x 2160` cap, comment skipping).
 * `src/pixeldiff.rs`: deterministic `diff_surfaces` comparator with tight bounding boxes, JSON reports, and `render_diff_heatmap`.

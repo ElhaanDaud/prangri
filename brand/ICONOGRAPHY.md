@@ -50,7 +50,7 @@ Never encode security or diff semantics by color alone:
 
 ## 4. Classical Trinity Origin and Artwork Rules
 
-In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the fierce second wing of Sharabheshwara. Within the Sharbh Trinity, **Prangri (`pg`)** represents the Left-Hand Path (*Vamacara / Aghora*): confronting hostile external inputs directly and keeping every rendered surface strictly contained.
+In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the fierce second wing of Sharabheshwara. Within the Sharbh Trinity, **Prangri (`pn`)** represents the Left-Hand Path (*Vamacara / Aghora*): confronting hostile external inputs directly and keeping every rendered surface strictly contained.
 
 | Rule | Specification |
 | :--- | :--- |
@@ -60,4 +60,4 @@ In classical Indian iconography, **Pratyangira** (*Maha-Pratyangira*) forms the 
 | Companions | Four winged cosmic sapphire-blue companions; zero animal mounts or chariots. |
 | Hard prohibitions | Do not place text, watermarks, or UI badges inside raster artwork. Do not rotate the crescent moon sideways or downward. Do not copy third-party copyrighted artwork. |
 
-Archived drafts live in `brand/drafts/` and platform social packs live in `brand/social/`. `pg-site` excludes both directories from public builds.
+Archived drafts live in `brand/drafts/` and platform social packs live in `brand/social/`. `pn-site` excludes both directories from public builds.

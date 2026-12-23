@@ -5,7 +5,7 @@
 * **Status:** Accepted
 * **Standard:** ASD-STE100 Issue 9
 * **Date:** 2026-12-21
-* **Scope:** Prangri (`pg`) toolkit design, `StranglerSeam`, `srx-gui` contingency, and `srx-sbc` KMS/DRM wing
+* **Scope:** Prangri (`pn`) toolkit design, `StranglerSeam`, `srx-gui` contingency, and `srx-sbc` KMS/DRM wing
 
 ## Context
 
@@ -15,7 +15,7 @@ Stopping Track A to write a full desktop GUI before Checkpoint `0D` adds two to 
 
 ## Decision
 
-Prangri (`pg`) owns the GUI toolkit design, renderer audit, and low-memory SBC display artifacts:
+Prangri (`pn`) owns the GUI toolkit design, renderer audit, and low-memory SBC display artifacts:
 
 1. **Semantic `StranglerSeam`:** Headless models stay in `srx-kit` (`#![forbid(unsafe_code)]`, `wasm32`-clean, zero `gpui` dependency). UI hosts consume semantic ViewModels and emit `UiIntent` commands.
 2. **Benchmark-gated desktop fallback:** [design/renderer.md](../design/renderer.md) keeps patched `gpui 0.3.x` for Checkpoint `0D`. A three-crate `srx-gui` contingency starts only if a Phase B1 Hard Fail gate fails.

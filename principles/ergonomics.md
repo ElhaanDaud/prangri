@@ -19,7 +19,7 @@ Prangri interfaces stay calm, predictable, keyboard-first, and accessible out of
 
 ## 2. Mechanism and Crate Bindings
 
-* **Owned crates (`>= 2`):** `pg-core` (`A11yCoalescer`, `A11yNodeSpec`), `pg-layout` (`ByteOffset`/`CharOffset`/`Utf16UnitOffset`, CJK/ZWJ/BiDi promotion), `pg-widgets` (`CodeEditorWidget`, `UnifiedDiffWidget` with `+`/`-`/`@` sigils, `CommandPaletteWidget`), and `pg-sbc` (`G13` 44-state palette audit, `FocusRing`).
+* **Owned crates (`>= 2`):** `pn-core` (`A11yCoalescer`, `A11yNodeSpec`), `pn-layout` (`ByteOffset`/`CharOffset`/`Utf16UnitOffset`, CJK/ZWJ/BiDi promotion), `pn-widgets` (`CodeEditorWidget`, `UnifiedDiffWidget` with `+`/`-`/`@` sigils, `CommandPaletteWidget`), and `pn-sbc` (`G13` 44-state palette audit, `FocusRing`).
 
 ## 3. Enforcement Gates
 
@@ -28,7 +28,7 @@ Prangri interfaces stay calm, predictable, keyboard-first, and accessible out of
 | `VER-SURF-06` widgets, a11y, palette, TV | Live | `srx-gui gates --json` |
 | `VER-SURF-36` typed text offsets | Live | `srx-gui gates --json` |
 | `G13` 44-state quantized contrast audit | Live | `srx-gui gates --json` |
-| Real OS CJK IME and `1x`-DPI legibility | Planned (`< 200 LOC` spike) | `plan/tasks/t-pg04-ime-dpi-spike.md` |
+| Real OS CJK IME and `1x`-DPI legibility | Planned (`< 200 LOC` spike) | `plan/tasks/t-pn04-ime-dpi-spike.md` |
 
 ## 4. Refused Anti-Patterns
 

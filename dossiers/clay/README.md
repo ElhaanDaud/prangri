@@ -32,7 +32,7 @@
 Zero dependencies, zero heap allocations via arena memory, microsecond layout execution, and a tiny flat command-list IR that decouples layout from rendering.
 
 ### 2. How Prangri Outperforms or Uses It
-Clay directly validates Prangri's **handle-indexed flat-slab ABI** (`SN-PREREQ-2`) and `FrameArena` reset design (`pg-seam`). Prangri goes further: it uses memory-safe Rust (`#![forbid(unsafe_code)]`) and Shulni (`.sn`) rather than raw C99, adds integer split/Flex + `SignalGraph` cycle breaking, ships built-in `SrxDisplayList` compositors, `AccessKit`, clipboard quarantine, and `44`-state `CVD` Safety Capsules.
+Clay directly validates Prangri's **handle-indexed flat-slab ABI** (`SN-PREREQ-2`) and `FrameArena` reset design (`pn-seam`). Prangri goes further: it uses memory-safe Rust (`#![forbid(unsafe_code)]`) and Shulni (`.sn`) rather than raw C99, adds integer split/Flex + `SignalGraph` cycle breaking, ships built-in `SrxDisplayList` compositors, `AccessKit`, clipboard quarantine, and `44`-state `CVD` Safety Capsules.
 
 ### 3. Structural Weaknesses Prangri Refuses to Inherit
 Raw C99 pointer/macro fragility, `Zlib` header reuse limits inside Prangri's core allowlist (excluded from direct copying; studied clean-room only), and absence of IME, accessibility, or security layers.
@@ -41,7 +41,7 @@ Raw C99 pointer/macro fragility, `Zlib` header reuse limits inside Prangri's cor
 
 * **Strengths:** Ultra-fast microsecond arena layout, zero deps, clean renderer-agnostic command list.
 * **Weaknesses:** Layout-only (no text shaping, IME, `AccessKit`, or renderer), C99 safety risks, immediate-mode recomputation every frame.
-* **Opportunities:** Clean-room blueprint for `pg-layout` lowered into `.sn` lexical arenas.
+* **Opportunities:** Clean-room blueprint for `pn-layout` lowered into `.sn` lexical arenas.
 * **Threats:** Small teams may pair Clay directly with Raylib/SDL for simple dashboards.
 
 ## STRIDE Threat Model

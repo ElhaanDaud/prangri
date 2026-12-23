@@ -1,0 +1,22 @@
+[package]
+name = "pn-shell"
+description = "Pure-Rust Prangri integrated workbench shell, 20-gate verification harness, and srx-gui CLI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pn-core = { path = "../pn-core", version = "0.0.1" }
+pn-diff = { path = "../pn-diff", version = "0.0.1" }
+pn-layout = { path = "../pn-layout", version = "0.0.1" }
+pn-platform = { path = "../pn-platform", version = "0.0.1" }
+pn-render = { path = "../pn-render", version = "0.0.1" }
+pn-sbc = { path = "../pn-sbc", version = "0.0.1" }
+pn-seam = { path = "../pn-seam", version = "0.0.1" }
+pn-web = { path = "../pn-web", version = "0.0.1" }
+pn-widgets = { path = "../pn-widgets", version = "0.0.1" }
+
+[lints]
+workspace = true

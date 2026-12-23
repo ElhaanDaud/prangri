@@ -32,7 +32,7 @@ The **Linebender** collective evolved **Druid** into a modular stack: **Xilem** 
 Clean separation between reactive views, retained widgets, text shaping (`parley`), accessibility (`AccessKit`), and Sparse Strips CPU/GPU rasterization sets the architectural gold standard in open-source Rust.
 
 ### 2. How Prangri Outperforms or Uses It
-Prangri treats Linebender as a `Foundation` reference and fallback (`Candidate C` in `renderer.md`). Prangri adds an instanced monospace PTY `GlyphGrid`, zero-`wgpu` Web DOM chrome (`<= 2.0 MiB` gzip, `Target`), sealed `44`-state `Safety Capsules`, `pg-sbc` `RGB565`/`C8` quantization, and a path to Shulni (`.sn`) core modules.
+Prangri treats Linebender as a `Foundation` reference and fallback (`Candidate C` in `renderer.md`). Prangri adds an instanced monospace PTY `GlyphGrid`, zero-`wgpu` Web DOM chrome (`<= 2.0 MiB` gzip, `Target`), sealed `44`-state `Safety Capsules`, `pn-sbc` `RGB565`/`C8` quantization, and a path to Shulni (`.sn`) core modules.
 
 ### 3. Structural Weaknesses Prangri Refuses to Inherit
 Pre-1.0 API churn across coordinated crate releases, `winit` IME fragility (flagged for Prangri's own `< 200 LOC` spike), and compute-shader `vello` VRAM overhead on unified-memory hosts.
@@ -60,4 +60,4 @@ Serves Rust framework researchers and desktop app authors aligned with Linebende
 ## Failure-Mode and Effects Analysis (FMEA)
 
 * **`winit` IME failure:** Shared risk; both `masonry` and Phase B2 `srx-gui` drop immediately if the `< 200 LOC` IME spike fails.
-* **Heavy WASM `wgpu`:** Mitigated in Prangri by keeping `wgpu`/`naga` out of `pg-web`.
+* **Heavy WASM `wgpu`:** Mitigated in Prangri by keeping `wgpu`/`naga` out of `pn-web`.

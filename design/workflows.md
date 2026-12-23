@@ -7,7 +7,7 @@
 * **Date:** 2026-12-22
 * **References:** [AGENTS.md](../AGENTS.md) | [CONTRIBUTING.md](../CONTRIBUTING.md) | [ADR-0005](../adr/0005-namespace-and-governance.md) | [Plan Backlog](../plan/README.md)
 
-This document defines the local worktree workflow, deterministic verification gates, cold-context review discipline, and SHA-pinned CI pipeline for **Prangri (`pg`)**.
+This document defines the local worktree workflow, deterministic verification gates, cold-context review discipline, and SHA-pinned CI pipeline for **Prangri (`pn`)**.
 
 ---
 
@@ -25,14 +25,14 @@ flowchart LR
 
 1. **Isolate in a dedicated worktree:** Create `~/Knowledge/worktrees/prangri-<slug>` branched from `origin/main`. Never use `/tmp` or share concurrent edits inside a primary checkout.
 2. **Keep commits atomic and SSH-signed:** Group one logical change per commit. Verify `user.name` (`Sarvex ☠ Jatasra`), `user.email` (`sarvex.jatasra@gmail.com`), `gpg.format=ssh`, and `commit.gpgsign=true` before committing. Never pass `--no-gpg-sign` or `--no-verify`.
-3. **Deterministic gates govern advisory review:** Deterministic checks (`Bucket D`: `cargo test`, `clippy`, `UBSan`, `pg-diff`, `pg-site check`, `cargo-deny`) always override advisory cold-context review (`Bucket N`).
+3. **Deterministic gates govern advisory review:** Deterministic checks (`Bucket D`: `cargo test`, `clippy`, `UBSan`, `pn-diff`, `pn-site check`, `cargo-deny`) always override advisory cold-context review (`Bucket N`).
 4. **Rebase, push, and clean up:** Fetch `origin/main`, rebase cleanly, push without force-push, fast-forward the local submodule checkout, and remove the temporary worktree.
 
 ---
 
-## 2. Self-Enforcing Governance via `pg-site check`
+## 2. Self-Enforcing Governance via `pn-site check`
 
-Instead of duplicating Sharbh's seven-tool `xtask` suite, Prangri folds repository governance directly into `crates/pg-site`:
+Instead of duplicating Sharbh's seven-tool `xtask` suite, Prangri folds repository governance directly into `crates/pn-site`:
 
 | Check | What It Enforces |
 | :--- | :--- |
@@ -52,7 +52,7 @@ Instead of duplicating Sharbh's seven-tool `xtask` suite, Prangri folds reposito
 | `sbc-parity` | `ubuntu-latest`, `macos-latest` | Enforces `<= 300 LOC` `probes/sbc/main.c`, clones **SHA-pinned** `SharbhDev/shulni` with target cache, verifies byte-exact `sbc.h` (`G16`), and runs UBSan harness. |
 | `rust-workspace` | `ubuntu-latest`, `macos-latest` | Runs `fmt`, `clippy -D warnings`, debug/release tests, `srx-sbc workloads --json`, and the `20`-gate `srx-gui gates --json` suite. |
 | `supply-chain` | `ubuntu-latest` | Runs `cargo-deny check` on workspace `deny.toml`. |
-| `site-check` | `ubuntu-latest` | Runs `fmt`, `clippy`, release tests, `pg-site check --repo .`, `cargo-deny` on `pg-site`, and uploads `prangri-website`. |
+| `site-check` | `ubuntu-latest` | Runs `fmt`, `clippy`, release tests, `pn-site check --repo .`, `cargo-deny` on `pn-site`, and uploads `prangri-website`. |
 | `website-deploy` | `ubuntu-latest` | Depends on **all four** check jobs; deploys to Cloudflare Pages (`prangri-web`) and smoke-tests live routes, CSP headers, and `git_sha`. |
 
 ---
@@ -65,4 +65,4 @@ Run inside any Prangri worktree to enable lightweight POSIX hook trampolines (`.
 git config core.hooksPath .githooks
 ```
 
-Hooks run fast checks locally (`fmt`, `pg-site check`, or full test sweep on push) and never mutate staged files automatically.
+Hooks run fast checks locally (`fmt`, `pn-site check`, or full test sweep on push) and never mutate staged files automatically.

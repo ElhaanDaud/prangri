@@ -22,7 +22,7 @@ Match rendering architecture to each screen's hardware, input mode, and OS capab
 
 ## 2. Mechanism and Crate Bindings
 
-* **Owned crates (`>= 2`):** `pg-platform` (`GpuRecoveryController`), `pg-render` (`WebGpuFailoverMachine`, `SoftwareCompositor`), `pg-web` (`WebSurfaceHost`, `Canvas2dBackend`), `pg-core` (`NormalizedTileGrid`), `pg-widgets` (`TileWallboardWidget`), and `pg-sbc` (`DisplaySurface`, `sbc_swap_*`).
+* **Owned crates (`>= 2`):** `pn-platform` (`GpuRecoveryController`), `pn-render` (`WebGpuFailoverMachine`, `SoftwareCompositor`), `pn-web` (`WebSurfaceHost`, `Canvas2dBackend`), `pn-core` (`NormalizedTileGrid`), `pn-widgets` (`TileWallboardWidget`), and `pn-sbc` (`DisplaySurface`, `sbc_swap_*`).
 
 ## 3. Enforcement Gates
 
@@ -30,7 +30,7 @@ Match rendering architecture to each screen's hardware, input mode, and OS capab
 | :--- | :--- | :--- |
 | `W5` `WebGPU`-to-`Canvas2D` failover | Live (state machine) | `srx-gui gates --json` |
 | `VER-SURF-50` TV Tarjan SCC reachability | Live | `srx-gui gates --json` |
-| `G13` 1,000-frame tear-free swapchain | Live | `wave2/sbc/sbc_harness.c` + `pg-sbc` |
+| `G13` 1,000-frame tear-free swapchain | Live | `wave2/sbc/sbc_harness.c` + `pn-sbc` |
 
 ## 4. Refused Anti-Patterns
 

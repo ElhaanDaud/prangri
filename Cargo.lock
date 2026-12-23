@@ -3,81 +3,81 @@
 version = 4
 
 [[package]]
-name = "pg-core"
+name = "pn-core"
 version = "0.0.1"
 
 [[package]]
-name = "pg-diff"
+name = "pn-diff"
 version = "0.0.1"
 dependencies = [
- "pg-core",
- "pg-render",
- "pg-sbc",
+ "pn-core",
+ "pn-render",
+ "pn-sbc",
 ]
 
 [[package]]
-name = "pg-layout"
+name = "pn-layout"
 version = "0.0.1"
 dependencies = [
- "pg-core",
+ "pn-core",
 ]
 
 [[package]]
-name = "pg-platform"
+name = "pn-platform"
 version = "0.0.1"
 dependencies = [
- "pg-core",
- "pg-sbc",
+ "pn-core",
+ "pn-sbc",
 ]
 
 [[package]]
-name = "pg-render"
+name = "pn-render"
 version = "0.0.1"
 dependencies = [
- "pg-core",
- "pg-sbc",
+ "pn-core",
+ "pn-sbc",
 ]
 
 [[package]]
-name = "pg-sbc"
+name = "pn-sbc"
 version = "0.0.1"
 
 [[package]]
-name = "pg-seam"
+name = "pn-seam"
 version = "0.0.1"
 dependencies = [
- "pg-sbc",
+ "pn-sbc",
 ]
 
 [[package]]
-name = "pg-shell"
+name = "pn-shell"
 version = "0.0.1"
 dependencies = [
- "pg-core",
- "pg-diff",
- "pg-layout",
- "pg-platform",
- "pg-render",
- "pg-sbc",
- "pg-seam",
- "pg-web",
- "pg-widgets",
+ "pn-core",
+ "pn-diff",
+ "pn-layout",
+ "pn-platform",
+ "pn-render",
+ "pn-sbc",
+ "pn-seam",
+ "pn-web",
+ "pn-widgets",
 ]
 
 [[package]]
-name = "pg-web"
+name = "pn-web"
 version = "0.0.1"
 dependencies = [
- "pg-core",
- "pg-layout",
- "pg-render",
+ "pn-core",
+ "pn-layout",
+ "pn-render",
 ]
 
 [[package]]
-name = "pg-widgets"
+name = "pn-widgets"
 version = "0.0.1"
 dependencies = [
- "pg-core",
- "pg-layout",
- "pg-sbc",
+ "pn-core",
+ "pn-layout",
+ "pn-sbc",
 ]

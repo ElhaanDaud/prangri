@@ -7,7 +7,7 @@
 * **Date:** 2026-12-23
 * **References:** [Renderer Spec](./renderer.md) | [P-05 Seam](../principles/seam.md) | [ADR-0004](../adr/0004-shulni-evolution.md) | [Gates Ledger](../.srx/gates.yaml)
 
-This specification defines the headless `pg-seam` boundary that decouples domain state and Sharbh hosts from concrete UI backends (`gpui`, `pg-render`, `pg-sbc`, or migrated `.sn` modules).
+This specification defines the headless `pn-seam` boundary that decouples domain state and Sharbh hosts from concrete UI backends (`gpui`, `pn-render`, `pn-sbc`, or migrated `.sn` modules).
 
 ## 1. Core Contracts
 
@@ -31,6 +31,6 @@ This specification defines the headless `pg-seam` boundary that decouples domain
 
 Prangri replaces `gpui 0.3.x` in Sharbh Track A only after clearing:
 
-* Live Metal, Vulkan, and DX12 `W1`–`W4` benchmarks matching or beating `gpui 0.3.x` ([t-pg06-tv-soak-and-gpui-beat](../plan/tasks/t-pg06-tv-soak-and-gpui-beat.md)).
-* `< 200 LOC` native OS CJK IME preedit, `1x`-DPI hinting, and `AccessKit` spike ([t-pg04-ime-dpi-spike](../plan/tasks/t-pg04-ime-dpi-spike.md)).
-* Real browser `W5` bundle and failover verification ([t-pg06-web-bundle-failover](../plan/tasks/t-pg06-web-bundle-failover.md)).
+* Live Metal, Vulkan, and DX12 `W1`–`W4` benchmarks matching or beating `gpui 0.3.x` ([t-pn06-tv-soak-and-gpui-beat](../plan/tasks/t-pn06-tv-soak-and-gpui-beat.md)).
+* `< 200 LOC` native OS CJK IME preedit, `1x`-DPI hinting, and `AccessKit` spike ([t-pn04-ime-dpi-spike](../plan/tasks/t-pn04-ime-dpi-spike.md)).
+* Real browser `W5` bundle and failover verification ([t-pn06-web-bundle-failover](../plan/tasks/t-pn06-web-bundle-failover.md)).

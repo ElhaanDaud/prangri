@@ -9,14 +9,14 @@ updates:
     schedule:
       interval: "weekly"
   - package-ecosystem: "cargo"
-    directory: "/crates/pg-site"
+    directory: "/crates/pn-site"
     schedule:
       interval: "weekly"
   - package-ecosystem: "cargo"
-    directory: "/crates/pg-arcade"
+    directory: "/crates/pn-arcade"
     schedule:
       interval: "weekly"
   - package-ecosystem: "cargo"
-    directory: "/crates/pg-arcade-sys"
+    directory: "/crates/pn-arcade-sys"
     schedule:
       interval: "weekly"

@@ -1,22 +1,22 @@
 [workspace]
 resolver = "3"
 members = [
-    "crates/pg-core",
-    "crates/pg-diff",
-    "crates/pg-layout",
-    "crates/pg-platform",
-    "crates/pg-render",
-    "crates/pg-sbc",
-    "crates/pg-seam",
-    "crates/pg-shell",
-    "crates/pg-web",
-    "crates/pg-widgets",
+    "crates/pn-core",
+    "crates/pn-diff",
+    "crates/pn-layout",
+    "crates/pn-platform",
+    "crates/pn-render",
+    "crates/pn-sbc",
+    "crates/pn-seam",
+    "crates/pn-shell",
+    "crates/pn-web",
+    "crates/pn-widgets",
 ]
 exclude = [
-    "crates/pg-site",
-    "crates/pg-arcade",
-    "crates/pg-arcade-sys",
-    "crates/pg-xtask",
+    "crates/pn-site",
+    "crates/pn-arcade",
+    "crates/pn-arcade-sys",
+    "crates/pn-xtask",
 ]
 
 [workspace.package]

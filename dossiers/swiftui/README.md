@@ -60,4 +60,4 @@ Serves Apple-only app teams. Prangri does not target Apple-only apps; it targets
 ## Failure-Mode and Effects Analysis (FMEA)
 
 * **Vendor lock-in:** Eliminated by `MIT` licensing and `StranglerSeam` portability.
-* **Opaque layout bugs:** Mitigated in Prangri by integer Flex/Split trees and deterministic `pg-diff` tests.
+* **Opaque layout bugs:** Mitigated in Prangri by integer Flex/Split trees and deterministic `pn-diff` tests.

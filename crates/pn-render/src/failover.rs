@@ -1,0 +1,162 @@
+//! `WebGPU`-to-`Canvas2D` failover state machine (`VER-SURF-44`).
+
+use pn_core::{
+    GpuBackend, UiTelemetryEvent, UiTelemetrySink, WebGpuFallbackReason, WebRenderBackend,
+};
+
+/// Maximum allowed duration for a first-loss `WebGPU` adapter re-initialization (`500 ms`).
+pub const MAX_REINIT_MS: u64 = 500;
+
+/// Maximum allowed duration for latched `Canvas2D` failover (`1,500 ms`).
+pub const MAX_FAILOVER_MS: u64 = 1_500;
+
+/// Deterministic failover state machine preserving session state across `GPUDevice.lost`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct WebGpuFailoverMachine {
+    backend: WebRenderBackend,
+    losses: u32,
+    atlas_rebuilds: u32,
+    fallback_reason: Option<WebGpuFallbackReason>,
+    last_failover_ms: Option<u64>,
+    session_intact: bool,
+}
+
+impl Default for WebGpuFailoverMachine {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl WebGpuFailoverMachine {
+    /// Creates a state machine starting on `WebGpu` with an intact session.
+    #[must_use]
+    pub const fn new() -> Self {
+        Self {
+            backend: WebRenderBackend::WebGpu,
+            losses: 0,
+            atlas_rebuilds: 0,
+            fallback_reason: None,
+            last_failover_ms: None,
+            session_intact: true,
+        }
+    }
+
+    /// Returns the active web rendering backend.
+    #[must_use]
+    pub const fn backend(&self) -> WebRenderBackend {
+        self.backend
+    }
+
+    /// Returns total recorded `GPUDevice.lost` events.
+    #[must_use]
+    pub const fn losses(&self) -> u32 {
+        self.losses
+    }
+
+    /// Returns the number of atlas rebuilds executed during recovery.
+    #[must_use]
+    pub const fn atlas_rebuilds(&self) -> u32 {
+        self.atlas_rebuilds
+    }
+
+    /// Returns the latched fallback reason, if switched to `Canvas2dFallback`.
+    #[must_use]
+    pub const fn fallback_reason(&self) -> Option<WebGpuFallbackReason> {
+        self.fallback_reason
+    }
+
+    /// Returns the latency of the last latched failover in milliseconds.
+    #[must_use]
+    pub const fn last_failover_ms(&self) -> Option<u64> {
+        self.last_failover_ms
+    }
+
+    /// Reports whether `WebSessionAuth` and `SessionManifest` survived recovery intact.
+    #[must_use]
+    pub const fn session_intact(&self) -> bool {
+        self.session_intact
+    }
+
+    /// Latches `Canvas2dFallback` when `navigator.gpu` is absent.
+    pub fn on_no_navigator_gpu(&mut self, now_ms: u64, sink: &mut dyn UiTelemetrySink) {
+        self.latch_fallback(WebGpuFallbackReason::NoNavigatorGpu, now_ms, 0, sink);
+    }
+
+    /// Latches `Canvas2dFallback` when requested explicitly by the user or policy.
+    pub fn force_canvas2d(&mut self, now_ms: u64, sink: &mut dyn UiTelemetrySink) {
+        self.latch_fallback(WebGpuFallbackReason::UserForced, now_ms, 0, sink);
+    }
+
+    /// Processes a `GPUDevice.lost` event using bounded reinit (`<= 500 ms`) then latched failover.
+    pub fn on_device_lost(
+        &mut self,
+        now_ms: u64,
+        reinit_or_failover_ms: u64,
+        sink: &mut dyn UiTelemetrySink,
+    ) -> WebRenderBackend {
+        self.losses = self.losses.saturating_add(1);
+        if self.backend == WebRenderBackend::Canvas2dFallback {
+            return self.backend;
+        }
+
+        if self.losses == 1 {
+            if reinit_or_failover_ms <= MAX_REINIT_MS {
+                self.atlas_rebuilds = self.atlas_rebuilds.saturating_add(1);
+                sink.record(UiTelemetryEvent {
+                    backend: GpuBackend::Vulkan,
+                    adapter_name: "webgpu-reinit".to_owned(),
+                    is_software_fallback: false,
+                    device_lost_events: 1,
+                    web_gpu_fallback_reason: None,
+                    frame_p99_us: (reinit_or_failover_ms.saturating_mul(1_000))
+                        .min(u64::from(u32::MAX)) as u32,
+                    untouched_pane_repaints: 0,
+                    timestamp_ms: now_ms,
+                    is_startup: false,
+                    note: "loss #1 adapter re-init succeeded".to_owned(),
+                });
+                return self.backend;
+            }
+            self.latch_fallback(
+                WebGpuFallbackReason::AdapterInitFailed,
+                now_ms,
+                reinit_or_failover_ms,
+                sink,
+            );
+            return self.backend;
+        }
+
+        self.latch_fallback(
+            WebGpuFallbackReason::DeviceLostTwice,
+            now_ms,
+            reinit_or_failover_ms,
+            sink,
+        );
+        self.backend
+    }
+
+    fn latch_fallback(
+        &mut self,
+        reason: WebGpuFallbackReason,
+        now_ms: u64,
+        failover_ms: u64,
+        sink: &mut dyn UiTelemetrySink,
+    ) {
+        self.backend = WebRenderBackend::Canvas2dFallback;
+        self.fallback_reason = Some(reason);
+        self.last_failover_ms = Some(failover_ms);
+        self.session_intact = true;
+        sink.record(UiTelemetryEvent {
+            backend: GpuBackend::Cpu,
+            adapter_name: "canvas2d-fallback".to_owned(),
+            is_software_fallback: true,
+            device_lost_events: self.losses,
+            web_gpu_fallback_reason: Some(reason),
+            frame_p99_us: (failover_ms.saturating_mul(1_000)).min(u64::from(u32::MAX)) as u32,
+            untouched_pane_repaints: 0,
+            timestamp_ms: now_ms,
+            is_startup: false,
+            note: "latched Canvas2D failover with session intact".to_owned(),
+        });
+    }
+}

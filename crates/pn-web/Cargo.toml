@@ -1,0 +1,16 @@
+[package]
+name = "pn-web"
+description = "Zero-wgpu, zero-naga pure-Rust Prangri web surface adapter, Canvas2D fallback, DOM IME/ARIA bridge, and CSP security guards."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pn-core = { path = "../pn-core", version = "0.0.1" }
+pn-layout = { path = "../pn-layout", version = "0.0.1" }
+pn-render = { path = "../pn-render", version = "0.0.1" }
+
+[lints]
+workspace = true

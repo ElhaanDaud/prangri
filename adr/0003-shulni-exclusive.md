@@ -5,13 +5,13 @@
 * **Status:** Accepted
 * **Standard:** ASD-STE100 Issue 9
 * **Date:** 2026-12-22
-* **Scope:** Prangri (`pg`) UI runtime target, Shulni (`.sn`) migration, and Rust bootstrap oracle policy
+* **Scope:** Prangri (`pn`) UI runtime target, Shulni (`.sn`) migration, and Rust bootstrap oracle policy
 
 ## Context
 
 Prangri serves every screen: `512 MiB` SBCs, mobile, tablet, desktop, web, and TV.
 
-Today, `probes/sbc/main.sn`, `wave2/sbc/sbc.sn`, `wave2/runtime/runtime.sn`, and `wave2/layout/layout.sn` run in Shulni (`.sn`). Ten zero-dependency Rust crates (`pg-core`, `pg-diff`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, `pg-seam`, `pg-shell`, `pg-web`, and `pg-widgets`) supply the bootstrap verification oracle and `20`-gate suite.
+Today, `probes/sbc/main.sn`, `wave2/sbc/sbc.sn`, `wave2/runtime/runtime.sn`, and `wave2/layout/layout.sn` run in Shulni (`.sn`). Ten zero-dependency Rust crates (`pn-core`, `pn-diff`, `pn-layout`, `pn-platform`, `pn-render`, `pn-sbc`, `pn-seam`, `pn-shell`, `pn-web`, and `pn-widgets`) supply the bootstrap verification oracle and `20`-gate suite.
 
 Prangri needs one clear runtime language target so every surface converges on Shulni (`.sn`).
 
@@ -19,8 +19,8 @@ Prangri needs one clear runtime language target so every surface converges on Sh
 
 1. **Shulni-exclusive runtime target:** All Prangri UI toolkit runtime code across every screen targets Shulni (`.sn`) exclusively. The `srx-sn` compiler (`SharbhDev/shulni`) compiles those modules.
 2. **Bootstrap oracle policy:** The ten existing Rust crates stay as temporary bootstrap references and differential test oracles. Each crate remains until its Shulni (`.sn`) port matches behavior and contract tests.
-3. **Build tooling boundary:** Isolated static site generator `crates/pg-site` stays in Rust until Shulni host tooling supports static site builds.
-4. **Parity-gated retirement:** Remove a Rust runtime crate only after its Shulni (`.sn`) replacement passes the full verification gate suite, ABI header checks, UBSan parity, and deterministic pixel-diff checks (`pg-diff`).
+3. **Build tooling boundary:** Isolated static site generator `crates/pn-site` stays in Rust until Shulni host tooling supports static site builds.
+4. **Parity-gated retirement:** Remove a Rust runtime crate only after its Shulni (`.sn`) replacement passes the full verification gate suite, ABI header checks, UBSan parity, and deterministic pixel-diff checks (`pn-diff`).
 
 ## References
 

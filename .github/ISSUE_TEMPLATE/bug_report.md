@@ -1,6 +1,6 @@
 ---
 name: Bug Report
-about: Report a reproducible defect in Prangri crates, Shulni ABI modules, or pg-site.
+about: Report a reproducible defect in Prangri crates, Shulni ABI modules, or pn-site.
 title: "[bug] "
 labels: ["bug"]
 assignees: []

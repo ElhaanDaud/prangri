@@ -1,4 +1,4 @@
-# Verified literature catalog for Prangri (pg).
+# Verified literature catalog for Prangri (pn).
 # Never add T0 unverified memory entries.
 schema_version: 1
 
@@ -11,7 +11,7 @@ records:
     venue: "Communications of the ACM"
     identifier: "doi:10.1145/361598.361623"
     url: "https://doi.org/10.1145/361598.361623"
-    supports: ["P-05", "pg-seam"]
+    supports: ["P-05", "pn-seam"]
 
   - id: saltzer-schroeder-1975
     tier: T1
@@ -51,7 +51,7 @@ records:
     venue: "ACM SIGGRAPH / Transactions on Graphics"
     identifier: "doi:10.1145/1073204.1073303"
     url: "https://doi.org/10.1145/1073204.1073303"
-    supports: ["P-07", "pg-render"]
+    supports: ["P-07", "pn-render"]
 
   - id: green-2007
     tier: T1
@@ -61,7 +61,7 @@ records:
     venue: "ACM SIGGRAPH Courses"
     identifier: "doi:10.1145/1281500.1281665"
     url: "https://doi.org/10.1145/1281500.1281665"
-    supports: ["P-07", "pg-render"]
+    supports: ["P-07", "pn-render"]
 
   - id: machado-2009
     tier: T1
@@ -91,7 +91,7 @@ records:
     venue: "Information and Computation"
     identifier: "doi:10.1006/inco.1996.2613"
     url: "https://doi.org/10.1006/inco.1996.2613"
-    supports: ["P-06", "P-07", "pg-seam"]
+    supports: ["P-06", "P-07", "pn-seam"]
 
   - id: boehm-1995-ropes
     tier: T1

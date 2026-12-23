@@ -18,17 +18,17 @@ All first-party Prangri code ships under the `MIT` license (`LICENSE`). Runtime 
 
 ## 2. Mechanism and Crate Bindings
 
-* **Owned crates (`>= 2`):** All ten runtime crates (`pg-core`, `pg-diff`, `pg-layout`, `pg-platform`, `pg-render`, `pg-sbc`, `pg-seam`, `pg-shell`, `pg-web`, `pg-widgets`) carry zero external dependencies.
-* **Site generator boundary:** Excluded `crates/pg-site` uses exactly two permissive crates (`pulldown-cmark` and `flate2` with `rust_backend`).
-* **Font hygiene:** Use native OS font stacks and Prangri's clean-room `8x16` monochrome font ROM (`pg-sbc/src/font.rs`). Bundle zero `OFL-1.1` font binaries.
+* **Owned crates (`>= 2`):** All ten runtime crates (`pn-core`, `pn-diff`, `pn-layout`, `pn-platform`, `pn-render`, `pn-sbc`, `pn-seam`, `pn-shell`, `pn-web`, `pn-widgets`) carry zero external dependencies.
+* **Site generator boundary:** Excluded `crates/pn-site` uses exactly two permissive crates (`pulldown-cmark` and `flate2` with `rust_backend`).
+* **Font hygiene:** Use native OS font stacks and Prangri's clean-room `8x16` monochrome font ROM (`pn-sbc/src/font.rs`). Bundle zero `OFL-1.1` font binaries.
 
 ## 3. Enforcement Gates
 
 | Gate | Status | Check |
 | :--- | :--- | :--- |
 | Workspace SPDX and ban check | Live | `cargo deny check` via `.github/workflows/ci.yml` |
-| Site generator SPDX check | Live | `cargo deny --manifest-path crates/pg-site/Cargo.toml check --config deny.toml` |
-| Zero `.js`/`.mjs`/`.wasm` in site repo | Live | `pg-site check --repo .` |
+| Site generator SPDX check | Live | `cargo deny --manifest-path crates/pn-site/Cargo.toml check --config deny.toml` |
+| Zero `.js`/`.mjs`/`.wasm` in site repo | Live | `pn-site check --repo .` |
 
 ## 4. Refused Anti-Patterns
 

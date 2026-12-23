@@ -1,7 +1,7 @@
 /*
  * Wave 2 Prangri layout geometry parity harness (strict ISO C11).
  * Verifies wave2/layout/layout.sn generated C11 under -fsanitize=undefined
- * against the Rust bootstrap oracles (pg-core, pg-layout, pg-widgets).
+ * against the Rust bootstrap oracles (pn-core, pn-layout, pn-widgets).
  */
 
 #include "layout.h"

@@ -13,11 +13,11 @@ This synthesis maps all 20 verified `T1`–`T5` records in [catalog.yaml](./cata
 
 | ID | Tier | Year | Core Finding | Prangri Application |
 | :--- | :--- | ---: | :--- | :--- |
-| `parnas-1972` | `T1` | 1972 | Information hiding isolates volatile decisions behind stable interfaces. | `StranglerSeam` (`pg-seam`) isolates widgets from GPU/SBC backends. |
-| `saltzer-schroeder-1975` | `T1` | 1975 | Fail-safe defaults, least privilege, and complete mediation stop spoofing. | `INV-GUI-02` clipboard quarantine, `INV-GUI-08` occlusion, `pg-ffi` leaf. |
-| `unicode-uax9` | `T2` | 2024 | Bidirectional control characters can reorder displayed code visually. | `pg-platform` and `pg-layout` strip or isolate hostile BiDi overrides. |
+| `parnas-1972` | `T1` | 1972 | Information hiding isolates volatile decisions behind stable interfaces. | `StranglerSeam` (`pn-seam`) isolates widgets from GPU/SBC backends. |
+| `saltzer-schroeder-1975` | `T1` | 1975 | Fail-safe defaults, least privilege, and complete mediation stop spoofing. | `INV-GUI-02` clipboard quarantine, `INV-GUI-08` occlusion, `pn-ffi` leaf. |
+| `unicode-uax9` | `T2` | 2024 | Bidirectional control characters can reorder displayed code visually. | `pn-platform` and `pn-layout` strip or isolate hostile BiDi overrides. |
 | `w3c-wcag-21` | `T2` | 2018 | Minimum `4.5:1` text, `7.0:1` AAA, and `3.0:1` UI contrast improve legibility. | `G13` 44-state palette audit enforces ratios post-quantization. |
-| `machado-2009` | `T1` | 2009 | Physiologically grounded matrices simulate dichromacy and trichromacy. | `pg-sbc` verifies `CVD` `ΔE_OK >= 0.12` across `RGB565`/`C8` LUTs. |
+| `machado-2009` | `T1` | 2009 | Physiologically grounded matrices simulate dichromacy and trichromacy. | `pn-sbc` verifies `CVD` `ΔE_OK >= 0.12` across `RGB565`/`C8` LUTs. |
 | `ottosson-2020-oklab` | `T3` | 2020 | Oklab/OKLCH offers uniform lightness compared with HSL and RGB. | `brand/tokens.toml` derives perceptually even theme ramps. |
 
 ## 2. Rendering, Layout, Memory, and Latency (`P-04`, `P-07`, `P-08`)
@@ -28,7 +28,7 @@ This synthesis maps all 20 verified `T1`–`T5` records in [catalog.yaml](./cata
 | `shneiderman-1983` | `T1` | 1983 | Continuous visual feedback and reversible actions support direct control. | Instant `0 ms` edit flush and rollback-safe `UiStateStore`. |
 | `card-robertson-mackinlay-1991` | `T1` | 1991 | `~100 ms` response holds cognitive flow; slow frames break task memory. | `W1` startup, `W2` keystroke isolation, and `<= 1.5 s` Web failover. |
 | `myers-hudson-pausch-2000` | `T1` | 2000 | UI toolkits succeed when semantic separation survives hardware shifts. | `ViewModel`/`UiIntent` separation across six screen surfaces. |
-| `loop-blinn-2005` | `T1` | 2005 | Resolution-independent quadratic/cubic curves render directly on shaders. | Grounds SDF/curve vector primitives inside `pg-render`. |
+| `loop-blinn-2005` | `T1` | 2005 | Resolution-independent quadratic/cubic curves render directly on shaders. | Grounds SDF/curve vector primitives inside `pn-render`. |
 | `green-2007` | `T1` | 2007 | Signed distance fields keep glyphs and crisp shapes sharp under scaling. | `AtlasSlab` and crisp vector icons across HiDPI and `1x` displays. |
 | `tofte-talpin-1997` | `T1` | 1997 | Region-based allocation gives deterministic bulk deallocation without GC. | `FrameArena`, `PaneEpochArena`, and Shulni flat-slab arenas. |
 | `boehm-1995-ropes` | `T1` | 1995 | Tree-structured ropes avoid quadratic copies on large text buffers. | Pull-based `50k`-line viewport (`W3`) with O(log n) line indexing. |

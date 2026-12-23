@@ -7,7 +7,7 @@
 * **Date:** 2026-12-22
 * **References:** [Iconography](./ICONOGRAPHY.md) | [Tokens Manifest](./tokens.toml) | [Prangri Theme TOML](./themes/prangri.toml) | [Sharbh Design System](https://github.com/SharbhDev/sharbh/blob/main/brand/DESIGN.md) | [ADR-0005](../adr/0005-namespace-and-governance.md)
 
-This document defines the visual grammar, semantic colors, hardware quantization rules, typography, motion limits, and anti-spoofing contracts for **Prangri (`pg`)** across all six screens: Desktop, Web, Mobile, Tablet, TV (`10-foot`), and `512 MiB` SBC.
+This document defines the visual grammar, semantic colors, hardware quantization rules, typography, motion limits, and anti-spoofing contracts for **Prangri (`pn`)** across all six screens: Desktop, Web, Mobile, Tablet, TV (`10-foot`), and `512 MiB` SBC.
 
 Brand ownership splits cleanly with the Sharbh Trinity:
 * **Prangri owns** `brand/tokens.toml` (Prangri wing manifest, Safety Capsule hardware banks, `RGB565`/`C8` quantization contract), `brand/themes/prangri.toml` (`prangri-dark` and `prangri-light` palettes), `brand/DESIGN.md`, and `brand/ICONOGRAPHY.md`.
@@ -27,7 +27,7 @@ Prangri organizes design tokens into three layers:
 
 ## 2. Canonical Palette Parity (`prangri-dark` and `prangri-light`)
 
-`pg-site check` validates that primary hex anchors in [tokens.toml](./tokens.toml) match [themes/prangri.toml](./themes/prangri.toml) exactly. `pg-sbc` verifies all 44 theme/`CVD` states across `Sharbh` families after hardware quantization (`G13`).
+`pn-site check` validates that primary hex anchors in [tokens.toml](./tokens.toml) match [themes/prangri.toml](./themes/prangri.toml) exactly. `pn-sbc` verifies all 44 theme/`CVD` states across `Sharbh` families after hardware quantization (`G13`).
 
 | Semantic Role | `prangri-dark` | `prangri-light` | Purpose |
 | :--- | :--- | :--- | :--- |
@@ -56,7 +56,7 @@ Low-memory displays cannot assume 32-bit `RGBA8` framebuffers. Prangri verifies 
 ## 4. Typography, Spacing, and Motion
 
 * **Native OS font default:** Ship `0 B` of bundled `OFL-1.1` font binaries. Desktop, Web, Mobile, and Tablet default to `system-ui` and `ui-monospace` with tabular numerals.
-* **SBC bitmap ROM:** `pg-sbc/src/font.rs` supplies a clean-room `MIT` `8x16` monochrome font ROM (`95` printable ASCII glyphs plus edge-connecting box-drawing glyphs).
+* **SBC bitmap ROM:** `pn-sbc/src/font.rs` supplies a clean-room `MIT` `8x16` monochrome font ROM (`95` printable ASCII glyphs plus edge-connecting box-drawing glyphs).
 * **Spacing grid:** Align padding, icon boxes, and pane gutters to a `4 px` base unit.
 * **Touch and TV targets:** Enforce `>= 44 pt` on compact/mobile/tablet layouts, `>= 28 pt` on expanded desktop, and `>= 64 pt` on `10-foot` TV kiosks.
 * **Motion caps:** Keep fast state transitions at `120 ms` and standard transitions at `200 ms`. Cap flashing at `<= 3 Hz`. Drop all animation duration to `0 ms` when reduced motion is active.
@@ -66,7 +66,7 @@ Low-memory displays cannot assume 32-bit `RGBA8` framebuffers. Prangri verifies 
 ## 5. Anti-Spoofing Rules
 
 * Untrusted repository configs must never override `Safety Capsule` palettes, focus rings, `reduced_motion`, or `cvd_safe` modes.
-* `pg-site` copies only `brand/assets/` into public output. Draft archives (`brand/drafts/`) and social media packs (`brand/social/`) stay excluded from site builds.
+* `pn-site` copies only `brand/assets/` into public output. Draft archives (`brand/drafts/`) and social media packs (`brand/social/`) stay excluded from site builds.
 
 ---
 

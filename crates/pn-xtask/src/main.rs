@@ -1,0 +1,62 @@
+//! CLI entry point for `cargo xtask`.
+
+#![forbid(unsafe_code)]
+
+use pn_xtask::{agents, detect_repo_root, docs, gates, hook, plan, site};
+use std::env;
+use std::process::ExitCode;
+
+fn usage() {
+    println!(
+        "Usage: cargo xtask <command>\n\n\
+         Commands:\n  \
+           docs check       Validate headers, versions, links, Mermaid, arXiv, and STE prose.\n  \
+           plan sync        Regenerate plan/README.md blocks from plan/epics and plan/tasks.\n  \
+           plan check       Verify acyclic plan DAG and zero drift in plan/README.md.\n  \
+           agents render    Project .agents/rules/prangri.md and doors to Core 6 runtimes.\n  \
+           agents check     Verify zero drift across generated agent projections.\n  \
+           gates check      Verify .srx/gates.yaml counts, statuses, and evidence paths.\n  \
+           site check       Run crates/pn-site check --repo .\n  \
+           install-hooks    Set git config core.hooksPath .githooks.\n  \
+           hook pre-commit  Run docs, plan, agents, gates, and rustfmt checks.\n  \
+           hook pre-tool    No-op pre-tool hygiene hook for agent runtimes."
+    );
+}
+
+fn run() -> Result<(), String> {
+    let args: Vec<String> = env::args().skip(1).collect();
+    if args.is_empty() || matches!(args[0].as_str(), "help" | "-h" | "--help") {
+        usage();
+        return Ok(());
+    }
+    let root = detect_repo_root()?;
+    match (
+        args[0].as_str(),
+        args.get(1).map(String::as_str).unwrap_or(""),
+    ) {
+        ("docs", "check") => docs::check(&root),
+        ("plan", "sync") => plan::sync(&root),
+        ("plan", "check") => plan::check(&root),
+        ("agents", "render") => agents::render(&root),
+        ("agents", "check") => agents::check(&root),
+        ("gates", "check") => gates::check(&root),
+        ("site", "check") => site::check(&root),
+        ("install-hooks", "") => hook::install_hooks(&root),
+        ("hook", "pre-commit") => hook::pre_commit(&root),
+        ("hook", "pre-tool") => hook::pre_tool(),
+        _ => Err(format!(
+            "Unknown xtask subcommand '{}'. Run `cargo xtask help`.",
+            args.join(" ")
+        )),
+    }
+}
+
+fn main() -> ExitCode {
+    match run() {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(err) => {
+            eprintln!("ERROR: {err}");
+            ExitCode::FAILURE
+        }
+    }
+}

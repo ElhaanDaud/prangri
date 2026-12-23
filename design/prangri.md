@@ -11,19 +11,19 @@
 
 ## 1. Overview and Mission
 
-**Prangri (`pg`)** is the Left Wing GUI toolkit of the Sharbh Trinity (`Sharbh` center ADE, `Shulni` Right Wing language, `Prangri` Left Wing GUI toolkit). Its mission is simple: **render secure, calm, accessible developer interfaces on every screen from `512 MiB` ARM SBCs to `120 Hz` desktops, with zero Electron bloat and zero copyleft or embedded royalty traps.**
+**Prangri (`pn`)** is the Left Wing GUI toolkit of the Sharbh Trinity (`Sharbh` center ADE, `Shulni` Right Wing language, `Prangri` Left Wing GUI toolkit). Its mission is simple: **render secure, calm, accessible developer interfaces on every screen from `512 MiB` ARM SBCs to `120 Hz` desktops, with zero Electron bloat and zero copyleft or embedded royalty traps.**
 
-Prangri starts today as ten pure-Rust reference crates (`#![forbid(unsafe_code)]`, 20 automated verification gates, live `pg-site` proof renders). Across gated waves, pure toolkit logic (scene IR, layout, reactive signals, widgets, Safety Capsules, software/SBC blitter) migrates into **Shulni (`.sn`)** behind versioned flat-slab C11 ABI seams, while thin OS, GPU, IME, `AccessKit`, and Web DOM/WebGPU leaves remain in Rust or C.
+Prangri starts today as ten pure-Rust reference crates (`#![forbid(unsafe_code)]`, 20 automated verification gates, live `pn-site` proof renders). Across gated waves, pure toolkit logic (scene IR, layout, reactive signals, widgets, Safety Capsules, software/SBC blitter) migrates into **Shulni (`.sn`)** behind versioned flat-slab C11 ABI seams, while thin OS, GPU, IME, `AccessKit`, and Web DOM/WebGPU leaves remain in Rust or C.
 
 Prangri evolves **non-blocking** to Sharbh Track A (`gpui 0.3.x`). It graduates behind `StranglerSeam` to power Sharbh only after beating `gpui` on `W1`–`W5`, CJK IME, `1x`-DPI legibility, and `AccessKit`.
 
 ---
 
-## 2. Namespace Boundary (`pg-*` vs. `srx-*`)
+## 2. Namespace Boundary (`pn-*` vs. `srx-*`)
 
 | Prefix | Owner / Scope | Examples | External Reuse |
 | :--- | :--- | :--- | :--- |
-| **`pg-*`** | Portable Prangri toolkit crates, types, and standalone site generator | `pg-core`, `pg-layout`, `pg-render`, `pg-widgets`, `pg-seam`, `pg-diff`, `pg-web`, `pg-platform`, `pg-sbc`, `pg-shell`, `pg-site` | Safe for standalone Rust or Shulni apps |
+| **`pn-*`** | Portable Prangri toolkit crates, types, and standalone site generator | `pn-core`, `pn-layout`, `pn-render`, `pn-widgets`, `pn-seam`, `pn-diff`, `pn-web`, `pn-platform`, `pn-sbc`, `pn-shell`, `pn-site` | Safe for standalone Rust or Shulni apps |
 | **`srx-*`** | Sharbh host binaries, Sharbh `StranglerSeam` adapters, and Sharbh-coupled ABI headers | `srx-gui`, `srx-sbc`, `srx-kit`, `srxd`, `SRX_ABI_VERSION` | Coupled to Sharbh workspace contracts |
 | **`sn` / `.sn`** | Shulni programming language compiler and modules (`SharbhDev/shulni`) | `probes/sbc/main.sn`, `wave2/sbc/sbc.sn` | External sibling repository |
 
@@ -54,7 +54,7 @@ Prangri studies 16 contemporary GUI toolkits across three evolutionary lineages 
 
 | Quadrant | Concrete Factors |
 | :--- | :--- |
-| **Strengths** | Clean-room `MIT` license with zero embedded royalties; ten zero-dependency pure-Rust crates (`#![forbid(unsafe_code)]`); 20 live verification gates and deterministic `pg-diff` proof PNGs; built-in hostile-input quarantine (`INV-GUI-02`) and 44-state unoccludable `Safety Capsules` (`INV-GUI-08`); guaranteed flagship host (`Sharbh`). |
+| **Strengths** | Clean-room `MIT` license with zero embedded royalties; ten zero-dependency pure-Rust crates (`#![forbid(unsafe_code)]`); 20 live verification gates and deterministic `pn-diff` proof PNGs; built-in hostile-input quarantine (`INV-GUI-02`) and 44-state unoccludable `Safety Capsules` (`INV-GUI-08`); guaranteed flagship host (`Sharbh`). |
 | **Weaknesses** | Pre-`0.1.0` scaffold with software compositor only today; no live OS window/GPU/CJK-IME/hardware-timing harness yet; Stage 1 `srx-sn` compiler lacks mutable arrays, field writes, string byte emission, and multi-module imports; solo-maintainer bandwidth. |
 | **Opportunities** | Embedded Linux / ARM SBC / industrial HMI teams blocked by `Slint` mandatory embedded commercial licensing or `Qt` LGPL/GPL compliance; Rust developer-tool authors seeking `MIT` zero-Electron surfaces; deterministic visual-diff regression pipelines for AI-assisted UI coding. |
 | **Threats** | Standalone `gpui` (`Apache-2.0`) + `Delta` WASM gaining ecosystem gravity; Linebender `vello_hybrid`/`vello_cpu` + `masonry` maturing first; `2–4` person-year OS IME / `1x`-DPI / `AccessKit` engineering cost; upstream Shulni compiler hitting `G0`/`G2`/`G14` stop-loss gates. |
@@ -79,7 +79,7 @@ Prangri studies 16 contemporary GUI toolkits across three evolutionary lineages 
 | Failure Mode | Impact | Mitigation / Exit Gate |
 | :--- | :--- | :--- |
 | `srx-sn` stalls before `SN-PREREQ-1..3` | High | Keep 10-crate pure-Rust Prangri oracle shipping cleanly; `.sn` remains isolated to `wave2/sbc/` until prerequisites pass. |
-| C11 FFI marshaling blows `120 Hz` budget | High | Benchmark handle-indexed flat-slab ABI against `W1`–`W5` before migrating non-POD modules beyond `pg-sbc`. |
+| C11 FFI marshaling blows `120 Hz` budget | High | Benchmark handle-indexed flat-slab ABI against `W1`–`W5` before migrating non-POD modules beyond `pn-sbc`. |
 | `winit` CJK IME fails `VER-SURF-36` | High | Run `< 200 LOC` IME + `1x`-DPI spike first; keep Sharbh on patched `gpui 0.3.x` if spike fails. |
 | Physical Pi Zero 2 W exceeds `32 MiB` `VmRSS` | Medium–High | `G14` stop-loss archives `srx-sbc` or trims buffer format (`C8` vs. `RGB565`) without affecting desktop/web tracks. |
 | Dual Rust/`.sn` divergence during migration | Medium | Delete duplicate Rust module logic immediately after bit-exact dual-run parity + rollback soak pass (`P-06`). |

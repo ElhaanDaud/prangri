@@ -120,7 +120,7 @@ jobs:
         run: cargo run --bin srx-gui -- gates --json
 
   xtask-check:
-    name: pg-xtask
+    name: pn-xtask
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -134,16 +134,16 @@ jobs:
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: crates/pg-xtask
+          workspaces: crates/pn-xtask
 
-      - name: Check pg-xtask formatting and Clippy
+      - name: Check pn-xtask formatting and Clippy
         run: |
-          cargo fmt --manifest-path crates/pg-xtask/Cargo.toml -- --check
-          cargo clippy --manifest-path crates/pg-xtask/Cargo.toml --all-targets -- -D warnings
+          cargo fmt --manifest-path crates/pn-xtask/Cargo.toml -- --check
+          cargo clippy --manifest-path crates/pn-xtask/Cargo.toml --all-targets -- -D warnings
 
-      - name: Run pg-xtask tests and governance checks
+      - name: Run pn-xtask tests and governance checks
         run: |
-          cargo test --manifest-path crates/pg-xtask/Cargo.toml
+          cargo test --manifest-path crates/pn-xtask/Cargo.toml
           cargo xtask docs check
           cargo xtask plan check
           cargo xtask agents check
@@ -161,29 +161,29 @@ jobs:
         with:
           command: check
 
-      - name: Run cargo-deny on pg-arcade
+      - name: Run cargo-deny on pn-arcade
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
           arguments: --config deny.toml
-          manifest-path: crates/pg-arcade/Cargo.toml
+          manifest-path: crates/pn-arcade/Cargo.toml
 
-      - name: Run cargo-deny on pg-arcade-sys
+      - name: Run cargo-deny on pn-arcade-sys
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
           arguments: --config deny.toml
-          manifest-path: crates/pg-arcade-sys/Cargo.toml
+          manifest-path: crates/pn-arcade-sys/Cargo.toml
 
-      - name: Run cargo-deny on pg-xtask
+      - name: Run cargo-deny on pn-xtask
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
           arguments: --config deny.toml
-          manifest-path: crates/pg-xtask/Cargo.toml
+          manifest-path: crates/pn-xtask/Cargo.toml
 
   site-check:
-    name: pg-site
+    name: pn-site
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
@@ -201,55 +201,55 @@ jobs:
         uses: Swatinem/rust-cache@v2
         with:
           workspaces: |
-            crates/pg-site
-            crates/pg-arcade
-            crates/pg-arcade-sys
+            crates/pn-site
+            crates/pn-arcade
+            crates/pn-arcade-sys
 
-      - name: Check pg-site and arcade formatting
+      - name: Check pn-site and arcade formatting
         run: |
-          cargo fmt --manifest-path crates/pg-site/Cargo.toml -- --check
-          cargo fmt --manifest-path crates/pg-arcade/Cargo.toml -- --check
-          cargo fmt --manifest-path crates/pg-arcade-sys/Cargo.toml -- --check
+          cargo fmt --manifest-path crates/pn-site/Cargo.toml -- --check
+          cargo fmt --manifest-path crates/pn-arcade/Cargo.toml -- --check
+          cargo fmt --manifest-path crates/pn-arcade-sys/Cargo.toml -- --check
 
-      - name: Run pg-site and arcade Clippy (host and wasm32)
+      - name: Run pn-site and arcade Clippy (host and wasm32)
         run: |
-          cargo clippy --manifest-path crates/pg-site/Cargo.toml --all-targets -- -D warnings
-          cargo clippy --manifest-path crates/pg-arcade/Cargo.toml --all-targets -- -D warnings
-          cargo clippy --manifest-path crates/pg-arcade-sys/Cargo.toml --all-targets -- -D warnings
-          cargo clippy --manifest-path crates/pg-arcade-sys/Cargo.toml --target wasm32-unknown-unknown -- -D warnings
+          cargo clippy --manifest-path crates/pn-site/Cargo.toml --all-targets -- -D warnings
+          cargo clippy --manifest-path crates/pn-arcade/Cargo.toml --all-targets -- -D warnings
+          cargo clippy --manifest-path crates/pn-arcade-sys/Cargo.toml --all-targets -- -D warnings
+          cargo clippy --manifest-path crates/pn-arcade-sys/Cargo.toml --target wasm32-unknown-unknown -- -D warnings
 
-      - name: Run pg-site and arcade release tests
+      - name: Run pn-site and arcade release tests
         run: |
-          cargo test --release --manifest-path crates/pg-arcade/Cargo.toml
-          cargo test --release --manifest-path crates/pg-arcade-sys/Cargo.toml
-          cargo test --release --manifest-path crates/pg-site/Cargo.toml
+          cargo test --release --manifest-path crates/pn-arcade/Cargo.toml
+          cargo test --release --manifest-path crates/pn-arcade-sys/Cargo.toml
+          cargo test --release --manifest-path crates/pn-site/Cargo.toml
 
-      - name: Build pg-arcade WASM and boot.js
+      - name: Build pn-arcade WASM and boot.js
         run: |
           mkdir -p target/arcade
-          cargo build --manifest-path crates/pg-arcade-sys/Cargo.toml --target wasm32-unknown-unknown --release
-          cp crates/pg-arcade-sys/target/wasm32-unknown-unknown/release/pg_arcade_sys.wasm target/arcade/pg_arcade.wasm
-          cargo run --release --manifest-path crates/pg-arcade/Cargo.toml --bin pg-arcade-boot -- --out target/arcade/boot.js
+          cargo build --manifest-path crates/pn-arcade-sys/Cargo.toml --target wasm32-unknown-unknown --release
+          cp crates/pn-arcade-sys/target/wasm32-unknown-unknown/release/pn_arcade_sys.wasm target/arcade/pn_arcade.wasm
+          cargo run --release --manifest-path crates/pn-arcade/Cargo.toml --bin pn-arcade-boot -- --out target/arcade/boot.js
 
-      - name: Run pg-site full build verification (slim and arcade)
+      - name: Run pn-site full build verification (slim and arcade)
         run: |
-          cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .
-          cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo . --arcade-dir target/arcade
-          cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo . --target gh-pages --origin https://sharbhdev.github.io --base-path /prangri
+          cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .
+          cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo . --arcade-dir target/arcade
+          cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo . --target gh-pages --origin https://sharbhdev.github.io --base-path /prangri
 
-      - name: Run cargo-deny on pg-site
+      - name: Run cargo-deny on pn-site
         uses: EmbarkStudios/cargo-deny-action@v2
         with:
           command: check
           arguments: --config deny.toml
-          manifest-path: crates/pg-site/Cargo.toml
+          manifest-path: crates/pn-site/Cargo.toml
 
       - name: Build Prangri website artifact (prangri.sharbh.dev)
         if: (github.event_name == 'push' && github.ref == 'refs/heads/main') || github.event_name == 'workflow_dispatch'
         env:
-          PG_GIT_SHA: ${{ github.sha }}
+          PN_GIT_SHA: ${{ github.sha }}
         run: |
-          cargo run --release --manifest-path crates/pg-site/Cargo.toml -- build \
+          cargo run --release --manifest-path crates/pn-site/Cargo.toml -- build \
             --repo . \
             --out dist/website \
             --origin https://prangri.sharbh.dev \
@@ -258,7 +258,7 @@ jobs:
           test -f dist/website/_headers
           test -f dist/website/_redirects
           test -f dist/website/build-manifest.json
-          test -f dist/website/assets/arcade/pg_arcade.wasm
+          test -f dist/website/assets/arcade/pn_arcade.wasm
           test -f dist/website/assets/arcade/boot.js
 
       - name: Upload website artifact
@@ -330,7 +330,7 @@ jobs:
             echo "ERROR: build-manifest.json did not match git_sha=${GITHUB_SHA}"
             exit 1
           fi
-          for path in "/" "/proofs/" "/crates/" "/docs/" "/docs/principles/" "/docs/plan/" "/docs/dossiers/" "/docs/research/" "/brand/" "/glossary/" "/play/capsule/" "/assets/arcade/boot.js" "/assets/arcade/pg_arcade.wasm" "/llms.txt" "/rss.xml"; do
+          for path in "/" "/proofs/" "/crates/" "/docs/" "/docs/principles/" "/docs/plan/" "/docs/dossiers/" "/docs/research/" "/brand/" "/glossary/" "/play/capsule/" "/assets/arcade/boot.js" "/assets/arcade/pn_arcade.wasm" "/llms.txt" "/rss.xml"; do
             code=$(curl -sS --retry 5 --retry-delay 2 --retry-all-errors -o /dev/null -w "%{http_code}" "${base}${path}")
             echo "${base}${path} -> HTTP ${code}"
             test "$code" -eq 200
@@ -367,13 +367,13 @@ jobs:
       - name: Cache Rust build artifacts
         uses: Swatinem/rust-cache@v2
         with:
-          workspaces: crates/pg-site
+          workspaces: crates/pn-site
 
       - name: Build GitHub Pages mirror (gh-pages)
         env:
-          PG_GIT_SHA: ${{ github.sha }}
+          PN_GIT_SHA: ${{ github.sha }}
         run: |
-          cargo run --release --manifest-path crates/pg-site/Cargo.toml -- build \
+          cargo run --release --manifest-path crates/pn-site/Cargo.toml -- build \
             --target gh-pages \
             --repo . \
             --out dist/gh-pages \

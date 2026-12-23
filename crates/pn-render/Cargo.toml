@@ -1,0 +1,15 @@
+[package]
+name = "pn-render"
+description = "Pure-Rust Prangri 3-band software RenderBackend compositor, LRU vector tile cache, adaptive frame pacer, and WebGPU failover state machine."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pn-core = { path = "../pn-core", version = "0.0.1" }
+pn-sbc = { path = "../pn-sbc", version = "0.0.1" }
+
+[lints]
+workspace = true

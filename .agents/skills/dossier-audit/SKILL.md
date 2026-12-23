@@ -13,4 +13,4 @@ description: Audits or adds contemporary GUI toolkit dossiers under dossiers/<sl
 1. Verify upstream repository, current license (checking transitive dependencies such as `Stylo`, `OFL-1.1`, or `cbindgen`), and embedded commercial rules.
 2. Assign exactly one canonical verdict: `Foundation`, `Supersede`, `Interop`, or `Disqualified`.
 3. Author `dossiers/<slug>/README.md` with unique `# H1` title, ASD-STE100 header, multi-surface audit, `## How Prangri Surpasses or Uses This` (3 subsections), and all 5 frameworks (`SWOT Analysis`, `STRIDE Threat Model`, `Competitive Positioning and TCO`, `Jobs-to-be-Done, Personas, and Switching Costs`, `Failure-Mode and Effects Analysis (FMEA)`).
-4. Update `dossiers/README.md` and `dossiers/sources.md`, then run `cargo run --release --manifest-path crates/pg-site/Cargo.toml -- check --repo .`.
+4. Update `dossiers/README.md` and `dossiers/sources.md`, then run `cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .`.

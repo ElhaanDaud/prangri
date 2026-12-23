@@ -5,19 +5,19 @@
 * **Status:** Active
 * **Standard:** ASD-STE100 Issue 9
 
-This directory stores vision briefs, architecture designs, roadmaps, GTM strategy, workflows, journeys, and competitive audits for **Prangri (`pg`)**. Visual brand docs live under [brand/](../brand/DESIGN.md).
+This directory stores vision briefs, architecture designs, roadmaps, GTM strategy, workflows, journeys, and competitive audits for **Prangri (`pn`)**. Visual brand docs live under [brand/](../brand/DESIGN.md).
 
 | Document | Status | Contents |
 | :--- | :--- | :--- |
 | [prangri.md](./prangri.md) | Active | Vision brief, namespace rules, `Target` vs. `Measured` contract, SWOT, STRIDE, and FMEA. |
 | [landscape.md](./landscape.md) | Active | Competitive synthesis of 16 dossiers and 7 watchlist projects across six surfaces. |
-| [architecture.md](./architecture.md) | Active | Layered Rust-to-Shulni (`.sn`) topology, `pg-ffi` leaf, and flat-slab C11 ABI design. |
+| [architecture.md](./architecture.md) | Active | Layered Rust-to-Shulni (`.sn`) topology, `pn-ffi` leaf, and flat-slab C11 ABI design. |
 | [roadmap.md](./roadmap.md) | Active | Release roadmap (`v0.0.1` to `v1.0.0`), `SN-PREREQ-1..3`, and crate retirement matrix. |
 | [gtm.md](./gtm.md) | Active | Four-phase GTM wedge strategy, competitive TCO table, JTBD personas, and switching costs. |
-| [workflows.md](./workflows.md) | Active | Worktree lifecycle, deterministic gates, `pg-site check` governance, and SHA-pinned CI. |
+| [workflows.md](./workflows.md) | Active | Worktree lifecycle, deterministic gates, `pn-site check` governance, and SHA-pinned CI. |
 | [journeys.md](./journeys.md) | Active | Eight end-to-end developer and six-surface user journeys. |
 | [renderer.md](./renderer.md) | Approved | GPU renderer architecture, `StranglerSeam`, and `W1`–`W5` plan. |
 | [sbc.md](./sbc.md) | Active | Low-memory SBC GUI architecture, Misery Floor budgets, and `G13`/`G14` gates. |
-| [portal.md](./portal.md) | Approved | Dedicated pure-Rust static website (`pg-site`) and `prangri.sharbh.dev` architecture. |
-| [arcade.md](./arcade.md) | Proposed | Standalone procedural 3D WebGL2 arcade (`pg-arcade`) and `CAPSULE: OCCLUDE` design. |
+| [portal.md](./portal.md) | Approved | Dedicated pure-Rust static website (`pn-site`) and `prangri.sharbh.dev` architecture. |
+| [arcade.md](./arcade.md) | Proposed | Standalone procedural 3D WebGL2 arcade (`pn-arcade`) and `CAPSULE: OCCLUDE` design. |
 | [gui.md](./gui.md) | Superseded by [renderer.md](./renderer.md) | Legacy audit of 29 Rust GUI libraries and benchmark criteria. |

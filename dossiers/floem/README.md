@@ -32,16 +32,16 @@ The **Lapce** code editor team built **Floem** to deliver fine-grained **signal-
 Fine-grained reactive signals eliminate unnecessary widget tree rebuilds and minimize boilerplate for editor panes, splits, and live settings.
 
 ### 2. How Prangri Outperforms or Uses It
-Prangri adopts Floem's core reactive insight inside `pg-layout::SignalGraph`, adding an explicit **fail-closed cycle breaker** and owner-scoped `PaneEpochArena` disposal (`0` leaked observers across `50` morphs, `W4`). Prangri also adds zero-`wgpu` Web, `10-foot` TV SCC focus, `pg-sbc` `512 MiB` SBC support, and `Safety Capsules`.
+Prangri adopts Floem's core reactive insight inside `pn-layout::SignalGraph`, adding an explicit **fail-closed cycle breaker** and owner-scoped `PaneEpochArena` disposal (`0` leaked observers across `50` morphs, `W4`). Prangri also adds zero-`wgpu` Web, `10-foot` TV SCC focus, `pn-sbc` `512 MiB` SBC support, and `Safety Capsules`.
 
 ### 3. Structural Weaknesses Prangri Refuses to Inherit
-Smaller maintainer pool tied to Lapce's slower release cadence, weak Web/TV/SBC parity, and lack of deterministic `pg-diff` visual regression gates.
+Smaller maintainer pool tied to Lapce's slower release cadence, weak Web/TV/SBC parity, and lack of deterministic `pn-diff` visual regression gates.
 
 ## SWOT Analysis
 
 * **Strengths:** Clean signal reactivity, `MIT` license, `taffy` integration, real editor lineage.
 * **Weaknesses:** Slower maintenance pace, incomplete Web/mobile/TV parity, no SBC backend, limited `AccessKit` depth.
-* **Opportunities:** Direct clean-room design inspiration for `pg-layout::SignalGraph`.
+* **Opportunities:** Direct clean-room design inspiration for `pn-layout::SignalGraph`.
 * **Threats:** None directly; Lapce/Floem risks stagnation rather than ecosystem capture.
 
 ## STRIDE Threat Model
@@ -59,5 +59,5 @@ Targets Rust developers wanting SolidJS-style reactivity on desktop. Prangri cap
 
 ## Failure-Mode and Effects Analysis (FMEA)
 
-* **Signal cycle lockup:** Prevented in Prangri by `G12` cycle-breaking checks in `pg-layout::SignalGraph`.
+* **Signal cycle lockup:** Prevented in Prangri by `G12` cycle-breaking checks in `pn-layout::SignalGraph`.
 * **Observer leaks on morph:** Prevented by `PaneEpochArena` (`W4`).

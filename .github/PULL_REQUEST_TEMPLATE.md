@@ -21,4 +21,4 @@ State the single logical change in this pull request.
 
 ## Verification
 
-List commands run and observed results (`cargo xtask docs check`, `plan check`, `agents check`, `gates check`, `srx-gui gates --json`, `pg-site check`).
+List commands run and observed results (`cargo xtask docs check`, `plan check`, `agents check`, `gates check`, `srx-gui gates --json`, `pn-site check`).

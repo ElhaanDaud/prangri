@@ -1,2 +1,2 @@
 [alias]
-xtask = "run --quiet --manifest-path crates/pg-xtask/Cargo.toml --"
+xtask = "run --quiet --manifest-path crates/pn-xtask/Cargo.toml --"

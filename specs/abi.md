@@ -7,7 +7,7 @@
 * **Date:** 2026-12-23
 * **References:** [ADR-0004](../adr/0004-shulni-evolution.md) | [SBC Spec](./sbc.md) | [Architecture](./../design/architecture.md) | [P-06 Shulni](../principles/shulni.md)
 
-This specification defines the handle-indexed flat-slab C11 ABI shared between **Shulni (`.sn`)** modules under `wave2/` and future Rust host calls inside `pg-ffi`.
+This specification defines the handle-indexed flat-slab C11 ABI shared between **Shulni (`.sn`)** modules under `wave2/` and future Rust host calls inside `pn-ffi`.
 
 ## 1. Versioning and Header Rules (`G16`)
 
@@ -15,7 +15,7 @@ This specification defines the handle-indexed flat-slab C11 ABI shared between *
 2. Zero `cbindgen` usage (`MPL-2.0` excluded under `P-01`).
 3. Every `wave2/<mod>/abi/<mod>.h` header is checked into Git and verified byte-for-byte with `diff -u` in `.github/workflows/ci.yml`.
 4. Every struct includes `_Static_assert` checks for both total byte size and every field offset.
-5. Future Rust FFI bindings in `pg-ffi` (`#![deny(unsafe_code)]`) must mirror every assertion with `core::mem::size_of` and `core::mem::offset_of!`.
+5. Future Rust FFI bindings in `pn-ffi` (`#![deny(unsafe_code)]`) must mirror every assertion with `core::mem::size_of` and `core::mem::offset_of!`.
 
 ## 2. Shared Flat-Slab Slice Handle
 
@@ -40,5 +40,5 @@ All three Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 
 1. Compile all emitted C11 code with `-std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined`.
 2. Never pass raw host pointers or unvalidated heap graphs across the C11 boundary at `120 Hz`.
-3. Wrap every future Rust-to-C callback inside `pg-ffi` with `std::panic::catch_unwind` to block unwinding across `extern "C"`.
+3. Wrap every future Rust-to-C callback inside `pn-ffi` with `std::panic::catch_unwind` to block unwinding across `extern "C"`.
 4. Non-POD widget and tree migration stays gated on upstream `SN-PREREQ-1` and `SN-PREREQ-2` ([DEFERRED.md](../DEFERRED.md)).

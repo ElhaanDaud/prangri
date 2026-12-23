@@ -1,0 +1,14 @@
+[package]
+name = "pn-layout"
+description = "Pure-Rust Prangri integer flex/split layout tree, owner-scoped reactive signals with cycle breaker, typed text offsets, and HeightIndex."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+pn-core = { path = "../pn-core", version = "0.0.1" }
+
+[lints]
+workspace = true
