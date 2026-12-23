@@ -534,6 +534,185 @@ pub fn audit_all_quantized_themes() -> QuantizedPaletteAuditReport {
     }
 }
 
+/// Minimum APCA-W3 `|Lc|` threshold for code and primary UI text.
+pub const APCA_LC_CODE_MIN: f64 = 75.0;
+
+/// Minimum APCA-W3 `|Lc|` threshold for high-contrast primary text.
+pub const APCA_LC_HC_MIN: f64 = 90.0;
+
+const APCA_MAIN_TRC: f64 = 2.4;
+const APCA_S_RCO: f64 = 0.2126729;
+const APCA_S_GCO: f64 = 0.7151522;
+const APCA_S_BCO: f64 = 0.0721750;
+const APCA_BLK_THRS: f64 = 0.022;
+const APCA_BLK_CLMP: f64 = 1.414;
+const APCA_DELTA_Y_MIN: f64 = 0.0005;
+const APCA_NORM_BG: f64 = 0.56;
+const APCA_NORM_TXT: f64 = 0.57;
+const APCA_REV_BG: f64 = 0.65;
+const APCA_REV_TXT: f64 = 0.62;
+const APCA_SCALE_BOW: f64 = 1.14;
+const APCA_SCALE_WOB: f64 = 1.14;
+const APCA_LO_BOW_OFFSET: f64 = 0.027;
+const APCA_LO_WOB_OFFSET: f64 = 0.027;
+const APCA_LO_CLIP: f64 = 0.1;
+
+fn apca_luminance(rgb: (u8, u8, u8)) -> f64 {
+    let y = APCA_S_RCO * (f64::from(rgb.0) / 255.0).powf(APCA_MAIN_TRC)
+        + APCA_S_GCO * (f64::from(rgb.1) / 255.0).powf(APCA_MAIN_TRC)
+        + APCA_S_BCO * (f64::from(rgb.2) / 255.0).powf(APCA_MAIN_TRC);
+    if y > APCA_BLK_THRS {
+        y
+    } else {
+        y + (APCA_BLK_THRS - y).powf(APCA_BLK_CLMP)
+    }
+}
+
+/// Computes signed W3C APCA-W3 (0.0.98G-4g) lightness contrast `Lc` in `[-108.0, 106.0]`.
+///
+/// Positive values indicate dark text on a light background.
+/// Negative values indicate light text on a dark background.
+#[must_use]
+pub fn apca_lc(text: (u8, u8, u8), bg: (u8, u8, u8)) -> f64 {
+    let y_txt = apca_luminance(text);
+    let y_bg = apca_luminance(bg);
+    if (y_bg - y_txt).abs() < APCA_DELTA_Y_MIN {
+        return 0.0;
+    }
+    if y_bg > y_txt {
+        let sapc = (y_bg.powf(APCA_NORM_BG) - y_txt.powf(APCA_NORM_TXT)) * APCA_SCALE_BOW;
+        if sapc < APCA_LO_CLIP {
+            0.0
+        } else {
+            (sapc - APCA_LO_BOW_OFFSET) * 100.0
+        }
+    } else {
+        let sapc = (y_bg.powf(APCA_REV_BG) - y_txt.powf(APCA_REV_TXT)) * APCA_SCALE_WOB;
+        if sapc > -APCA_LO_CLIP {
+            0.0
+        } else {
+            (sapc + APCA_LO_WOB_OFFSET) * 100.0
+        }
+    }
+}
+
+/// Computes absolute W3C APCA-W3 (0.0.98G-4g) lightness contrast `|Lc|`.
+#[must_use]
+pub fn apca_lc_abs(text: (u8, u8, u8), bg: (u8, u8, u8)) -> f64 {
+    apca_lc(text, bg).abs()
+}
+
+/// Computes signed APCA-W3 `Lc` after hardware `RGB565` quantization.
+#[must_use]
+pub fn quantized_apca_lc(fg_argb: u32, bg_argb: u32) -> f64 {
+    apca_lc(quantize_rgb565_rgb(fg_argb), quantize_rgb565_rgb(bg_argb))
+}
+
+/// Computes absolute APCA-W3 `|Lc|` after hardware `RGB565` quantization.
+#[must_use]
+pub fn quantized_apca_lc_abs(fg_argb: u32, bg_argb: u32) -> f64 {
+    quantized_apca_lc(fg_argb, bg_argb).abs()
+}
+
+/// Aggregate result of the 22-theme / 44-state post-quantization APCA-W3 audit.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct QuantizedApcaAuditReport {
+    pub states_checked: usize,
+    pub min_fg_canvas_lc: f64,
+    pub min_fg_recessed_lc: f64,
+    pub min_capsule_lc: f64,
+    pub min_hc_lc: f64,
+    pub all_code_passed: bool,
+    pub all_hc_passed: bool,
+    pub passed: bool,
+}
+
+/// Audits all `22` themes x `2` `cvd_safe` modes (`44` states) with APCA-W3 after `RGB565` quantization.
+#[must_use]
+pub fn audit_all_quantized_themes_apca() -> QuantizedApcaAuditReport {
+    let tiers = [
+        RiskTier::Low,
+        RiskTier::Medium,
+        RiskTier::High,
+        RiskTier::Blocked,
+    ];
+    let mut states_checked = 0usize;
+    let mut min_fg_canvas_lc = 110.0_f64;
+    let mut min_fg_recessed_lc = 110.0_f64;
+    let mut min_capsule_lc = 110.0_f64;
+    let mut min_hc_lc = 110.0_f64;
+    let mut all_code_passed = true;
+    let mut all_hc_passed = true;
+
+    for id in ALL_THEMES {
+        let swatches = theme_swatches(id);
+        let palette = build_theme_palette(id);
+        let fg_canvas_signed = quantized_apca_lc(swatches.fg_primary, swatches.bg_canvas);
+        let fg_recessed_signed = quantized_apca_lc(swatches.fg_primary, swatches.bg_recessed);
+        let polarity_ok = if id.is_dark() {
+            fg_canvas_signed < 0.0 && fg_recessed_signed < 0.0
+        } else {
+            fg_canvas_signed > 0.0 && fg_recessed_signed > 0.0
+        };
+        let fg_canvas_lc = fg_canvas_signed.abs();
+        let fg_recessed_lc = fg_recessed_signed.abs();
+        if fg_canvas_lc < min_fg_canvas_lc {
+            min_fg_canvas_lc = fg_canvas_lc;
+        }
+        if fg_recessed_lc < min_fg_recessed_lc {
+            min_fg_recessed_lc = fg_recessed_lc;
+        }
+        if id.is_high_contrast() {
+            let hc_min = fg_canvas_lc.min(fg_recessed_lc);
+            if hc_min < min_hc_lc {
+                min_hc_lc = hc_min;
+            }
+        }
+        for cvd_safe in [false, true] {
+            states_checked = states_checked.saturating_add(1);
+            if !polarity_ok || fg_canvas_lc < APCA_LC_CODE_MIN || fg_recessed_lc < APCA_LC_CODE_MIN
+            {
+                all_code_passed = false;
+            }
+            if id.is_high_contrast()
+                && (fg_canvas_lc < APCA_LC_HC_MIN || fg_recessed_lc < APCA_LC_HC_MIN)
+            {
+                all_hc_passed = false;
+            }
+            for tier in tiers {
+                let badge = sbc_safety_badge(tier as u32, cvd_safe);
+                let (Some(bg), Some(fg)) =
+                    (palette.get(badge.bg_lut_idx), palette.get(badge.fg_lut_idx))
+                else {
+                    all_code_passed = false;
+                    all_hc_passed = false;
+                    continue;
+                };
+                let cap_lc = quantized_apca_lc_abs(fg, bg);
+                if cap_lc < min_capsule_lc {
+                    min_capsule_lc = cap_lc;
+                }
+                if cap_lc < APCA_LC_CODE_MIN {
+                    all_code_passed = false;
+                }
+            }
+        }
+    }
+
+    let passed = states_checked == THEME_COUNT * 2 && all_code_passed && all_hc_passed;
+
+    QuantizedApcaAuditReport {
+        states_checked,
+        min_fg_canvas_lc,
+        min_fg_recessed_lc,
+        min_capsule_lc,
+        min_hc_lc,
+        all_code_passed,
+        all_hc_passed,
+        passed,
+    }
+}
+
 #[cfg(test)]
 mod shadow_tests {
     use super::SbcThemeId;

@@ -6,15 +6,16 @@ use std::fs;
 use std::process::Command;
 
 use pn_sbc::{
-    ALL_THEMES, BG_CANVAS_SLOT, BlitError, Breakpoint, C8Palette, Cell, DamageRect, DirtyGrid,
-    DirtyRowSpan, DisplaySurface, FALLBACK_GLYPH, FocusRing, FrameSwapState, G14BudgetSample,
-    GLYPH_HEIGHT, GuiBackend, HeadlessDisplay, InputError, KeyEvent, LayoutMetricsPod,
-    MAX_INPUT_BYTES, MAX_PALETTE_ENTRIES, MAX_SBC_IDLE_RSS_BYTES, MAX_SBC_STOP_LOSS_CPU_MILLIPCT,
-    PaletteError, PaneId, PixelColor, PlaneCaps, RiskTier, SRX_ABI_VERSION, SWAP_SLOT_NONE,
-    SafetyBadgePod, SbcFormat, SbcFramebuffer, SbcHost, SbcHostError, SbcIntent, SbcScene,
-    SbcThemeId, SbcViewModel, Slice, SwapchainSpec, TARGET_SBC_DORMANT_CPU_MILLIPCT,
-    TARGET_SBC_PROBE_RSS_BYTES, THEME_COUNT, WorkspaceKind, audit_all_quantized_themes,
-    build_theme_palette, decode_ansi_keys, evaluate_g14_budget, glyph_8x16, pack_rgb565,
+    ALL_THEMES, APCA_LC_CODE_MIN, APCA_LC_HC_MIN, BG_CANVAS_SLOT, BlitError, Breakpoint, C8Palette,
+    Cell, DamageRect, DirtyGrid, DirtyRowSpan, DisplaySurface, FALLBACK_GLYPH, FocusRing,
+    FrameSwapState, G14BudgetSample, GLYPH_HEIGHT, GuiBackend, HeadlessDisplay, InputError,
+    KeyEvent, LayoutMetricsPod, MAX_INPUT_BYTES, MAX_PALETTE_ENTRIES, MAX_SBC_IDLE_RSS_BYTES,
+    MAX_SBC_STOP_LOSS_CPU_MILLIPCT, PaletteError, PaneId, PixelColor, PlaneCaps, RiskTier,
+    SRX_ABI_VERSION, SWAP_SLOT_NONE, SafetyBadgePod, SbcFormat, SbcFramebuffer, SbcHost,
+    SbcHostError, SbcIntent, SbcScene, SbcThemeId, SbcViewModel, Slice, SwapchainSpec,
+    TARGET_SBC_DORMANT_CPU_MILLIPCT, TARGET_SBC_PROBE_RSS_BYTES, THEME_COUNT, WorkspaceKind,
+    apca_lc, audit_all_quantized_themes, audit_all_quantized_themes_apca, build_theme_palette,
+    decode_ansi_keys, evaluate_g14_budget, glyph_8x16, pack_rgb565, quantized_apca_lc,
     run_sbc_workloads, sanitize_paste_bytes, sbc_blitter_within_1080p_cap, sbc_coalesce_row_span,
     sbc_compute_swapchain, sbc_flush_row_rect, sbc_frame_budget_us, sbc_idle_timer_count,
     sbc_layout_metrics, sbc_pack_rgb565, sbc_pane_visible, sbc_safety_badge, sbc_select_format,
@@ -748,6 +749,45 @@ fn g13_22_theme_44_state_quantized_rgb565_and_c8_audit() {
     assert!(SbcThemeId::HcLight.is_high_contrast());
     assert!(SbcThemeId::PrangriDark.is_dark());
     assert!(!SbcThemeId::PrangriLight.is_dark());
+}
+
+#[test]
+fn g13_apca_lc_perceptual_contrast_across_all_44_quantized_states() {
+    let bow = apca_lc((0, 0, 0), (255, 255, 255));
+    assert!((105.9..=106.2).contains(&bow), "unexpected BoW Lc: {bow}");
+    let wob = apca_lc((255, 255, 255), (0, 0, 0));
+    assert!((-108.0..=-107.7).contains(&wob), "unexpected WoB Lc: {wob}");
+    assert_eq!(apca_lc((128, 128, 128), (128, 128, 128)), 0.0);
+
+    for id in ALL_THEMES {
+        let sw = theme_swatches(id);
+        let lc = quantized_apca_lc(sw.fg_primary, sw.bg_canvas);
+        if id.is_dark() {
+            assert!(
+                lc <= -APCA_LC_CODE_MIN,
+                "{id:?} dark polarity APCA Lc failed: {lc:.2}"
+            );
+        } else {
+            assert!(
+                lc >= APCA_LC_CODE_MIN,
+                "{id:?} light polarity APCA Lc failed: {lc:.2}"
+            );
+        }
+    }
+
+    let report = audit_all_quantized_themes_apca();
+    assert_eq!(report.states_checked, 44);
+    assert!(
+        report.all_code_passed,
+        "min_fg={} min_rec={} min_cap={}",
+        report.min_fg_canvas_lc, report.min_fg_recessed_lc, report.min_capsule_lc
+    );
+    assert!(report.all_hc_passed, "min_hc={}", report.min_hc_lc);
+    assert!(report.passed);
+    assert!(report.min_fg_canvas_lc >= APCA_LC_CODE_MIN);
+    assert!(report.min_fg_recessed_lc >= APCA_LC_CODE_MIN);
+    assert!(report.min_capsule_lc >= APCA_LC_CODE_MIN);
+    assert!(report.min_hc_lc >= APCA_LC_HC_MIN);
 }
 
 #[test]

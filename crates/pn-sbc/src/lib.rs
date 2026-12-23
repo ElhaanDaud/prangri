@@ -40,8 +40,10 @@ pub use input::{
 pub use scene::{FrameStats, PaneId, SbcScene};
 pub use seam::{SbcHost, SbcHostError, SbcIntent, SbcViewModel};
 pub use theme::{
-    ALL_THEMES, QuantizedPaletteAuditReport, SLOT_ACCENT, SLOT_BG_RECESSED, SLOT_BORDER,
-    SLOT_FG_MUTED, SLOT_FG_PRIMARY, SbcThemeId, THEME_COUNT, ThemeSwatches, argb_to_rgb,
-    audit_all_quantized_themes, build_theme_palette, contrast_ratio, quantize_rgb565_rgb,
+    ALL_THEMES, APCA_LC_CODE_MIN, APCA_LC_HC_MIN, QuantizedApcaAuditReport,
+    QuantizedPaletteAuditReport, SLOT_ACCENT, SLOT_BG_RECESSED, SLOT_BORDER, SLOT_FG_MUTED,
+    SLOT_FG_PRIMARY, SbcThemeId, THEME_COUNT, ThemeSwatches, apca_lc, apca_lc_abs, argb_to_rgb,
+    audit_all_quantized_themes, audit_all_quantized_themes_apca, build_theme_palette,
+    contrast_ratio, quantize_rgb565_rgb, quantized_apca_lc, quantized_apca_lc_abs,
     quantized_contrast_ratio, relative_luminance, theme_swatches,
 };
