@@ -27,4 +27,5 @@ milestone = "v0.2.0"
 
 ## Progress
 
-* Landed multi-module `wave3/pn_core` package and opt-in `pn-ffi --features link-wave3` dual-run parity tests (`pn_core_dual_run_matches_rust_oracle`) covering `G12`, `INV-GUI-08`, and `VER-SURF-50`. Duplicate Rust deletion stays gated on `VER-SURF-36` port and rollback soak.
+* Landed multi-module `wave3/pn_core` (`G12`, `INV-GUI-08`, `VER-SURF-50`) and `wave3/pn_layout` (`VER-SURF-36` UTF-8/UTF-16 offsets, complex classification, cell wrap, `O(log N)` `HeightIndex`, and `G12` multi-pane integer splits).
+* Verified bit-exact dual-run parity (`pn_core_dual_run_matches_rust_oracle`, `pn_layout_dual_run_matches_rust_oracle`) and `pn-wave3-soak` (`SRX_GUI_BACKEND` rollback switch, `500` iterations, `0` mismatches). Duplicate Rust retirement stays deferred until soak sign-off.

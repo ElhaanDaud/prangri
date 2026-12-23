@@ -1448,6 +1448,139 @@ fn wave3_rust_layouts() -> BTreeMap<&'static str, StructLayout> {
             ],
         },
     );
+    // wave3/pn_layout
+    m.insert(
+        "srx_arr_i32_8_t",
+        StructLayout {
+            size: size_of::<SrxArrI32_8>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u32_8_t",
+        StructLayout {
+            size: size_of::<SrxArrU32_8>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u8_256_t",
+        StructLayout {
+            size: size_of::<SrxArrU8_256>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_flex__SplitRect_t",
+        StructLayout {
+            size: size_of::<SrxSplitRect>(),
+            offsets: &[
+                ("x", offset_of!(SrxSplitRect, x)),
+                ("y", offset_of!(SrxSplitRect, y)),
+                ("width", offset_of!(SrxSplitRect, width)),
+                ("height", offset_of!(SrxSplitRect, height)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_flex__SplitOut8_t",
+        StructLayout {
+            size: size_of::<SrxSplitOut8>(),
+            offsets: &[
+                ("count", offset_of!(SrxSplitOut8, count)),
+                ("x", offset_of!(SrxSplitOut8, x)),
+                ("y", offset_of!(SrxSplitOut8, y)),
+                ("width", offset_of!(SrxSplitOut8, width)),
+                ("height", offset_of!(SrxSplitOut8, height)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_heights__HeightIndex128_t",
+        StructLayout {
+            size: size_of::<SrxHeightIndex128>(),
+            offsets: &[
+                ("line_count", offset_of!(SrxHeightIndex128, line_count)),
+                ("prefix", offset_of!(SrxHeightIndex128, prefix)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_heights__HeightOffset_t",
+        StructLayout {
+            size: size_of::<SrxHeightOffset>(),
+            offsets: &[
+                ("found", offset_of!(SrxHeightOffset, found)),
+                ("offset", offset_of!(SrxHeightOffset, offset)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_heights__LineAtYResult_t",
+        StructLayout {
+            size: size_of::<SrxLineAtYResult>(),
+            offsets: &[
+                ("found", offset_of!(SrxLineAtYResult, found)),
+                ("line_idx", offset_of!(SrxLineAtYResult, line_idx)),
+                (
+                    "offset_in_line",
+                    offset_of!(SrxLineAtYResult, offset_in_line),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_heights__LineRange_t",
+        StructLayout {
+            size: size_of::<SrxLineRange>(),
+            offsets: &[
+                ("start", offset_of!(SrxLineRange, start)),
+                ("end", offset_of!(SrxLineRange, end)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_text__Utf8Line256_t",
+        StructLayout {
+            size: size_of::<SrxUtf8Line256>(),
+            offsets: &[
+                ("bytes", offset_of!(SrxUtf8Line256, bytes)),
+                ("len", offset_of!(SrxUtf8Line256, len)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_text__Utf8Step_t",
+        StructLayout {
+            size: size_of::<SrxUtf8Step>(),
+            offsets: &[
+                ("codepoint", offset_of!(SrxUtf8Step, codepoint)),
+                ("byte_len", offset_of!(SrxUtf8Step, byte_len)),
+                ("valid", offset_of!(SrxUtf8Step, valid)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_text__OffsetResult_t",
+        StructLayout {
+            size: size_of::<SrxOffsetResult>(),
+            offsets: &[
+                ("found", offset_of!(SrxOffsetResult, found)),
+                ("offset", offset_of!(SrxOffsetResult, offset)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_text__WrapSpans32_t",
+        StructLayout {
+            size: size_of::<SrxWrapSpans32>(),
+            offsets: &[
+                ("count", offset_of!(SrxWrapSpans32, count)),
+                ("starts", offset_of!(SrxWrapSpans32, starts)),
+                ("ends", offset_of!(SrxWrapSpans32, ends)),
+            ],
+        },
+    );
     m
 }
 
@@ -1461,7 +1594,7 @@ fn all_wave3_c11_headers_match_rust_mirrors() -> Result<(), String> {
     let mut size_checks = 0usize;
     let mut offset_checks = 0usize;
 
-    for pkg in ["pn_seam", "pn_core", "pn_widgets"] {
+    for pkg in ["pn_seam", "pn_core", "pn_widgets", "pn_layout"] {
         let header_path = repo_root.join(format!("wave3/{pkg}/abi/{pkg}.h"));
         let src = fs::read_to_string(&header_path)
             .map_err(|e| format!("read {}: {e}", header_path.display()))?;
@@ -1519,8 +1652,8 @@ fn all_wave3_c11_headers_match_rust_mirrors() -> Result<(), String> {
         layouts.len()
     );
     assert!(
-        offset_checks >= 70,
-        "expected >= 70 Wave 3 offset checks, got {offset_checks}"
+        offset_checks >= 95,
+        "expected >= 95 Wave 3 offset checks, got {offset_checks}"
     );
     Ok(())
 }

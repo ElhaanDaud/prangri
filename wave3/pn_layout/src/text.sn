@@ -1,0 +1,287 @@
+pub struct Utf8Line256 {
+    bytes: [U8; 256],
+    len: U32,
+}
+
+pub struct Utf8Step {
+    codepoint: U32,
+    byte_len: U32,
+    valid: Bool,
+}
+
+pub struct OffsetResult {
+    found: Bool,
+    offset: U32,
+}
+
+pub struct WrapSpans32 {
+    count: U32,
+    starts: [U32; 32],
+    ends: [U32; 32],
+}
+
+pub const MAX_LINE_BYTES: U32 = 256
+
+pub const MAX_WRAP_SPANS: U32 = 32
+
+pub const PATH_MONOSPACE: U32 = 0
+
+pub const PATH_SHAPED_COMPLEX: U32 = 1
+
+pub fn line_new() -> Utf8Line256 ! {} {
+    Utf8Line256 { bytes: [0; 256], len: 0 }
+}
+
+pub fn line_push_byte(l: &mut Utf8Line256, b: U8) -> Bool ! {} {
+    if l.len >= MAX_LINE_BYTES {
+        return false
+    }
+    let idx: U32 = l.len
+    l.bytes[idx] = b
+    l.len = idx + 1
+    true
+}
+
+pub fn decode_utf8_at(l: &Utf8Line256, byte_idx: U32) -> Utf8Step ! {} {
+    if byte_idx >= l.len {
+        return Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+    }
+    let b0: U32 = l.bytes[byte_idx]
+    if b0 < 128 {
+        return Utf8Step { codepoint: b0, byte_len: 1, valid: true }
+    }
+    if b0 >= 194 && b0 <= 223 {
+        if byte_idx + 1 >= l.len {
+            return Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+        }
+        let b1: U32 = l.bytes[byte_idx + 1]
+        if b1 < 128 || b1 > 191 {
+            return Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+        }
+        let cp: U32 = (b0 - 192) * 64 + b1 - 128
+        return Utf8Step { codepoint: cp, byte_len: 2, valid: true }
+    }
+    if b0 >= 224 && b0 <= 239 {
+        if byte_idx + 2 >= l.len {
+            return Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+        }
+        let b1: U32 = l.bytes[byte_idx + 1]
+        let b2: U32 = l.bytes[byte_idx + 2]
+        if b1 < 128 || b1 > 191 || b2 < 128 || b2 > 191 {
+            return Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+        }
+        let cp: U32 = (b0 - 224) * 4096 + (b1 - 128) * 64 + b2 - 128
+        if cp < 2048 || cp >= 55296 && cp <= 57343 {
+            return Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+        }
+        return Utf8Step { codepoint: cp, byte_len: 3, valid: true }
+    }
+    if b0 >= 240 && b0 <= 244 {
+        if byte_idx + 3 >= l.len {
+            return Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+        }
+        let b1: U32 = l.bytes[byte_idx + 1]
+        let b2: U32 = l.bytes[byte_idx + 2]
+        let b3: U32 = l.bytes[byte_idx + 3]
+        if b1 < 128 || b1 > 191 || b2 < 128 || b2 > 191 || b3 < 128 || b3 > 191 {
+            return Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+        }
+        let cp: U32 = (b0 - 240) * 262144 + (b1 - 128) * 4096 + (b2 - 128) * 64 + b3 - 128
+        if cp < 65536 || cp > 1114111 {
+            return Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+        }
+        return Utf8Step { codepoint: cp, byte_len: 4, valid: true }
+    }
+    Utf8Step { codepoint: 0, byte_len: 0, valid: false }
+}
+
+pub fn byte_to_char_offset(l: &Utf8Line256, byte_off: U32) -> OffsetResult ! {} {
+    if byte_off > l.len {
+        return OffsetResult { found: false, offset: 0 }
+    }
+    let idx: U32 = 0
+    let chars: U32 = 0
+    while idx < l.len {
+        if idx == byte_off {
+            return OffsetResult { found: true, offset: chars }
+        }
+        let st = decode_utf8_at(l, idx)
+        if !st.valid {
+            return OffsetResult { found: false, offset: 0 }
+        }
+        if byte_off > idx && byte_off < idx + st.byte_len {
+            return OffsetResult { found: false, offset: 0 }
+        }
+        idx += st.byte_len
+        chars += 1
+    }
+    if idx == byte_off {
+        OffsetResult { found: true, offset: chars }
+    } else {
+        OffsetResult { found: false, offset: 0 }
+    }
+}
+
+pub fn char_to_byte_offset(l: &Utf8Line256, char_off: U32) -> OffsetResult ! {} {
+    if char_off == 0 {
+        return OffsetResult { found: true, offset: 0 }
+    }
+    let idx: U32 = 0
+    let chars: U32 = 0
+    while idx < l.len {
+        if chars == char_off {
+            return OffsetResult { found: true, offset: idx }
+        }
+        let st = decode_utf8_at(l, idx)
+        if !st.valid {
+            return OffsetResult { found: false, offset: 0 }
+        }
+        idx += st.byte_len
+        chars += 1
+    }
+    if chars == char_off {
+        OffsetResult { found: true, offset: l.len }
+    } else {
+        OffsetResult { found: false, offset: 0 }
+    }
+}
+
+pub fn byte_to_utf16_offset(l: &Utf8Line256, byte_off: U32) -> OffsetResult ! {} {
+    if byte_off > l.len {
+        return OffsetResult { found: false, offset: 0 }
+    }
+    let idx: U32 = 0
+    let units: U32 = 0
+    while idx < l.len {
+        if idx == byte_off {
+            return OffsetResult { found: true, offset: units }
+        }
+        let st = decode_utf8_at(l, idx)
+        if !st.valid {
+            return OffsetResult { found: false, offset: 0 }
+        }
+        if byte_off > idx && byte_off < idx + st.byte_len {
+            return OffsetResult { found: false, offset: 0 }
+        }
+        let u_step: U32 = if st.codepoint >= 65536 {
+            2
+        } else {
+            1
+        }
+        idx += st.byte_len
+        units += u_step
+    }
+    if idx == byte_off {
+        OffsetResult { found: true, offset: units }
+    } else {
+        OffsetResult { found: false, offset: 0 }
+    }
+}
+
+pub fn utf16_to_byte_offset(l: &Utf8Line256, u16_off: U32) -> OffsetResult ! {} {
+    let idx: U32 = 0
+    let units: U32 = 0
+    while idx < l.len {
+        if units == u16_off {
+            return OffsetResult { found: true, offset: idx }
+        }
+        let st = decode_utf8_at(l, idx)
+        if !st.valid {
+            return OffsetResult { found: false, offset: 0 }
+        }
+        let u_step: U32 = if st.codepoint >= 65536 {
+            2
+        } else {
+            1
+        }
+        units += u_step
+        if units > u16_off {
+            return OffsetResult { found: false, offset: 0 }
+        }
+        idx += st.byte_len
+    }
+    if units == u16_off {
+        OffsetResult { found: true, offset: l.len }
+    } else {
+        OffsetResult { found: false, offset: 0 }
+    }
+}
+
+pub fn display_cell_width(code: U32) -> U32 ! {} {
+    if code < 32 || code >= 127 && code <= 159 || code == 8205 || code >= 768 && code <= 879 {
+        return 0
+    }
+    let is_wide_cjk = code >= 11904 && code <= 40959 || code >= 44032 && code <= 55215
+    let is_wide_compat = code >= 63744 && code <= 64255 || code >= 65281 && code <= 65376
+    if is_wide_cjk || is_wide_compat || code >= 126976 {
+        2
+    } else {
+        1
+    }
+}
+
+pub fn classify_line(l: &Utf8Line256) -> U32 ! {} {
+    let idx: U32 = 0
+    while idx < l.len {
+        let st = decode_utf8_at(l, idx)
+        if !st.valid {
+            return PATH_MONOSPACE
+        }
+        let c = st.codepoint
+        let c_comb = c >= 768 && c <= 879
+        let c_rtl = c >= 1424 && c <= 2303
+        let c_zwj = c == 8205
+        let c_cjk = c >= 11904 && c <= 40959 || c >= 44032 && c <= 55215
+        let c_compat = c >= 63744 && c <= 64255 || c >= 64285 && c <= 65279
+        let c_fw = c >= 65281 && c <= 65376
+        if c_comb || c_rtl || c_zwj || c_cjk || c_compat || c_fw || c >= 126976 {
+            return PATH_SHAPED_COMPLEX
+        }
+        idx += st.byte_len
+    }
+    PATH_MONOSPACE
+}
+
+pub fn wrap_line_cells(l: &Utf8Line256, max_cols: U32) -> WrapSpans32 ! {} {
+    let out = WrapSpans32 { count: 0, starts: [0; 32], ends: [0; 32] }
+    if l.len == 0 {
+        out.count = 1
+        out.starts[0] = 0
+        out.ends[0] = 0
+        return out
+    }
+    let cap: U32 = if max_cols == 0 {
+        1
+    } else {
+        max_cols
+    }
+    let start: U32 = 0
+    let col: U32 = 0
+    let idx: U32 = 0
+    while idx < l.len {
+        let st = decode_utf8_at(l, idx)
+        if !st.valid {
+            return out
+        }
+        let w = display_cell_width(st.codepoint)
+        if col > 0 && col + w > cap {
+            if out.count < MAX_WRAP_SPANS {
+                let sidx = out.count
+                out.starts[sidx] = start
+                out.ends[sidx] = idx
+                out.count = sidx + 1
+            }
+            start = idx
+            col = 0
+        }
+        col += w
+        idx += st.byte_len
+    }
+    if out.count < MAX_WRAP_SPANS {
+        let sidx = out.count
+        out.starts[sidx] = start
+        out.ends[sidx] = l.len
+        out.count = sidx + 1
+    }
+    out
+}

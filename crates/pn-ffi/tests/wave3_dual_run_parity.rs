@@ -1,11 +1,19 @@
 //! Live dual-run parity tests comparing linked Wave 3 Shulni packages
-//! (`wave3/pn_seam`, `wave3/pn_core`, `wave3/pn_widgets`) against the pure-Rust oracle crates.
+//! (`wave3/pn_seam`, `wave3/pn_core`, `wave3/pn_widgets`, `wave3/pn_layout`)
+//! against the pure-Rust oracle crates.
 
 #![cfg(feature = "link-wave3")]
 
 use pn_core::{NormalizedTileGrid, OverlayDispatcher, OverlayEntry, OverlayLayer, Rect, TileSlot};
-use pn_ffi::wave3::{SrxArrU8_16, core as sn_core, seam as sn_seam, widgets as sn_widgets};
-use pn_layout::{OwnerId, SignalGraph};
+use pn_ffi::wave3::{
+    SrxArrU8_16, SrxArrU32_8, SrxSplitRect, core as sn_core, layout as sn_layout, seam as sn_seam,
+    widgets as sn_widgets,
+};
+use pn_layout::{
+    ByteOffset, CharOffset, FlexDirection, HeightIndex, LineRenderPath, OwnerId, SignalGraph,
+    Utf16UnitOffset, byte_to_char_offset, byte_to_utf16_offset, char_to_byte_offset, classify_line,
+    display_cell_width, split_pane_rects, utf16_to_byte_offset, wrap_line_cells,
+};
 use pn_sbc::{PaneId, WorkspaceKind};
 use pn_seam::{FrameArena, IntentQueue, MAX_INTENT_QUEUE, PaneEpochArena, UiIntent};
 use pn_widgets::{
@@ -421,4 +429,166 @@ fn rollback_dual_run_soak_across_all_three_wave3_packages() -> Result<(), Box<dy
     }
     assert_eq!(mismatches, 0);
     Ok(())
+}
+
+#[test]
+fn pn_layout_dual_run_matches_rust_oracle() {
+    assert_eq!(sn_layout::ver_surf_36_text_verify(), 1);
+    assert_eq!(sn_layout::ver_surf_36_heights_verify(), 1);
+    assert_eq!(sn_layout::g12_flex_split_verify(), 1);
+
+    let samples = ["hello", "A🚀日", "a\u{0301}b", "مرحبا", "한글 test"];
+    for sample in &samples {
+        let mut s_line = sn_layout::line_new();
+        for &b in sample.as_bytes() {
+            assert!(sn_layout::line_push_byte(&mut s_line, b));
+        }
+        let expected_path = match classify_line(sample) {
+            LineRenderPath::MonospaceGlyphGrid => 0u32,
+            LineRenderPath::ShapedComplex => 1u32,
+        };
+        assert_eq!(sn_layout::classify_line(&s_line), expected_path);
+
+        for byte_off in 0..=sample.len() {
+            let r_ch = byte_to_char_offset(sample, ByteOffset(byte_off));
+            let s_ch = sn_layout::byte_to_char_offset(&s_line, byte_off as u32);
+            assert_eq!(s_ch.found != 0, r_ch.is_some());
+            if let Some(c) = r_ch {
+                assert_eq!(s_ch.offset as usize, c.0);
+            }
+
+            let r_u16 = byte_to_utf16_offset(sample, ByteOffset(byte_off));
+            let s_u16 = sn_layout::byte_to_utf16_offset(&s_line, byte_off as u32);
+            assert_eq!(s_u16.found != 0, r_u16.is_some());
+            if let Some(u) = r_u16 {
+                assert_eq!(s_u16.offset as usize, u.0);
+            }
+        }
+
+        let max_chars = sample.chars().count();
+        for ch_off in 0..=(max_chars + 1) {
+            let r_b = char_to_byte_offset(sample, CharOffset(ch_off));
+            let s_b = sn_layout::char_to_byte_offset(&s_line, ch_off as u32);
+            assert_eq!(s_b.found != 0, r_b.is_some());
+            if let Some(b) = r_b {
+                assert_eq!(s_b.offset as usize, b.0);
+            }
+        }
+
+        let max_u16 = sample.encode_utf16().count();
+        for u16_off in 0..=(max_u16 + 1) {
+            let r_b = utf16_to_byte_offset(sample, Utf16UnitOffset(u16_off));
+            let s_b = sn_layout::utf16_to_byte_offset(&s_line, u16_off as u32);
+            assert_eq!(s_b.found != 0, r_b.is_some());
+            if let Some(b) = r_b {
+                assert_eq!(s_b.offset as usize, b.0);
+            }
+        }
+
+        for ch in sample.chars() {
+            assert_eq!(
+                sn_layout::display_cell_width(ch as u32),
+                display_cell_width(ch)
+            );
+        }
+
+        for max_cols in [1u32, 3, 4, 8] {
+            let r_spans = wrap_line_cells(sample, max_cols);
+            let s_spans = sn_layout::wrap_line_cells(&s_line, max_cols);
+            assert_eq!(s_spans.count as usize, r_spans.len());
+            for (i, &(rs, re)) in r_spans.iter().enumerate() {
+                assert_eq!(s_spans.starts.data[i] as usize, rs);
+                assert_eq!(s_spans.ends.data[i] as usize, re);
+            }
+        }
+    }
+
+    // HeightIndex parity (including zero-height lines and past-end visible_range)
+    let heights = [20u32, 0, 10, 30, 0, 0, 15, 25];
+    let r_hi = HeightIndex::from_line_heights(&heights);
+    let mut s_hi = sn_layout::height_index_new();
+    for &h in &heights {
+        assert!(sn_layout::height_index_push(&mut s_hi, h));
+    }
+    assert_eq!(sn_layout::height_index_total(&s_hi), r_hi.total_height_px());
+    for line in 0..=(heights.len() + 1) {
+        let r_y = r_hi.y_of_line(line);
+        let s_y = sn_layout::height_index_y_of_line(&s_hi, line as u32);
+        assert_eq!(s_y.found != 0, r_y.is_some());
+        if let Some(y) = r_y {
+            assert_eq!(s_y.offset, y);
+        }
+    }
+    for y_px in 0..=105u32 {
+        let r_hit = r_hi.line_at_y(y_px);
+        let s_hit = sn_layout::height_index_line_at_y(&s_hi, y_px);
+        assert_eq!(s_hit.found != 0, r_hit.is_some());
+        if let Some((li, off)) = r_hit {
+            assert_eq!((s_hit.line_idx as usize, s_hit.offset_in_line), (li, off));
+        }
+    }
+    for (scroll, vh) in [(0u32, 25u32), (15, 20), (20, 0), (100, 50), (0, 200)] {
+        let r_vr = r_hi.visible_range(scroll, vh);
+        let s_vr = sn_layout::height_index_visible_range(&s_hi, scroll, vh);
+        assert_eq!(
+            (s_vr.start as usize, s_vr.end as usize),
+            (r_vr.start, r_vr.end)
+        );
+    }
+
+    // 2-, 3-, and 4-pane integer split parity
+    struct SplitCase<'a> {
+        iw: &'a [u32],
+        fw: &'a [f32],
+        dir: FlexDirection,
+        is_col: bool,
+        gap: u32,
+    }
+    let cases = [
+        SplitCase {
+            iw: &[300, 700],
+            fw: &[0.3, 0.7],
+            dir: FlexDirection::Row,
+            is_col: false,
+            gap: 8,
+        },
+        SplitCase {
+            iw: &[250, 500, 250],
+            fw: &[0.25, 0.5, 0.25],
+            dir: FlexDirection::Row,
+            is_col: false,
+            gap: 4,
+        },
+        SplitCase {
+            iw: &[100, 200, 300, 400],
+            fw: &[0.1, 0.2, 0.3, 0.4],
+            dir: FlexDirection::Column,
+            is_col: true,
+            gap: 6,
+        },
+    ];
+    for case in cases {
+        let r_rects = split_pane_rects(Rect::new(10, 20, 640, 480), case.dir, case.fw, case.gap);
+        let mut w_data = [0u32; 8];
+        w_data[..case.iw.len()].copy_from_slice(case.iw);
+        let s_out = sn_layout::split_pane_rects_8(
+            SrxSplitRect {
+                x: 10,
+                y: 20,
+                width: 640,
+                height: 480,
+            },
+            case.is_col,
+            SrxArrU32_8 { data: w_data },
+            case.iw.len() as u32,
+            case.gap,
+        );
+        assert_eq!(s_out.count as usize, r_rects.len());
+        for (i, rr) in r_rects.iter().enumerate() {
+            assert_eq!(s_out.x.data[i], rr.x);
+            assert_eq!(s_out.y.data[i], rr.y);
+            assert_eq!(s_out.width.data[i], rr.width);
+            assert_eq!(s_out.height.data[i], rr.height);
+        }
+    }
 }

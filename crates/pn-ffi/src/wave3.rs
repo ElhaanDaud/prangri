@@ -1,5 +1,6 @@
 //! C11 ABI mirrors and optional safe wrappers over Wave 3 Shulni packages
-//! (`wave3/pn_seam`, `wave3/pn_core`, and `wave3/pn_widgets`, linked under `--features link-wave3`).
+//! (`wave3/pn_seam`, `wave3/pn_core`, `wave3/pn_widgets`, and `wave3/pn_layout`,
+//! linked under `--features link-wave3`).
 
 use ::core::mem::{offset_of, size_of};
 
@@ -83,6 +84,24 @@ pub struct SrxArrI32_32 {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct SrxArrU32_129 {
     pub data: [u32; 129],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxArrI32_8 {
+    pub data: [i32; 8],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxArrU32_8 {
+    pub data: [u32; 8],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxArrU8_256 {
+    pub data: [u8; 256],
 }
 
 // ---------------------------------------------------------------------------
@@ -308,6 +327,88 @@ pub struct SrxVirtualViewport128 {
     pub viewport_h_px: u32,
 }
 
+// ---------------------------------------------------------------------------
+// wave3/pn_layout
+// ---------------------------------------------------------------------------
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxSplitRect {
+    pub x: i32,
+    pub y: i32,
+    pub width: u32,
+    pub height: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxSplitOut8 {
+    pub count: u32,
+    pub x: SrxArrI32_8,
+    pub y: SrxArrI32_8,
+    pub width: SrxArrU32_8,
+    pub height: SrxArrU32_8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxHeightIndex128 {
+    pub line_count: u32,
+    pub prefix: SrxArrU32_129,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxHeightOffset {
+    pub found: u8,
+    pub offset: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxLineAtYResult {
+    pub found: u8,
+    pub line_idx: u32,
+    pub offset_in_line: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxLineRange {
+    pub start: u32,
+    pub end: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxUtf8Line256 {
+    pub bytes: SrxArrU8_256,
+    pub len: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxUtf8Step {
+    pub codepoint: u32,
+    pub byte_len: u32,
+    pub valid: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxOffsetResult {
+    pub found: u8,
+    pub offset: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxWrapSpans32 {
+    pub count: u32,
+    pub starts: SrxArrU32_32,
+    pub ends: SrxArrU32_32,
+}
+
 const _: () = {
     // Array wrappers
     assert!(size_of::<SrxArrU8_4096>() == 4096);
@@ -323,6 +424,9 @@ const _: () = {
     assert!(size_of::<SrxArrU32_32>() == 128);
     assert!(size_of::<SrxArrI32_32>() == 128);
     assert!(size_of::<SrxArrU32_129>() == 516);
+    assert!(size_of::<SrxArrI32_8>() == 32);
+    assert!(size_of::<SrxArrU32_8>() == 32);
+    assert!(size_of::<SrxArrU8_256>() == 256);
 
     // wave3/pn_seam
     assert!(size_of::<SrxFrameSlab4096>() == 4116);
@@ -368,6 +472,21 @@ const _: () = {
     assert!(size_of::<SrxThumbRect>() == 16);
     assert!(size_of::<SrxVirtualViewport128>() == 528);
     assert!(offset_of!(SrxVirtualViewport128, scroll_y_px) == 520);
+
+    // wave3/pn_layout
+    assert!(size_of::<SrxSplitRect>() == 16);
+    assert!(size_of::<SrxSplitOut8>() == 132);
+    assert!(offset_of!(SrxSplitOut8, width) == 68);
+    assert!(size_of::<SrxHeightIndex128>() == 520);
+    assert!(size_of::<SrxHeightOffset>() == 8);
+    assert!(size_of::<SrxLineAtYResult>() == 12);
+    assert!(size_of::<SrxLineRange>() == 8);
+    assert!(size_of::<SrxUtf8Line256>() == 260);
+    assert!(offset_of!(SrxUtf8Line256, len) == 256);
+    assert!(size_of::<SrxUtf8Step>() == 12);
+    assert!(size_of::<SrxOffsetResult>() == 8);
+    assert!(size_of::<SrxWrapSpans32>() == 260);
+    assert!(offset_of!(SrxWrapSpans32, ends) == 132);
 };
 
 #[cfg(feature = "link-wave3")]
@@ -504,6 +623,47 @@ unsafe extern "C" {
     fn sn_widgets_viewport_verify() -> u32;
     fn sn_widgets_diff_verify() -> u32;
     fn sn_widgets_palette_verify() -> u32;
+
+    // wave3/pn_layout
+    fn sn_flex__split_pane_rects_8(
+        container: SrxSplitRect,
+        is_col: u8,
+        weights: SrxArrU32_8,
+        count: u32,
+        gap_px: u32,
+    ) -> SrxSplitOut8;
+
+    fn sn_heights__height_index_new() -> SrxHeightIndex128;
+    fn sn_heights__height_index_push(idx: *mut SrxHeightIndex128, height_px: u32) -> u8;
+    fn sn_heights__height_index_total(idx: *const SrxHeightIndex128) -> u32;
+    fn sn_heights__height_index_y_of_line(
+        idx: *const SrxHeightIndex128,
+        line: u32,
+    ) -> SrxHeightOffset;
+    fn sn_heights__height_index_line_at_y(
+        idx: *const SrxHeightIndex128,
+        y_px: u32,
+    ) -> SrxLineAtYResult;
+    fn sn_heights__height_index_visible_range(
+        idx: *const SrxHeightIndex128,
+        scroll_y_px: u32,
+        viewport_h_px: u32,
+    ) -> SrxLineRange;
+
+    fn sn_text__line_new() -> SrxUtf8Line256;
+    fn sn_text__line_push_byte(l: *mut SrxUtf8Line256, b: u8) -> u8;
+    fn sn_text__decode_utf8_at(l: *const SrxUtf8Line256, byte_idx: u32) -> SrxUtf8Step;
+    fn sn_text__byte_to_char_offset(l: *const SrxUtf8Line256, byte_off: u32) -> SrxOffsetResult;
+    fn sn_text__char_to_byte_offset(l: *const SrxUtf8Line256, char_off: u32) -> SrxOffsetResult;
+    fn sn_text__byte_to_utf16_offset(l: *const SrxUtf8Line256, byte_off: u32) -> SrxOffsetResult;
+    fn sn_text__utf16_to_byte_offset(l: *const SrxUtf8Line256, u16_off: u32) -> SrxOffsetResult;
+    fn sn_text__display_cell_width(code: u32) -> u32;
+    fn sn_text__classify_line(l: *const SrxUtf8Line256) -> u32;
+    fn sn_text__wrap_line_cells(l: *const SrxUtf8Line256, max_cols: u32) -> SrxWrapSpans32;
+
+    fn sn_layout_ver_surf_36_text_verify() -> u32;
+    fn sn_layout_ver_surf_36_heights_verify() -> u32;
+    fn sn_layout_g12_flex_split_verify() -> u32;
 }
 
 /// Safe Rust wrappers over `wave3/pn_seam` (`libprangri_wave3.a`).
@@ -1047,6 +1207,182 @@ pub mod widgets {
         #[allow(unsafe_code)]
         unsafe {
             sn_widgets_palette_verify()
+        }
+    }
+}
+
+/// Safe Rust wrappers over `wave3/pn_layout` (`libprangri_wave3.a`).
+#[cfg(feature = "link-wave3")]
+pub mod layout {
+    use super::*;
+
+    pub fn split_pane_rects_8(
+        container: SrxSplitRect,
+        is_col: bool,
+        weights: SrxArrU32_8,
+        count: u32,
+        gap_px: u32,
+    ) -> SrxSplitOut8 {
+        // SAFETY: Pure value function matching `pn_layout.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_flex__split_pane_rects_8(container, u8::from(is_col), weights, count, gap_px)
+        }
+    }
+
+    pub fn height_index_new() -> SrxHeightIndex128 {
+        // SAFETY: Pure value constructor matching `pn_layout.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_heights__height_index_new()
+        }
+    }
+
+    pub fn height_index_push(idx: &mut SrxHeightIndex128, height_px: u32) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_heights__height_index_push(idx, height_px) != 0
+        }
+    }
+
+    pub fn height_index_total(idx: &SrxHeightIndex128) -> u32 {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_heights__height_index_total(idx)
+        }
+    }
+
+    pub fn height_index_y_of_line(idx: &SrxHeightIndex128, line: u32) -> SrxHeightOffset {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_heights__height_index_y_of_line(idx, line)
+        }
+    }
+
+    pub fn height_index_line_at_y(idx: &SrxHeightIndex128, y_px: u32) -> SrxLineAtYResult {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_heights__height_index_line_at_y(idx, y_px)
+        }
+    }
+
+    pub fn height_index_visible_range(
+        idx: &SrxHeightIndex128,
+        scroll_y_px: u32,
+        viewport_h_px: u32,
+    ) -> SrxLineRange {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_heights__height_index_visible_range(idx, scroll_y_px, viewport_h_px)
+        }
+    }
+
+    pub fn line_new() -> SrxUtf8Line256 {
+        // SAFETY: Pure value constructor matching `pn_layout.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__line_new()
+        }
+    }
+
+    pub fn line_push_byte(line: &mut SrxUtf8Line256, byte: u8) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__line_push_byte(line, byte) != 0
+        }
+    }
+
+    pub fn decode_utf8_at(line: &SrxUtf8Line256, byte_idx: u32) -> SrxUtf8Step {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__decode_utf8_at(line, byte_idx)
+        }
+    }
+
+    pub fn byte_to_char_offset(line: &SrxUtf8Line256, byte_off: u32) -> SrxOffsetResult {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__byte_to_char_offset(line, byte_off)
+        }
+    }
+
+    pub fn char_to_byte_offset(line: &SrxUtf8Line256, char_off: u32) -> SrxOffsetResult {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__char_to_byte_offset(line, char_off)
+        }
+    }
+
+    pub fn byte_to_utf16_offset(line: &SrxUtf8Line256, byte_off: u32) -> SrxOffsetResult {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__byte_to_utf16_offset(line, byte_off)
+        }
+    }
+
+    pub fn utf16_to_byte_offset(line: &SrxUtf8Line256, u16_off: u32) -> SrxOffsetResult {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__utf16_to_byte_offset(line, u16_off)
+        }
+    }
+
+    pub fn display_cell_width(code: u32) -> u32 {
+        // SAFETY: Pure value function matching `pn_layout.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__display_cell_width(code)
+        }
+    }
+
+    pub fn classify_line(line: &SrxUtf8Line256) -> u32 {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__classify_line(line)
+        }
+    }
+
+    pub fn wrap_line_cells(line: &SrxUtf8Line256, max_cols: u32) -> SrxWrapSpans32 {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_text__wrap_line_cells(line, max_cols)
+        }
+    }
+
+    pub fn ver_surf_36_text_verify() -> u32 {
+        // SAFETY: Self-contained verification function with no pointer arguments.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_layout_ver_surf_36_text_verify()
+        }
+    }
+
+    pub fn ver_surf_36_heights_verify() -> u32 {
+        // SAFETY: Self-contained verification function with no pointer arguments.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_layout_ver_surf_36_heights_verify()
+        }
+    }
+
+    pub fn g12_flex_split_verify() -> u32 {
+        // SAFETY: Self-contained verification function with no pointer arguments.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_layout_g12_flex_split_verify()
         }
     }
 }

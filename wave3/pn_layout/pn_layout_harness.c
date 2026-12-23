@@ -1,0 +1,82 @@
+#include <stdio.h>
+#include "pn_layout.h"
+
+int main(void) {
+    /* Self-verifying Shulni package entry points */
+    if (sn_layout_ver_surf_36_text_verify() != 1u) {
+        fprintf(stderr, "layout_ver_surf_36_text_verify failed\n");
+        return 1;
+    }
+    if (sn_layout_ver_surf_36_heights_verify() != 1u) {
+        fprintf(stderr, "layout_ver_surf_36_heights_verify failed\n");
+        return 1;
+    }
+    if (sn_layout_g12_flex_split_verify() != 1u) {
+        fprintf(stderr, "layout_g12_flex_split_verify failed\n");
+        return 1;
+    }
+
+    /* Direct C11 host calls on UTF-8 text offsets, classification, and wrapping */
+    srx_text__Utf8Line256_t line = sn_text__line_new();
+    const uint8_t sample[] = {'A', 0xF0u, 0x9Fu, 0x9Au, 0x80u, 0xE6u, 0x97u, 0xA5u};
+    for (uint32_t i = 0u; i < 8u; i++) {
+        if (sn_text__line_push_byte(&line, sample[i]) == 0u) {
+            fprintf(stderr, "line_push_byte failed\n");
+            return 1;
+        }
+    }
+    if (sn_text__classify_line(&line) != 1u) {
+        fprintf(stderr, "classify_line mismatch\n");
+        return 1;
+    }
+    if (sn_text__display_cell_width(0x65E5u) != 2u || sn_text__display_cell_width(0x0301u) != 0u) {
+        fprintf(stderr, "display_cell_width mismatch\n");
+        return 1;
+    }
+    srx_text__OffsetResult_t split = sn_text__utf16_to_byte_offset(&line, 2u);
+    srx_text__OffsetResult_t ok_u16 = sn_text__utf16_to_byte_offset(&line, 3u);
+    if (split.found != 0u || ok_u16.found == 0u || ok_u16.offset != 5u) {
+        fprintf(stderr, "utf16_to_byte_offset surrogate guard mismatch\n");
+        return 1;
+    }
+    srx_text__WrapSpans32_t spans = sn_text__wrap_line_cells(&line, 3u);
+    if (spans.count != 2u || spans.starts.data[0] != 0u || spans.ends.data[0] != 5u ||
+        spans.starts.data[1] != 5u || spans.ends.data[1] != 8u) {
+        fprintf(stderr, "wrap_line_cells mismatch\n");
+        return 1;
+    }
+
+    /* Direct C11 host calls on HeightIndex128 */
+    srx_heights__HeightIndex128_t hi = sn_heights__height_index_new();
+    const uint32_t hs[] = {20u, 0u, 10u, 30u};
+    for (uint32_t i = 0u; i < 4u; i++) {
+        if (sn_heights__height_index_push(&hi, hs[i]) == 0u) {
+            fprintf(stderr, "height_index_push failed\n");
+            return 1;
+        }
+    }
+    srx_heights__LineAtYResult_t hit = sn_heights__height_index_line_at_y(&hi, 20u);
+    if (sn_heights__height_index_total(&hi) != 60u ||
+        hit.found == 0u || hit.line_idx != 2u || hit.offset_in_line != 0u) {
+        fprintf(stderr, "height_index_line_at_y zero-height mismatch\n");
+        return 1;
+    }
+    srx_heights__LineRange_t vr = sn_heights__height_index_visible_range(&hi, 15u, 20u);
+    if (vr.start != 0u || vr.end != 4u) {
+        fprintf(stderr, "height_index_visible_range mismatch\n");
+        return 1;
+    }
+
+    /* Direct C11 host calls on SplitOut8 (3-pane split with gap=4) */
+    srx_flex__SplitRect_t rect = {0, 0, 1008u, 600u};
+    srx_arr_u32_8_t w = {{250u, 500u, 250u, 0u}};
+    srx_flex__SplitOut8_t out = sn_flex__split_pane_rects_8(rect, 0u, w, 3u, 4u);
+    if (out.count != 3u || out.width.data[0] != 250u || out.width.data[1] != 500u ||
+        out.width.data[2] != 250u || out.x.data[1] != 254 || out.x.data[2] != 758) {
+        fprintf(stderr, "split_pane_rects_8 mismatch\n");
+        return 1;
+    }
+
+    printf("OK wave3/pn_layout C11 UBSan parity passed\n");
+    return 0;
+}

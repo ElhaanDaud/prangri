@@ -1,0 +1,112 @@
+pub struct HeightIndex128 {
+    line_count: U32,
+    prefix: [U32; 129],
+}
+
+pub struct HeightOffset {
+    found: Bool,
+    offset: U32,
+}
+
+pub struct LineAtYResult {
+    found: Bool,
+    line_idx: U32,
+    offset_in_line: U32,
+}
+
+pub struct LineRange {
+    start: U32,
+    end: U32,
+}
+
+pub const MAX_HEIGHT_LINES: U32 = 128
+
+pub fn height_index_new() -> HeightIndex128 ! {} {
+    HeightIndex128 { line_count: 0, prefix: [0; 129] }
+}
+
+pub fn height_index_push(idx: &mut HeightIndex128, height_px: U32) -> Bool ! {} {
+    if idx.line_count >= MAX_HEIGHT_LINES {
+        return false
+    }
+    let cur_i = idx.line_count
+    let cur_u64: U64 = idx.prefix[cur_i]
+    let h_u64: U64 = height_px
+    let next_u64: U64 = cur_u64 + h_u64
+    let next: U32 = if next_u64 > 4294967295 {
+        4294967295
+    } else {
+        next_u64
+    }
+    idx.prefix[cur_i + 1] = next
+    idx.line_count = cur_i + 1
+    true
+}
+
+pub fn height_index_total(idx: &HeightIndex128) -> U32 ! {} {
+    idx.prefix[idx.line_count]
+}
+
+pub fn height_index_y_of_line(idx: &HeightIndex128, line: U32) -> HeightOffset ! {} {
+    if line >= idx.line_count {
+        return HeightOffset { found: false, offset: 0 }
+    }
+    HeightOffset { found: true, offset: idx.prefix[line] }
+}
+
+pub fn height_index_line_at_y(idx: &HeightIndex128, y_px: U32) -> LineAtYResult ! {} {
+    let n = idx.line_count
+    let total = idx.prefix[n]
+    if n == 0 || y_px >= total {
+        return LineAtYResult { found: false, line_idx: 0, offset_in_line: 0 }
+    }
+    let lo: U32 = 0
+    let hi: U32 = n
+    while lo + 1 < hi {
+        let mid: U32 = lo + (hi - lo) / 2
+        if idx.prefix[mid] <= y_px {
+            lo = mid
+        } else {
+            hi = mid
+        }
+    }
+    while lo < n && idx.prefix[lo + 1] <= y_px {
+        lo += 1
+    }
+    LineAtYResult { found: true, line_idx: lo, offset_in_line: y_px - idx.prefix[lo] }
+}
+
+pub fn height_index_visible_range(idx: &HeightIndex128, scroll_y_px: U32, viewport_h_px: U32) -> LineRange ! {} {
+    let n = idx.line_count
+    let total = idx.prefix[n]
+    if n == 0 || viewport_h_px == 0 || scroll_y_px >= total {
+        return LineRange { start: 0, end: 0 }
+    }
+    let sr = height_index_line_at_y(idx, scroll_y_px)
+    let start: U32 = if sr.found {
+        sr.line_idx
+    } else {
+        n
+    }
+    let s_u64: U64 = scroll_y_px
+    let v_u64: U64 = viewport_h_px
+    let sum_u64: U64 = s_u64 + v_u64
+    let end_y_u64: U64 = if sum_u64 > 4294967295 {
+        4294967294
+    } else {
+        sum_u64 - 1
+    }
+    let end_y: U32 = end_y_u64
+    let er = height_index_line_at_y(idx, end_y)
+    let end: U32 = if er.found {
+        let cand: U32 = er.line_idx + 1
+        if cand > n {
+            n
+        } else {
+            cand
+        }
+    } else {
+        n
+    }
+    LineRange { start: start, end: end }
+}

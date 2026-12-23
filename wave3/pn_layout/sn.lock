@@ -1,0 +1,28 @@
+schema_version = 1
+package_name = "pn_layout"
+package_version = "0.0.1"
+manifest_sha256 = "4ce785bdaca14787a927b143a482646b98b01379bc8efec17fcb19f68c822914"
+
+[[module]]
+name = "flex"
+path = "src/flex.sn"
+sha256 = "a12c7a74f2d048a1cdf273e558039acf9b49fdab9d136b2306a5f35752a34309"
+imports = []
+
+[[module]]
+name = "heights"
+path = "src/heights.sn"
+sha256 = "fcd17d8783eeb48a57caf0ebb5d099541699e333a92df46190b1ee6958eb1964"
+imports = []
+
+[[module]]
+name = "pn_layout"
+path = "src/lib.sn"
+sha256 = "06c7b1ca99197cc902005bc931a8fdfcaf571f3c71e0cc7da3baa707b6a18b01"
+imports = ["flex", "heights", "text"]
+
+[[module]]
+name = "text"
+path = "src/text.sn"
+sha256 = "7af1f8e5dbc809d2fa5355cda5ed77f6760e2bfa099b22fde153c3268c67d5d5"
+imports = []

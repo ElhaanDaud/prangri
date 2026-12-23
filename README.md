@@ -239,7 +239,8 @@ cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .
 | `wave3/pn_seam/` | First Wave 3 multi-module `sn.toml` package (`IntentRing256`, `FrameSlab4096`, `ObserverTable64` with `Handle<U64>`), deterministic `sn.lock`, tracked `abi/pn_seam.h`, and UBSan harness (`pn_seam_harness.c`). |
 | `wave3/pn_core/` | Second Wave 3 multi-module `sn.toml` package (`SignalGraph64`, `OverlayStack32`, `TvGrid16` SCC graph), deterministic `sn.lock`, tracked `abi/pn_core.h`, and UBSan harness (`pn_core_harness.c`). |
 | `wave3/pn_widgets/` | Third Wave 3 multi-module `sn.toml` package (`VirtualViewport128`, `UnifiedDiff64`, `Palette32` fuzzy scoring), deterministic `sn.lock`, tracked `abi/pn_widgets.h`, and UBSan harness (`pn_widgets_harness.c`). |
-| `crates/pn-ffi/` | Excluded `#![deny(unsafe_code)]` FFI leaf mirroring all ten Wave 2 and three Wave 3 C11 ABI headers with `size_of`/`offset_of!` parity, `ADR-0006` `os_leaf` contract, `catch_unwind` guard, opt-in `link-wave2`/`link-wave3` dual-run tests, and `pn-ffi-bench`. |
+| `wave3/pn_layout/` | Fourth Wave 3 multi-module `sn.toml` package (`VER-SURF-36` UTF-8/UTF-16 offsets, cell wrap, `HeightIndex128`, and `G12` `SplitOut8`), deterministic `sn.lock`, tracked `abi/pn_layout.h`, and UBSan harness (`pn_layout_harness.c`). |
+| `crates/pn-ffi/` | Excluded `#![deny(unsafe_code)]` FFI leaf mirroring all ten Wave 2 and four Wave 3 C11 ABI headers with `size_of`/`offset_of!` parity, `ADR-0006` `os_leaf`, `SRX_GUI_BACKEND` rollback switch, `catch_unwind` guard, opt-in `link-wave2`/`link-wave3` dual-run tests, `pn-wave3-soak`, and `pn-ffi-bench`. |
 | `crates/` | Ten temporary Rust bootstrap oracle crates and excluded `pn-site` build tooling (see [Crate Architecture](#crate-architecture) and [ADR-0003](./adr/0003-shulni-exclusive.md)). |
 
 ---
