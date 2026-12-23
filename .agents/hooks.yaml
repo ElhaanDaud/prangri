@@ -1,7 +1,15 @@
-prangri-flow:
-  PreToolUse:
-    - matcher: "run_command|write_file|edit_file"
-      hooks:
-        - type: command
-          command: "sh .githooks/pre-commit --check-only"
-          timeout: 15
+schema_version: 1
+pre_commit:
+  command: "cargo xtask hook pre-commit"
+pre_tool:
+  command: "cargo xtask hook pre-tool"
+rules_source: ".agents/rules/prangri.md"
+doors_source: ".agents/doors"
+projected_targets:
+  - "AGENTS.md"
+  - "GEMINI.md"
+  - ".claude/"
+  - ".codex/"
+  - ".cursor/"
+  - ".gemini/"
+  - ".opencode/"

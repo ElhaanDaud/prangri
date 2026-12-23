@@ -1,17 +1,17 @@
-# Canonical Prangri Agent Instructions (`.agents/`)
+# Prangri Agent Automation
 
-* **Author:** Sarvex ☠ Jatasra
-* **Version:** `0.0.1`
-* **Status:** Active
-* **Standard:** ASD-STE100 Issue 9
+This directory is the single source of truth for agent rules, front-door commands, and hook configs across all six supported coding-agent runtimes (`Claude Code`, `Codex`, `Cursor`, `Gemini CLI`, `OpenCode`, and `Antigravity`).
 
-This directory holds canonical rules, hooks, and task skills for agents working inside `SharbhDev/prangri`.
+## Layout
 
-| Path | Role |
-| :--- | :--- |
-| [rules/prangri.md](./rules/prangri.md) | Canonical Prangri rules mirror (license, namespace, ASD-STE100, Shulni boundary). |
-| [hooks.yaml](./hooks.yaml) | Best-effort `PreToolUse` UX guard configuration. |
-| [skills/worktree-commit/SKILL.md](./skills/worktree-commit/SKILL.md) | Dedicated worktree, SSH-signed commit, verify, push, and cleanup procedure. |
-| [skills/dossier-audit/SKILL.md](./skills/dossier-audit/SKILL.md) | Procedure for auditing or adding contemporary GUI toolkit dossiers. |
+* `.agents/rules/prangri.md` — canonical workspace rules projected to `AGENTS.md`, `GEMINI.md`, `.claude/rules/prangri.md`, and `.cursor/rules/prangri.mdc`.
+* `.agents/doors/*.md` — eight canonical workflow doors (`brainstorm`, `check`, `land`, `review`, `scout`, `ship`, `spec`, `start`).
+* `.agents/skills/*/SKILL.md` — projected door skills plus hand-authored `worktree-commit` and `dossier-audit` skills.
+* `.agents/hooks.yaml` — canonical hook declaration mapped to `cargo xtask hook`.
 
-All deterministic checks (`cargo test`, `clippy`, `UBSan`, `pg-diff`, `pg-site check`, `cargo-deny`) govern advisory cold-context review.
+## Sync Commands
+
+```sh
+cargo xtask agents render
+cargo xtask agents check
+```

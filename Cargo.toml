@@ -16,6 +16,7 @@ exclude = [
     "crates/pg-site",
     "crates/pg-arcade",
     "crates/pg-arcade-sys",
+    "crates/pg-xtask",
 ]
 
 [workspace.package]
@@ -23,6 +24,7 @@ version = "0.0.1"
 edition = "2024"
 rust-version = "1.92.0"
 license = "MIT"
+authors = ["Sarvex ☠ Jatasra <sarvex.jatasra@gmail.com>"]
 repository = "https://github.com/SharbhDev/prangri"
 
 [workspace.lints.rust]

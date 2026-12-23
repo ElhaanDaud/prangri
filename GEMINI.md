@@ -1,0 +1,54 @@
+# Prangri Workspace Rules
+
+* **Author:** Sarvex ☠ Jatasra
+* **Version:** `0.0.1`
+* **Status:** Active
+* **Standard:** ASD-STE100 Issue 9
+
+## 1. Product Posture and Layered Shulni Evolution
+
+* Build **Prangri (`pg`)** as the Left Wing GUI toolkit of the Sharbh Trinity (`Sharbh` center ADE, `Shulni` Right Wing language, `Prangri` Left Wing GUI toolkit).
+* Keep core code under the `MIT` license (`LICENSE`). Zero embedded commercial fees.
+* Allow only permissive Cargo dependencies (`MIT`, `Apache-2.0`, `BSD-2-Clause`, `BSD-3-Clause`, `ISC`, `Unlicense`, `CC0-1.0`, `Apache-2.0 WITH LLVM-exception`).
+* Do not copy copyleft (`GPL`, `AGPL`, `LGPL`, `MPL-2.0`, `EPL`), proprietary, or source-available code, prompts, shaders, fonts, or templates.
+* Keep the ten runtime crates zero-dependency and `#![forbid(unsafe_code)]` until upstream Shulni compiler prerequisites (`SN-PREREQ-1..3`) pass. Isolate future `.sn` C11 `extern "C"` and OS leaves inside one `#![deny(unsafe_code)]` crate (`pg-ffi`) per [ADR-0004](./adr/0004-shulni-evolution.md).
+* Keep **one authoritative implementation per module**: once a `.sn` module clears dual-run parity across all gates and rollback soak, delete the duplicate Rust logic immediately.
+* Never block Sharbh Track A (`v0.1.0`–`v0.4.0` on `gpui 0.3.x`).
+
+## 2. Canonical Verdict Tiers and Dossier Rules
+
+Assign exactly one verdict tier to each external toolkit in `dossiers/<slug>/README.md`:
+
+* **`Foundation`:** Selective permissive reuse, interim host, or clean-room architectural reference.
+* **`Supersede`:** Build clean-room pure-Rust / Shulni (`.sn`) replacement with lower footprint or stronger security boundaries.
+* **`Interop`:** Optional external target invoked out-of-process only.
+* **`Disqualified`:** Exclude from code, schema, font, or runtime linkage due to proprietary, copyleft, or commercial embedded fee terms.
+
+Every dossier MUST include: unique `# H1` title, ASD-STE100 header, multi-surface audit, `## How Prangri Surpasses or Uses This` (3 subsections), and all five frameworks (`SWOT Analysis`, `STRIDE Threat Model`, `Competitive Positioning and TCO`, `Jobs-to-be-Done, Personas, and Switching Costs`, `Failure-Mode and Effects Analysis (FMEA)`).
+
+## 3. Namespace, Brand, Automation, and Site Governance
+
+* Use `pg-*` for portable toolkit crates/types and `srx-*` for Sharbh host binaries and adapters ([ADR-0005](./adr/0005-namespace-and-governance.md)).
+* Standardize spelling to `Prangri` and `Shulni`. Confine classical mythology to origin/iconography sections.
+* Keep brand documentation inside `brand/DESIGN.md` and `brand/ICONOGRAPHY.md` (do not create `design/brand.md`). Keep `brand/themes/prangri.toml` synchronized with `brand/tokens.toml`.
+* Edit agent rules and doors strictly under `.agents/`; run `cargo xtask agents render` to project `AGENTS.md`, `GEMINI.md`, and Core 6 runtime files.
+* Run `cargo xtask docs check`, `cargo xtask plan check`, `cargo xtask agents check`, `cargo xtask gates check`, and `cargo xtask site check` before commits.
+* Run `pg-site check --repo .` as the self-enforcing governance gate: zero `.js`/`.mjs`/`.wasm`, zero broken links, unique `<title>`, valid acyclic `plan/` DAG, required ASD-STE100 headers, and brand token parity.
+* Tag every performance, memory, or bundle metric as **`Target`** or **`Measured (<hardware>, <command>)`**.
+* Restrict Mermaid diagrams to `flowchart TD` or `flowchart LR` with quoted short labels (`<= 30` chars LR / `<= 44` chars TD), no `<`, and no directives.
+
+## 4. ASD-STE100 Issue 9 Writing Standard
+
+* Write all docs, specs, ADRs, skills, CLI help text, and error messages in ASD-STE100 Issue 9 style.
+* Keep procedural sentences to 20 words and descriptive sentences to 25 words.
+* Use active voice and simple tenses. Remove contractions, idioms, filler verbs (`utilize`, `leverage`, `ensure`), and promotional adjectives.
+* Add `* **Author:**`, `* **Version:**`, `* **Status:**`, and `* **Standard:** ASD-STE100 Issue 9` to every authored Markdown doc.
+* Never commit copyrighted ASD-STE100 specification text or official ASD dictionary files.
+
+## 5. Git Worktree and Signing Rules
+
+* Follow SemVer from `VERSION` (`0.0.1`).
+* Use a dedicated worktree under `~/Knowledge/worktrees/prangri-<slug>` for every task branch.
+* Use repo-local identity `Sarvex ☠ Jatasra <sarvex.jatasra@gmail.com>`.
+* Keep SSH commit and tag signing enabled (`gpg.format=ssh`, `commit.gpgsign=true`). Never pass `--no-gpg-sign` or `--no-verify`.
+* Make atomic signed commits right after checks pass. Rebase on `origin/main`, push without force-push, and remove temporary worktrees once pushed.
