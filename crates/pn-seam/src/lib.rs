@@ -5,7 +5,14 @@
 pub mod arena;
 pub mod host;
 pub mod intent;
+pub mod posture;
 
 pub use arena::{AtlasSlab, AtlasStats, FrameArena, ObserverHandle, PaneEpochArena};
 pub use host::{RenderGuard, SeamHost, StepReport};
 pub use intent::{IntentQueue, MAX_INTENT_QUEUE, SeamError, UiIntent};
+pub use posture::{
+    AIRGAP_BADGE_LOCAL, AirgapBadgeState, AirgapReceiptPrompt, AirgapViewModel,
+    PROXIMITY_BADGE_ACTIVE, PROXIMITY_CONTROLLER_POWER_DISCLOSURE,
+    PROXIMITY_HOSTNAME_EXPOSURE_WARNING, PROXIMITY_OVERSIZE_FALLBACK_HINT, ProximityPairingSheet,
+    ProximityPostureView, ProximityViewModel, RadioAdvisory, sanitize_lane_b_text,
+};

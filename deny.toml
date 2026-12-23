@@ -32,6 +32,12 @@ deny = [
     { crate = "webkit2gtk-sys" },
     { crate = "fltk-sys" },
     { crate = "zlib-rs" },
+    { crate = "btleplug", reason = "Prangri ADR-0007 forbids BLE stacks in GUI toolkit crates." },
+    { crate = "bluer", reason = "Prangri ADR-0007 forbids BLE stacks in GUI toolkit crates." },
+    { crate = "libdbus-sys", reason = "GPL-2.0+ and Prangri ADR-0007 zero-BLE toolkit wall." },
+    { crate = "zbus", reason = "Prangri ADR-0007 keeps BlueZ IPC out-of-process in Track A srx-proximity." },
+    { crate = "objc2-core-bluetooth", reason = "Prangri ADR-0007 forbids CoreBluetooth linkage in GUI toolkit crates." },
+    { crate = "srx-pqc-sys", reason = "Prangri ADR-0007 forbids PQC archive linkage in GUI toolkit crates." },
 ]
 
 [sources]

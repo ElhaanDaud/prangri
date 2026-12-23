@@ -1,0 +1,256 @@
+//! Zero-BLE air-gap and proximity posture view models (`Prangri ADR-0007`).
+
+/// Semantic badge label displayed while `AirgapLocal` egress posture is active.
+pub const AIRGAP_BADGE_LOCAL: &str = "AIRGAP:LOCAL";
+
+/// Semantic badge label displayed while the out-of-process proximity worker is active.
+pub const PROXIMITY_BADGE_ACTIVE: &str = "BLE:ACTIVE";
+
+/// User disclosure warning about BLE Generic Access Device Name (`0x2A00`) exposure.
+pub const PROXIMITY_HOSTNAME_EXPOSURE_WARNING: &str =
+    "BLE GATT 0x2A00 may expose the OS device hostname to nearby scanners.";
+
+/// User disclosure explaining Bluetooth controller power state after worker shutdown.
+pub const PROXIMITY_CONTROLLER_POWER_DISCLOSURE: &str = "Stopping srx-proximity leaves the OS Bluetooth controller powered on; disable Bluetooth in OS settings if required.";
+
+/// Fallback CLI hint displayed for payloads exceeding the proximity transfer limit.
+pub const PROXIMITY_OVERSIZE_FALLBACK_HINT: &str = "srx bundle export --change <id>";
+
+/// Host egress posture reflected in air-gap UI views.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum AirgapBadgeState {
+    #[default]
+    AirgapLocal,
+    LanVpnMesh,
+    InternetRelay,
+}
+
+/// Host radio advisory reported by the Sharbh host daemon.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum RadioAdvisory {
+    Clear,
+    Active,
+    #[default]
+    Partial,
+}
+
+/// Pending offline export receipt confirmation displayed across `StranglerSeam`.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AirgapReceiptPrompt {
+    pub receipt_id: String,
+    pub issuer_key_id: String,
+    pub org_mdm_authorized: bool,
+    pub expires_in_secs: u64,
+}
+
+/// Semantic air-gap status payload rendered by `gpui` and `srx-sbc` hosts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct AirgapViewModel {
+    pub egress_state: AirgapBadgeState,
+    pub radio_advisory: RadioAdvisory,
+    pub badge_label: String,
+    pub lane_b_diff_sanitized: bool,
+    pub pending_receipt: Option<AirgapReceiptPrompt>,
+}
+
+impl AirgapViewModel {
+    /// Builds a view model from host egress and radio advisory posture.
+    pub fn from_posture(egress_state: AirgapBadgeState, radio_advisory: RadioAdvisory) -> Self {
+        let badge_label = match egress_state {
+            AirgapBadgeState::AirgapLocal => AIRGAP_BADGE_LOCAL.to_owned(),
+            AirgapBadgeState::LanVpnMesh => "LAN:MESH".to_owned(),
+            AirgapBadgeState::InternetRelay => "EGRESS:RELAY".to_owned(),
+        };
+        Self {
+            egress_state,
+            radio_advisory,
+            badge_label,
+            lane_b_diff_sanitized: true,
+            pending_receipt: None,
+        }
+    }
+}
+
+/// Proximity posture mirrored from the Sharbh host daemon (`ADR-0018`).
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum ProximityPostureView {
+    #[default]
+    Disabled,
+    PairedTeamDtn,
+    CarrierRelay,
+}
+
+/// Foreground manual pairing prompt shown only during explicit user pairing.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProximityPairingSheet {
+    pub peer_short_fingerprint: String,
+    pub session_ttl_secs: u64,
+    pub foreground_manual_only: bool,
+}
+
+/// Semantic proximity status payload rendered by `gpui` and `srx-sbc` hosts.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ProximityViewModel {
+    pub posture: ProximityPostureView,
+    pub radio_active: bool,
+    pub badge_label: String,
+    pub ttl_remaining_secs: u64,
+    pub hostname_exposure_warning: String,
+    pub controller_power_disclosure: String,
+    pub oversize_fallback_hint: String,
+    pub pairing_sheet: Option<ProximityPairingSheet>,
+}
+
+impl ProximityViewModel {
+    /// Returns the fail-closed disabled proximity view model.
+    pub fn disabled() -> Self {
+        Self {
+            posture: ProximityPostureView::Disabled,
+            radio_active: false,
+            badge_label: String::new(),
+            ttl_remaining_secs: 0,
+            hostname_exposure_warning: PROXIMITY_HOSTNAME_EXPOSURE_WARNING.to_owned(),
+            controller_power_disclosure: PROXIMITY_CONTROLLER_POWER_DISCLOSURE.to_owned(),
+            oversize_fallback_hint: PROXIMITY_OVERSIZE_FALLBACK_HINT.to_owned(),
+            pairing_sheet: None,
+        }
+    }
+
+    /// Returns an active `PairedTeamDtn` proximity view model with mandatory disclosures.
+    pub fn active(ttl_remaining_secs: u64, pairing_sheet: Option<ProximityPairingSheet>) -> Self {
+        Self {
+            posture: ProximityPostureView::PairedTeamDtn,
+            radio_active: true,
+            badge_label: PROXIMITY_BADGE_ACTIVE.to_owned(),
+            ttl_remaining_secs,
+            hostname_exposure_warning: PROXIMITY_HOSTNAME_EXPOSURE_WARNING.to_owned(),
+            controller_power_disclosure: PROXIMITY_CONTROLLER_POWER_DISCLOSURE.to_owned(),
+            oversize_fallback_hint: PROXIMITY_OVERSIZE_FALLBACK_HINT.to_owned(),
+            pairing_sheet,
+        }
+    }
+
+    /// Returns the disabled view model enforced when `AirgapLocal` overrides proximity.
+    pub fn for_airgap_override() -> Self {
+        Self::disabled()
+    }
+}
+
+const fn is_bidi_or_invisible(ch: char) -> bool {
+    matches!(
+        ch,
+        '\u{00AD}'
+            | '\u{034F}'
+            | '\u{061C}'
+            | '\u{200B}'..='\u{200F}'
+            | '\u{202A}'..='\u{202E}'
+            | '\u{2060}'..='\u{2069}'
+            | '\u{FEFF}'
+    )
+}
+
+/// Strips ANSI CSI/OSC escapes, C0/C1 control chars (except `\n` and `\t`), and BiDi/invisible chars.
+pub fn sanitize_lane_b_text(input: &str) -> String {
+    let mut out = String::with_capacity(input.len());
+    let mut chars = input.chars().peekable();
+    while let Some(ch) = chars.next() {
+        if ch == '\x1b' {
+            match chars.peek().copied() {
+                Some('[') => {
+                    let _ = chars.next();
+                    for c in chars.by_ref() {
+                        if ('@'..='~').contains(&c) {
+                            break;
+                        }
+                    }
+                }
+                Some(']') => {
+                    let _ = chars.next();
+                    while let Some(c) = chars.next() {
+                        if c == '\x07' {
+                            break;
+                        }
+                        if c == '\x1b' && chars.peek().copied() == Some('\\') {
+                            let _ = chars.next();
+                            break;
+                        }
+                    }
+                }
+                _ => {}
+            }
+            continue;
+        }
+        let code = ch as u32;
+        if (code <= 0x1F && ch != '\n' && ch != '\t') || (0x7F..=0x9F).contains(&code) {
+            continue;
+        }
+        if is_bidi_or_invisible(ch) {
+            continue;
+        }
+        out.push(ch);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn airgap_view_model_matches_posture() {
+        let local =
+            AirgapViewModel::from_posture(AirgapBadgeState::AirgapLocal, RadioAdvisory::Clear);
+        assert_eq!(local.badge_label, AIRGAP_BADGE_LOCAL);
+        assert_eq!(local.egress_state, AirgapBadgeState::AirgapLocal);
+        assert_eq!(local.radio_advisory, RadioAdvisory::Clear);
+        assert!(local.lane_b_diff_sanitized);
+        assert!(local.pending_receipt.is_none());
+
+        let lan =
+            AirgapViewModel::from_posture(AirgapBadgeState::LanVpnMesh, RadioAdvisory::Partial);
+        assert_eq!(lan.badge_label, "LAN:MESH");
+        let relay =
+            AirgapViewModel::from_posture(AirgapBadgeState::InternetRelay, RadioAdvisory::Active);
+        assert_eq!(relay.badge_label, "EGRESS:RELAY");
+    }
+
+    #[test]
+    fn proximity_view_model_active_and_airgap_override() {
+        let sheet = ProximityPairingSheet {
+            peer_short_fingerprint: "ab12cd34".to_owned(),
+            session_ttl_secs: 14_400,
+            foreground_manual_only: true,
+        };
+        let active = ProximityViewModel::active(3_600, Some(sheet.clone()));
+        assert!(active.radio_active);
+        assert_eq!(active.posture, ProximityPostureView::PairedTeamDtn);
+        assert_eq!(active.badge_label, PROXIMITY_BADGE_ACTIVE);
+        assert_eq!(active.ttl_remaining_secs, 3_600);
+        assert_eq!(
+            active.hostname_exposure_warning,
+            PROXIMITY_HOSTNAME_EXPOSURE_WARNING
+        );
+        assert_eq!(
+            active.controller_power_disclosure,
+            PROXIMITY_CONTROLLER_POWER_DISCLOSURE
+        );
+        assert_eq!(
+            active.oversize_fallback_hint,
+            PROXIMITY_OVERSIZE_FALLBACK_HINT
+        );
+        assert_eq!(active.pairing_sheet, Some(sheet));
+
+        let overridden = ProximityViewModel::for_airgap_override();
+        assert!(!overridden.radio_active);
+        assert_eq!(overridden.posture, ProximityPostureView::Disabled);
+        assert_eq!(overridden.ttl_remaining_secs, 0);
+        assert!(overridden.badge_label.is_empty());
+        assert!(overridden.pairing_sheet.is_none());
+    }
+
+    #[test]
+    fn sanitize_lane_b_strips_ansi_control_and_bidi() {
+        let raw = "\x1b[31m+added\x1b[0m\tline\n\x1b]0;spoofed\x07\x1b]8;;https://evil\x1b\\ok\u{202E}rlo\u{200B}zw\x00\u{0085}café";
+        assert_eq!(sanitize_lane_b_text(raw), "+added\tline\nokrlozwcafé");
+    }
+}
