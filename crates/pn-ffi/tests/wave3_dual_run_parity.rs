@@ -357,3 +357,68 @@ fn pn_widgets_dual_run_matches_rust_oracle() {
         );
     }
 }
+
+#[test]
+fn rollback_dual_run_soak_across_all_three_wave3_packages() -> Result<(), Box<dyn std::error::Error>>
+{
+    use pn_ffi::rollback::RuntimeBackend;
+
+    let mode = RuntimeBackend::DualVerify;
+    assert_eq!(mode.as_str(), "dual");
+
+    let mut mismatches = 0u64;
+    for step in 0..50u32 {
+        // pn_seam
+        let mut r_epoch = PaneEpochArena::new(WorkspaceKind::ThreadFirst);
+        let mut s_epoch = sn_seam::observer_table_new(0);
+        let r_h = r_epoch.register_observer(PaneId::Editor);
+        let s_h = sn_seam::observer_register(&mut s_epoch, PaneId::Editor as u32)
+            .map_err(|e| format!("register err {e}"))?;
+        if r_epoch.is_live(r_h) != sn_seam::observer_is_live(&s_epoch, s_h) {
+            mismatches += 1;
+        }
+        let r_rec = r_epoch.morph_workspace(WorkspaceKind::IdeFull);
+        let s_rec = sn_seam::observer_morph_workspace(&mut s_epoch, 1) as usize;
+        if r_rec != s_rec {
+            mismatches += 1;
+        }
+
+        // pn_core
+        let mut r_ov = OverlayDispatcher::new();
+        let mut s_ov = sn_core::overlay_stack_new();
+        let b = Rect::new(0, 0, 100, 50);
+        r_ov.push(OverlayEntry {
+            id: u64::from(step) + 1,
+            layer: OverlayLayer::EmbeddedWebView,
+            title: "w".into(),
+            bounds: b,
+            traps_focus: false,
+        })?;
+        let _ = sn_core::overlay_push(&mut s_ov, u64::from(step) + 1, 0, false);
+        r_ov.push(OverlayEntry {
+            id: u64::from(step) + 100,
+            layer: OverlayLayer::SafetyModal,
+            title: "m".into(),
+            bounds: b,
+            traps_focus: true,
+        })?;
+        let _ = sn_core::overlay_push(&mut s_ov, u64::from(step) + 100, 4, true);
+        if r_ov.is_webview_occluded() != sn_core::overlay_is_webview_occluded(&s_ov) {
+            mismatches += 1;
+        }
+
+        // pn_widgets
+        let mut r_vp = VirtualViewport::from_line_heights(&[20, 10, 20, 10, 20], 40);
+        let mut s_vp = sn_widgets::viewport_new(40);
+        for h in [20u32, 10, 20, 10, 20] {
+            let _ = sn_widgets::viewport_push_line(&mut s_vp, h);
+        }
+        let delta = ((step % 5) as i32) * 10;
+        r_vp.scroll_by(delta);
+        if sn_widgets::viewport_scroll_by(&mut s_vp, delta) != r_vp.scroll_y_px() {
+            mismatches += 1;
+        }
+    }
+    assert_eq!(mismatches, 0);
+    Ok(())
+}

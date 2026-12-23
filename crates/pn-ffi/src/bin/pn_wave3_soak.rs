@@ -1,0 +1,266 @@
+//! Wave 3 rollback soak binary verifying `pn_seam`, `pn_core`, and `pn_widgets`
+//! under the `120 Hz` (`8,333 us`) frame budget with zero external dependencies.
+
+#![deny(unsafe_code)]
+#![deny(clippy::unwrap_used)]
+#![deny(clippy::expect_used)]
+
+use std::time::Instant;
+
+use pn_ffi::rollback::{MAX_SOAK_ITERATIONS, RollbackSoakSummary, RuntimeBackend};
+use pn_ffi::wave3::{SrxArrU8_16, core as sn_core, seam as sn_seam, widgets as sn_widgets};
+
+const DEFAULT_ITERS: u32 = 500;
+const BUDGET_120HZ_US: u64 = 8_333;
+
+fn parse_iters() -> Result<u32, String> {
+    let mut args = std::env::args().skip(1);
+    let mut iters = DEFAULT_ITERS;
+    while let Some(arg) = args.next() {
+        if arg == "--iters" {
+            let val = args
+                .next()
+                .ok_or_else(|| "missing integer argument for --iters".to_owned())?;
+            let parsed = val
+                .parse::<u32>()
+                .map_err(|e| format!("invalid --iters value '{val}': {e}"))?;
+            if parsed == 0 || parsed > MAX_SOAK_ITERATIONS {
+                return Err(format!(
+                    "--iters must be in 1..={MAX_SOAK_ITERATIONS}, got {parsed}"
+                ));
+            }
+            iters = parsed;
+        } else {
+            return Err(format!("unknown argument '{arg}' (expected --iters <N>)"));
+        }
+    }
+    Ok(iters)
+}
+
+fn run_seam_iter(iter: u32) -> (u64, u64) {
+    let mut ops = 0u64;
+    let mut mismatches = 0u64;
+    if sn_seam::g11_ring_fifo_verify() != 1
+        || sn_seam::slab_rw_verify() != 1
+        || sn_seam::w4_morph_50_verify() != 1
+    {
+        mismatches += 1;
+    }
+    ops += 3;
+
+    let mut q = sn_seam::intent_ring_new();
+    let payload = iter.wrapping_add(10);
+    if sn_seam::intent_ring_push(&mut q, 1, payload).is_err()
+        || sn_seam::intent_ring_begin_drain(&mut q).is_err()
+    {
+        mismatches += 1;
+    } else if let Ok(item) = sn_seam::intent_ring_pop(&mut q) {
+        if item.payload != payload {
+            mismatches += 1;
+        }
+    } else {
+        mismatches += 1;
+    }
+    if sn_seam::intent_ring_finish_drain(&mut q) != 0 {
+        mismatches += 1;
+    }
+    ops += 4;
+
+    let mut slab = sn_seam::frame_slab_new(1);
+    if let Ok(slice) = sn_seam::frame_slab_alloc_zeroed(&mut slab, 32) {
+        let byte = (iter & 0xFF) as u8;
+        if sn_seam::frame_slab_write_u8(&mut slab, slice, 5, byte).is_err()
+            || sn_seam::frame_slab_read_u8(&slab, slice, 5) != Ok(byte)
+        {
+            mismatches += 1;
+        }
+    } else {
+        mismatches += 1;
+    }
+    sn_seam::frame_slab_reset(&mut slab);
+    ops += 4;
+
+    let mut tbl = sn_seam::observer_table_new(0);
+    if sn_seam::observer_register(&mut tbl, 1).is_err()
+        || sn_seam::observer_morph_workspace(&mut tbl, 1) != 1
+    {
+        mismatches += 1;
+    }
+    ops += 2;
+    (ops, mismatches)
+}
+
+fn run_core_iter() -> (u64, u64) {
+    let mut ops = 0u64;
+    let mut mismatches = 0u64;
+    if sn_core::g12_signals_verify() != 1
+        || sn_core::inv_gui_08_overlay_verify() != 1
+        || sn_core::ver_surf_50_tv_scc_verify() != 1
+    {
+        mismatches += 1;
+    }
+    ops += 3;
+
+    let mut sig = sn_core::signal_graph_new();
+    match (
+        sn_core::signal_create(&mut sig, 1, 10),
+        sn_core::signal_create(&mut sig, 2, 20),
+    ) {
+        (Ok(s0), Ok(s1)) => {
+            if sn_core::signal_add_dep(&mut sig, s1, s0).is_err()
+                || sn_core::signal_set(&mut sig, s0, 11).is_err()
+                || sn_core::signal_dispose_owner(&mut sig, 2) != 1
+            {
+                mismatches += 1;
+            }
+        }
+        _ => mismatches += 1,
+    }
+    ops += 5;
+
+    let mut ov = sn_core::overlay_stack_new();
+    if sn_core::overlay_push(&mut ov, 10, 0, false).is_err()
+        || sn_core::overlay_push(&mut ov, 20, 4, true).is_err()
+        || !sn_core::overlay_is_webview_occluded(&ov)
+        || sn_core::overlay_active_focus_owner(&ov) != Ok(20)
+        || sn_core::overlay_dismiss(&mut ov, 20).is_err()
+    {
+        mismatches += 1;
+    }
+    ops += 5;
+
+    if let Ok(mut grid) = sn_core::tv_grid_new(2, 2) {
+        if sn_core::tv_grid_add_tile(&mut grid, 1, 0, 0, 2, 1).is_err()
+            || sn_core::tv_grid_add_tile(&mut grid, 2, 0, 1, 1, 1).is_err()
+            || sn_core::tv_grid_add_tile(&mut grid, 3, 1, 1, 1, 1).is_err()
+            || sn_core::tv_grid_scc_count(&grid) != 1
+            || sn_core::tv_grid_update_offline(&mut grid, 120) != 3
+        {
+            mismatches += 1;
+        }
+    } else {
+        mismatches += 1;
+    }
+    ops += 5;
+    (ops, mismatches)
+}
+
+fn run_widget_iter() -> (u64, u64) {
+    let mut ops = 0u64;
+    let mut mismatches = 0u64;
+    if sn_widgets::viewport_verify() != 1
+        || sn_widgets::diff_verify() != 1
+        || sn_widgets::palette_verify() != 1
+    {
+        mismatches += 1;
+    }
+    ops += 3;
+
+    let mut vp = sn_widgets::viewport_new(50);
+    for i in 0..10u32 {
+        let h = if i % 2 == 0 { 20 } else { 10 };
+        if !sn_widgets::viewport_push_line(&mut vp, h) {
+            mismatches += 1;
+        }
+    }
+    let _ = sn_widgets::viewport_scroll_by(&mut vp, 40);
+    let vr = sn_widgets::viewport_visible_range(&vp);
+    if vr.start_line != 2 || vr.end_line != 6 {
+        mismatches += 1;
+    }
+    ops += 12;
+
+    let mut diff = sn_widgets::diff_new();
+    let _ = sn_widgets::diff_push_line(&mut diff, 3);
+    let _ = sn_widgets::diff_push_line(&mut diff, 2);
+    let _ = sn_widgets::diff_push_line(&mut diff, 1);
+    let sum = sn_widgets::diff_summary(&diff);
+    if sum.hunks != 1 || sum.deletions != 1 || sum.additions != 1 {
+        mismatches += 1;
+    }
+    ops += 4;
+
+    let mut pal = sn_widgets::palette_new(5);
+    let a = sn_widgets::palette_push_empty_item(&mut pal);
+    for &b in b"git_open" {
+        let _ = sn_widgets::palette_append_label_byte(&mut pal, a, b);
+    }
+    let b = sn_widgets::palette_push_empty_item(&mut pal);
+    for &ch in b"go_top" {
+        let _ = sn_widgets::palette_append_label_byte(&mut pal, b, ch);
+    }
+    let mut q_data = [0u8; 16];
+    q_data[..2].copy_from_slice(b"go");
+    let q = SrxArrU8_16 { data: q_data };
+    if sn_widgets::palette_filter(&mut pal, q, 2) != 2
+        || sn_widgets::palette_selected_item(&pal) != a
+    {
+        mismatches += 1;
+    }
+    ops += 4;
+    (ops, mismatches)
+}
+
+fn main() {
+    let backend = match RuntimeBackend::from_env_or(RuntimeBackend::DualVerify) {
+        Ok(b) => b,
+        Err(err) => {
+            eprintln!("pn-wave3-soak error: {err}");
+            std::process::exit(1);
+        }
+    };
+    let iters = match parse_iters() {
+        Ok(n) => n,
+        Err(err) => {
+            eprintln!("pn-wave3-soak error: {err}");
+            std::process::exit(1);
+        }
+    };
+
+    let mut samples_us = Vec::with_capacity(iters as usize);
+    let mut seam_ops = 0u64;
+    let mut core_ops = 0u64;
+    let mut widget_ops = 0u64;
+    let mut mismatches = 0u64;
+
+    for i in 0..iters {
+        let start = Instant::now();
+        let (so, sm) = run_seam_iter(i);
+        let (co, cm) = run_core_iter();
+        let (wo, wm) = run_widget_iter();
+        seam_ops = seam_ops.saturating_add(so);
+        core_ops = core_ops.saturating_add(co);
+        widget_ops = widget_ops.saturating_add(wo);
+        mismatches = mismatches
+            .saturating_add(sm)
+            .saturating_add(cm)
+            .saturating_add(wm);
+        let elapsed_us = start.elapsed().as_micros().min(u128::from(u64::MAX)) as u64;
+        samples_us.push(elapsed_us);
+    }
+
+    samples_us.sort_unstable();
+    let p99_idx = ((samples_us.len()).saturating_mul(99)) / 100;
+    let p99_us = samples_us
+        .get(p99_idx)
+        .copied()
+        .or_else(|| samples_us.last().copied())
+        .unwrap_or(0);
+    let passed = mismatches == 0 && p99_us < BUDGET_120HZ_US;
+
+    let summary = RollbackSoakSummary {
+        backend,
+        iterations: iters,
+        seam_ops,
+        core_ops,
+        widget_ops,
+        mismatches,
+        p99_us,
+        budget_us: BUDGET_120HZ_US,
+        passed,
+    };
+    println!("{}", summary.to_json());
+    if !passed {
+        std::process::exit(1);
+    }
+}

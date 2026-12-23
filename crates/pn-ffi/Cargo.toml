@@ -17,6 +17,11 @@ name = "pn-ffi-bench"
 path = "src/bin/pn_ffi_bench.rs"
 required-features = ["link-wave2"]
 
+[[bin]]
+name = "pn-wave3-soak"
+path = "src/bin/pn_wave3_soak.rs"
+required-features = ["link-wave3"]
+
 [dependencies]
 
 [dev-dependencies]

@@ -15,6 +15,7 @@ use core::mem::{offset_of, size_of};
 use std::panic::{AssertUnwindSafe, UnwindSafe, catch_unwind};
 
 pub mod os_leaf;
+pub mod rollback;
 #[cfg(feature = "link-wave2")]
 #[allow(unsafe_code)]
 pub mod wave2;

@@ -1,0 +1,69 @@
+//! Unit tests for the `SRX_GUI_BACKEND` rollback switch and soak JSON contract.
+
+#![deny(unsafe_code)]
+#![deny(clippy::unwrap_used)]
+#![deny(clippy::expect_used)]
+
+use pn_ffi::rollback::{RollbackSoakSummary, RuntimeBackend};
+
+#[test]
+fn runtime_backend_parses_aliases_and_fails_closed() {
+    assert_eq!(
+        RuntimeBackend::parse("rust"),
+        Ok(RuntimeBackend::RustOracle)
+    );
+    assert_eq!(
+        RuntimeBackend::parse(" ORACLE "),
+        Ok(RuntimeBackend::RustOracle)
+    );
+    assert_eq!(
+        RuntimeBackend::parse("shulni"),
+        Ok(RuntimeBackend::ShulniWave3)
+    );
+    assert_eq!(
+        RuntimeBackend::parse("Wave3"),
+        Ok(RuntimeBackend::ShulniWave3)
+    );
+    assert_eq!(
+        RuntimeBackend::parse("dual"),
+        Ok(RuntimeBackend::DualVerify)
+    );
+    assert_eq!(
+        RuntimeBackend::parse("dual-verify"),
+        Ok(RuntimeBackend::DualVerify)
+    );
+
+    assert_eq!(RuntimeBackend::RustOracle.as_str(), "rust");
+    assert_eq!(RuntimeBackend::ShulniWave3.as_str(), "shulni");
+    assert_eq!(RuntimeBackend::DualVerify.as_str(), "dual");
+
+    assert!(RuntimeBackend::parse("").is_err());
+    assert!(RuntimeBackend::parse("   ").is_err());
+    assert!(RuntimeBackend::parse("unknown").is_err());
+    assert!(RuntimeBackend::parse("gpui").is_err());
+}
+
+#[test]
+fn rollback_soak_summary_emits_expected_json_fields() {
+    let summary = RollbackSoakSummary {
+        backend: RuntimeBackend::DualVerify,
+        iterations: 500,
+        seam_ops: 6500,
+        core_ops: 9000,
+        widget_ops: 11500,
+        mismatches: 0,
+        p99_us: 42,
+        budget_us: 8_333,
+        passed: true,
+    };
+    let json = summary.to_json();
+    assert!(json.contains("\"backend\":\"dual\""));
+    assert!(json.contains("\"iterations\":500"));
+    assert!(json.contains("\"seam_ops\":6500"));
+    assert!(json.contains("\"core_ops\":9000"));
+    assert!(json.contains("\"widget_ops\":11500"));
+    assert!(json.contains("\"mismatches\":0"));
+    assert!(json.contains("\"p99_us\":42"));
+    assert!(json.contains("\"budget_us\":8333"));
+    assert!(json.contains("\"passed\":true"));
+}

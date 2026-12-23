@@ -1,0 +1,114 @@
+//! Zero-dependency `SRX_GUI_BACKEND` runtime rollback switch and soak summary types.
+//!
+//! Enables one-restart fallback between the pure-Rust oracle crates, linked Wave 3
+//! Shulni (`.sn`) packages, and dual-run verification mode (`ADR-0004`, `P-06`).
+
+#![deny(unsafe_code)]
+#![deny(clippy::unwrap_used)]
+#![deny(clippy::expect_used)]
+
+use core::fmt;
+
+/// Environment variable selecting the active Prangri runtime backend.
+pub const ENV_GUI_BACKEND: &str = "SRX_GUI_BACKEND";
+
+/// Maximum iteration count accepted by `pn-wave3-soak`.
+pub const MAX_SOAK_ITERATIONS: u32 = 100_000;
+
+/// Active backend mode for Wave 3 rollback and dual-run parity soak.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+pub enum RuntimeBackend {
+    /// Pure-Rust oracle crates (`pn-seam`, `pn-layout`, `pn-core`, `pn-widgets`).
+    RustOracle,
+    /// Linked Wave 3 Shulni C11 packages (`wave3/{pn_seam,pn_core,pn_widgets}`).
+    ShulniWave3,
+    /// Dual-run comparison verifying exact parity between Rust and Shulni.
+    DualVerify,
+}
+
+impl RuntimeBackend {
+    /// Canonical lowercase string label for logs and JSON output.
+    #[must_use]
+    pub const fn as_str(self) -> &'static str {
+        match self {
+            Self::RustOracle => "rust",
+            Self::ShulniWave3 => "shulni",
+            Self::DualVerify => "dual",
+        }
+    }
+
+    /// Parses a `SRX_GUI_BACKEND` value, failing closed on empty or unknown strings.
+    pub fn parse(raw: &str) -> Result<Self, BackendConfigError> {
+        let normalized = raw.trim().to_ascii_lowercase();
+        match normalized.as_str() {
+            "rust" | "oracle" => Ok(Self::RustOracle),
+            "shulni" | "wave3" => Ok(Self::ShulniWave3),
+            "dual" | "dual-verify" => Ok(Self::DualVerify),
+            _ => Err(BackendConfigError::UnknownBackend(raw.to_owned())),
+        }
+    }
+
+    /// Reads [`ENV_GUI_BACKEND`], returning `default` only when the variable is unset.
+    pub fn from_env_or(default: Self) -> Result<Self, BackendConfigError> {
+        match std::env::var(ENV_GUI_BACKEND) {
+            Ok(val) => Self::parse(&val),
+            Err(std::env::VarError::NotPresent) => Ok(default),
+            Err(std::env::VarError::NotUnicode(_)) => {
+                Err(BackendConfigError::UnknownBackend("<non-utf8>".to_owned()))
+            }
+        }
+    }
+}
+
+/// Fail-closed configuration error for invalid `SRX_GUI_BACKEND` values.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum BackendConfigError {
+    /// Environment value does not match `rust`, `shulni`, or `dual`.
+    UnknownBackend(String),
+}
+
+impl fmt::Display for BackendConfigError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownBackend(val) => write!(
+                f,
+                "invalid {ENV_GUI_BACKEND} value '{val}'; expected rust, shulni, or dual"
+            ),
+        }
+    }
+}
+
+impl core::error::Error for BackendConfigError {}
+
+/// Deterministic JSON summary emitted by `pn-wave3-soak`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct RollbackSoakSummary {
+    pub backend: RuntimeBackend,
+    pub iterations: u32,
+    pub seam_ops: u64,
+    pub core_ops: u64,
+    pub widget_ops: u64,
+    pub mismatches: u64,
+    pub p99_us: u64,
+    pub budget_us: u64,
+    pub passed: bool,
+}
+
+impl RollbackSoakSummary {
+    /// Formats the soak summary as a single-line JSON document.
+    #[must_use]
+    pub fn to_json(&self) -> String {
+        format!(
+            "{{\"backend\":\"{}\",\"iterations\":{},\"seam_ops\":{},\"core_ops\":{},\"widget_ops\":{},\"mismatches\":{},\"p99_us\":{},\"budget_us\":{},\"passed\":{}}}",
+            self.backend.as_str(),
+            self.iterations,
+            self.seam_ops,
+            self.core_ops,
+            self.widget_ops,
+            self.mismatches,
+            self.p99_us,
+            self.budget_us,
+            self.passed
+        )
+    }
+}
