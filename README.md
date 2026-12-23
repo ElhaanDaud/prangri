@@ -11,7 +11,7 @@
 </p>
 
 <p align="center">
-  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-MIT-1D4ED8?style=flat-square" alt="License: MIT" /></a>
+  <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-1D4ED8?style=flat-square" alt="License: Apache-2.0" /></a>
   <a href="./adr/0003-shulni-exclusive.md"><img src="https://img.shields.io/badge/Runtime-Shulni_(.sn)_%C2%B7_ADR--0003-030F17?style=flat-square" alt="Runtime: Shulni (.sn), ADR-0003" /></a>
   <a href="./crates/pn-shell/src/gates.rs"><img src="https://img.shields.io/badge/Gates-20_Verified-047857?style=flat-square" alt="20 verified gates" /></a>
   <a href="#architecture"><img src="https://img.shields.io/badge/Targets-Desktop_%C2%B7_Web_%C2%B7_TV_%C2%B7_SBC-0B2435?style=flat-square" alt="Targets: Desktop, Web, TV, and SBC" /></a>
