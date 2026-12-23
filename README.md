@@ -5,7 +5,7 @@
 <h1 align="center">Prangri</h1>
 
 <p align="center">
-  <strong>Security-hardened UI toolkit in Shulni (<code>.sn</code>) for every screen.</strong><br />
+  <strong>Render <code>.sn</code> UI on desktop, web, TV, and ARM.</strong><br />
   <code>512 MiB</code> ARM boards, mobile, tablet, <code>120 Hz</code> desktops, thin Web (<code>&lt;= 2.0 MiB</code> gzip), and <code>10-foot</code> TV &mdash; zero Electron bloat, zero embedded royalties.<br />
   Pronounced <strong><code>PRAHN-gree</code></strong> (<code>/ˈprɑːŋɡriː/</code>) · <a href="./brand/VOICE.md">Verbal Identity Kit</a>.<br />
   Built as the <strong>gated Act-2 UI toolkit (<code>pn</code>)</strong> of the Sharbh Trinity under <a href="./adr/0003-shulni-exclusive.md"><strong>ADR-0003</strong></a> and <a href="./adr/0004-shulni-evolution.md"><strong>ADR-0004</strong></a>.

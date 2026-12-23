@@ -70,7 +70,7 @@ pub fn emit_site(
             &ctx,
             "/",
             "Prangri",
-            "Security-hardened Apache-2.0 UI toolkit in Shulni (.sn) for every screen — from 512 MiB ARM boards to mobile, tablet, 120 Hz desktops, browsers (<= 2.0 MiB gzip), and TV — with zero Electron bloat, zero embedded royalties, and unspoofable Safety Capsules.",
+            "UI toolkit for Shulni (.sn) on desktop, web, mobile, tablet, TV, and ARM. Apache-2.0. v0.0.1.",
             false,
             &render_home(data, proofs, resolver),
         ),
@@ -823,7 +823,7 @@ fn page_shell(
     ));
 
     let page_title = if route == "/" {
-        "Prangri — Security-Hardened Shulni UI Toolkit for Every Screen".to_owned()
+        "Prangri: Render .sn UI on desktop, web, TV, and ARM.".to_owned()
     } else if title == "Prangri" {
         "Overview Guide — Prangri".to_owned()
     } else {
@@ -1090,7 +1090,7 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
         "<section class=\"apple-hero\">\n\
 {}\
 <div class=\"hero-pills\"><span class=\"eyebrow\">PRANGRI &middot; SHULNI (.sn) UI TOOLKIT</span><span class=\"status-pill status-pill--ok\">v{} &middot; Apache-2.0 &middot; 6 Screens</span></div>\n\
-<h1 class=\"clip-title\"><span class=\"gradient-text\">One Shulni UI toolkit for every screen.</span></h1>\n\
+<h1 class=\"clip-title\"><span class=\"gradient-text\">Render .sn UI on desktop, web, TV, and ARM.</span></h1>\n\
 <p class=\"lead\">Build fast, accessible, hostile-input-hardened interfaces in Shulni (.sn) for 512 MiB ARM boards, mobile, tablet, 120 Hz desktops, browsers (&le; 2.0 MiB gzip), and TV &mdash; under Apache-2.0 with zero Electron bloat and zero embedded royalties.</p>\n\
 <div class=\"btn-row\">\
 <a class=\"btn btn-primary\" href=\"{}\">{} Inspect Live Proofs {}</a>\
