@@ -11,14 +11,21 @@
 
 ## Overview
 
-`pn-arcade` adds a zero-JS arcade hub at `prangri.sharbh.dev/play/` and four procedural 3D WebGL2 developer games (`capsule`, `tile`, `contrast`, `seam`) under `prangri.sharbh.dev/play/{capsule,tile,contrast,seam}/` using a declarative `TitleSpec` table and one `boot.js` (`data-game-id="1|2|3|4"`). Each run lasts 2 to 4 minutes inside pure-Rust WebAssembly crates (`crates/pn-arcade` and `crates/pn-arcade-sys`). Both crates stay outside the 9-crate runtime workspace alongside `crates/pn-site` and hold zero cross-repository `../../` dependencies on `sharbh`.
+`pn-arcade` adds a zero-JS arcade hub at `prangri.sharbh.dev/play/` and six procedural 3D WebGL2 games (`capsule`, `tile`, `contrast`, `seam`, `text`, `input`). A declarative `TitleSpec` table drives each title through one `boot.js` (`data-game-id="1|2|3|4|5|6"`). Each run lasts 2 to 4 minutes inside pure-Rust WebAssembly crates (`crates/pn-arcade` and `crates/pn-arcade-sys`). Both crates stay outside the 9-crate runtime workspace alongside `crates/pn-site` and hold zero cross-repository dependencies on `sharbh`.
 
 The arcade targets two outcomes:
 
-1. **Tactile GUI security pedagogy:** Teach hostile clipboard quarantine, `INV-GUI-08` occlusion defense, `G13` 44-state CVD integrity, `SignalGraph` cycle breaking, and `W1` zero-idle discipline under pressure.
+1. **Tactile GUI security pedagogy:** Teach clipboard quarantine, `INV-GUI-08` occlusion, `G13` CVD contrast, `StranglerSeam` failover, glyph atlas safety, and keyboard focus traps.
 2. **Organic developer growth:** Turn Rust UI engineers and systems builders into visitors and contributors of [SharbhDev/prangri](https://github.com/SharbhDev/prangri), [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh), and [SharbhDev/shulni](https://github.com/SharbhDev/shulni).
 
-JavaScript and WebAssembly ship only on `prangri.sharbh.dev/play/{capsule,tile,contrast,seam}/` when `--arcade-dir` is active. The `/play/` hub and every other route on `prangri.sharbh.dev` stay permanently at `0 B` JS and `0 B` WASM with `script-src 'none'`. The M3 upgrade adds dual-light GGX shading, a procedural Indranila-gold floor grid, gate-centered shockwaves, ACES filmic tone mapping, damped camera banking, micro-shake (`reduced_motion` safe), combo beacons, and per-title mechanics (`speed_mul`, `drift_amp`, `burst_chance`, `rewind_on_hit`, `gate_pulse_hz`).
+JavaScript and WebAssembly ship only on `prangri.sharbh.dev/play/{capsule,tile,contrast,seam,text,input}/` when `--arcade-dir` is active. The `/play/` hub and every other route on `prangri.sharbh.dev` stay permanently at `0 B` JS and `0 B` WASM with `script-src 'none'`. Together with `srx-arcade` and `sn-arcade`, the Sharbh Trinity ships 18 games total.
+
+M3 to M6 add these visual and gameplay upgrades:
+
+* Dual-light Cook-Torrance GGX shading, a dynamic gate point light, energy-vein shimmer, horizon depth glow, and ACES tone mapping.
+* HiDPI Retina viewport resize, dual-voice harmonic WebAudio, and optional DualSense `dual-rumble` haptics.
+* Live `streak`, `grade`, and `rule` HUD fields, tactile action buttons, and a `CVD-Safe` toggle.
+* Per-title `TitleSpec` tuning, Wave-4 multi-hit Boss encounters (`3` HP with halo ring), precision gate-timing bonuses, and Overdrive streak atmosphere.
 
 ### Key Terms
 
