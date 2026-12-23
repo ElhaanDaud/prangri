@@ -341,6 +341,7 @@ a:hover { color: var(--pn-link-hover); }
 :root:has(#dc-brand:focus-visible) label[for="dc-brand"],
 :root:has(#dc-dossiers:focus-visible) label[for="dc-dossiers"],
 :root:has(#dc-research:focus-visible) label[for="dc-research"],
+:root:has(#dc-learn:focus-visible) label[for="dc-learn"],
 :root:has(#dc-plan:focus-visible) label[for="dc-plan"] {
   outline: 2px solid var(--pn-focus); outline-offset: 2px;
 }
@@ -461,6 +462,7 @@ p { margin: 0 0 1rem; color: var(--pn-prose); }
 #dc-brand:checked ~ .filter-bar label[for="dc-brand"],
 #dc-dossiers:checked ~ .filter-bar label[for="dc-dossiers"],
 #dc-research:checked ~ .filter-bar label[for="dc-research"],
+#dc-learn:checked ~ .filter-bar label[for="dc-learn"],
 #dc-plan:checked ~ .filter-bar label[for="dc-plan"] {
   background: var(--pn-accent); color: var(--pn-accent-ink); border-color: transparent;
 }
@@ -490,6 +492,7 @@ p { margin: 0 0 1rem; color: var(--pn-prose); }
 #dc-brand:checked ~ .docs-grid [data-cat]:not([data-cat="brand"]),
 #dc-dossiers:checked ~ .docs-grid [data-cat]:not([data-cat="dossiers"]),
 #dc-research:checked ~ .docs-grid [data-cat]:not([data-cat="research"]),
+#dc-learn:checked ~ .docs-grid [data-cat]:not([data-cat="learn"]),
 #dc-plan:checked ~ .docs-grid [data-cat]:not([data-cat="plan"]) { display: none; }
 
 /* Telemetry Rail */

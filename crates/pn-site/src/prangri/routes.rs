@@ -262,6 +262,22 @@ pub fn emit_site(
         ),
     );
     pages.insert(
+        "/docs/learn/".to_owned(),
+        page_shell(
+            &ctx,
+            "/docs/learn/",
+            "Role-Based Learning Guides",
+            "Onboarding and engineering guides for interns, developers, architects, and managers.",
+            false,
+            &render_doc_index(
+                "Role-Based Learning Guides",
+                "/docs/learn",
+                &data.learn_docs,
+                resolver,
+            ),
+        ),
+    );
+    pages.insert(
         "/docs/plan/".to_owned(),
         page_shell(
             &ctx,
@@ -348,6 +364,14 @@ pub fn emit_site(
         "Research",
         "/docs/research",
         &data.research_docs,
+        &mut pages,
+    );
+    emit_doc_section(
+        &ctx,
+        &route_map,
+        "Learn",
+        "/docs/learn",
+        &data.learn_docs,
         &mut pages,
     );
     emit_doc_section(
@@ -1288,6 +1312,7 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
         + data.brand_docs.len()
         + data.dossier_docs.len()
         + data.research_docs.len()
+        + data.learn_docs.len()
         + data.plan_docs.len();
 
     let mut cards = String::new();
@@ -1325,6 +1350,9 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
     }
     for d in &data.research_docs {
         emit_card(&mut cards, "RESEARCH", "research", "/docs/research", d);
+    }
+    for d in &data.learn_docs {
+        emit_card(&mut cards, "LEARN", "learn", "/docs/learn", d);
     }
     for d in &data.plan_docs {
         emit_card(&mut cards, "PLAN", "plan", "/docs/plan", d);
@@ -1364,6 +1392,7 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-brand\">\
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-dossiers\">\
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-research\">\
+<input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-learn\">\
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-plan\">\
 <input class=\"state-input\" type=\"radio\" name=\"dc\" id=\"dc-guides\">\
 <div class=\"filter-bar\">\
@@ -1376,6 +1405,7 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
 <label class=\"filter-pill\" for=\"dc-brand\">Brand ({})</label>\
 <label class=\"filter-pill\" for=\"dc-dossiers\">Dossiers ({})</label>\
 <label class=\"filter-pill\" for=\"dc-research\">Research ({})</label>\
+<label class=\"filter-pill\" for=\"dc-learn\">Learn ({})</label>\
 <label class=\"filter-pill\" for=\"dc-plan\">Plan ({})</label>\
 <label class=\"filter-pill\" for=\"dc-guides\">Guides ({})</label>\
 </div>\n\
@@ -1392,6 +1422,7 @@ fn render_docs_hub(data: &SiteData, resolver: &UrlResolver) -> String {
         data.brand_docs.len(),
         data.dossier_docs.len(),
         data.research_docs.len(),
+        data.learn_docs.len(),
         data.plan_docs.len(),
         data.guide_docs.len(),
     )
@@ -1546,6 +1577,7 @@ fn render_doc_sidebar(data: &SiteData, resolver: &UrlResolver, active_route: &st
         ("Brand", "/docs/brand", &data.brand_docs),
         ("Dossiers", "/docs/dossiers", &data.dossier_docs),
         ("Research", "/docs/research", &data.research_docs),
+        ("Learn", "/docs/learn", &data.learn_docs),
         ("Plan", "/docs/plan", &data.plan_docs),
         ("Guides", "/docs/guides", &data.guide_docs),
     ];
@@ -1821,6 +1853,9 @@ fn build_route_map(data: &SiteData) -> BTreeMap<String, String> {
     for d in &data.research_docs {
         map.insert(d.rel_path.clone(), format!("/docs/research/{}/", d.slug));
     }
+    for d in &data.learn_docs {
+        map.insert(d.rel_path.clone(), format!("/docs/learn/{}/", d.slug));
+    }
     for d in &data.plan_docs {
         map.insert(d.rel_path.clone(), format!("/docs/plan/{}/", d.slug));
     }
@@ -1843,6 +1878,7 @@ fn build_route_map(data: &SiteData) -> BTreeMap<String, String> {
         "research/README.md".to_owned(),
         "/docs/research/".to_owned(),
     );
+    map.insert("learn/README.md".to_owned(), "/docs/learn/".to_owned());
     map.insert("plan/README.md".to_owned(), "/docs/plan/".to_owned());
     map
 }
@@ -1865,6 +1901,7 @@ fn build_llms_txt(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver)
             "Sixteen Contemporary GUI Toolkit Dossiers",
         ),
         ("/docs/research/", "Verified Research Corpus (T1-T5)"),
+        ("/docs/learn/", "Role-Based Learning Guides"),
         ("/docs/plan/", "Feature Backlog & Plan DAG"),
         ("/brand/", "Brand & Theme Studio"),
         ("/glossary/", "Glossary & Gate Index"),
