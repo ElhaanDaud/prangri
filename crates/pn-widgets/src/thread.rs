@@ -1,0 +1,408 @@
+//! Typed Antigravity / Zed Delta thread cards, density morphing, and provenance chips.
+
+use core::fmt::Write as _;
+
+use pn_core::{
+    A11yNodeSpec, A11yRole, DisplayListError, DisplayOp, Rect, RenderBand, SrxDisplayList,
+};
+use pn_sbc::{GLYPH_HEIGHT, GLYPH_WIDTH, SbcThemeId, WorkspaceKind, theme_swatches};
+
+use crate::viewport::{SCROLLBAR_WIDTH_PX, VirtualViewport};
+
+/// Spacing density preset bound to `ThreadFirst` and `IdeFull` workspace morphs.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum DensityProfile {
+    Spacious,
+    Compact,
+}
+
+impl DensityProfile {
+    /// Resolves density for the active [`WorkspaceKind`].
+    #[must_use]
+    pub const fn for_workspace(mode: WorkspaceKind) -> Self {
+        match mode {
+            WorkspaceKind::ThreadFirst => Self::Spacious,
+            WorkspaceKind::IdeFull => Self::Compact,
+        }
+    }
+
+    /// Returns card padding in logical pixels aligned to the 4 px grid.
+    #[must_use]
+    pub const fn padding_px(self) -> u32 {
+        match self {
+            Self::Spacious => 12,
+            Self::Compact => 8,
+        }
+    }
+
+    /// Returns uniform row height in logical pixels for virtualized thread rendering.
+    #[must_use]
+    pub const fn row_height_px(self) -> u32 {
+        match self {
+            Self::Spacious => 64,
+            Self::Compact => 48,
+        }
+    }
+}
+
+/// Semantic category of one structured card in [`ThreadTimelineWidget`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum ThreadCardKind {
+    Prompt,
+    ToolCall,
+    CommandBlock,
+    DiffSummary,
+    Approval,
+    Handoff,
+}
+
+impl ThreadCardKind {
+    /// Returns the non-color textual badge prefix for CVD and TUI parity.
+    #[must_use]
+    pub const fn tag(self) -> &'static str {
+        match self {
+            Self::Prompt => "[PROMPT]",
+            Self::ToolCall => "[TOOL]",
+            Self::CommandBlock => "[CMD]",
+            Self::DiffSummary => "[DIFF]",
+            Self::Approval => "[APPROVAL]",
+            Self::Handoff => "[HANDOFF]",
+        }
+    }
+}
+
+/// Stable `Agent Blame` provenance link without fragile `hunk_index` numbering.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ChangeProvenance {
+    pub change_id: [u8; 16],
+    pub turn_id: u32,
+    pub title: String,
+}
+
+impl ChangeProvenance {
+    /// Formats the compact provenance chip label (`Turn N · title · short_hex`).
+    #[must_use]
+    pub fn chip_label(&self) -> String {
+        let mut short_hex = String::with_capacity(8);
+        for byte in &self.change_id[..4] {
+            let _ = write!(&mut short_hex, "{byte:02x}");
+        }
+        format!("Turn {} · {} · {short_hex}", self.turn_id, self.title)
+    }
+}
+
+/// Structured conversation card rendered inside [`ThreadTimelineWidget`].
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct ThreadCard {
+    pub turn_id: u32,
+    pub kind: ThreadCardKind,
+    pub title: String,
+    pub body: String,
+    pub provenance: Option<ChangeProvenance>,
+}
+
+/// Virtualized thread timeline supporting `O(1)` `ThreadFirst <-> IdeFull` density morphs.
+#[derive(Clone, Debug)]
+pub struct ThreadTimelineWidget {
+    a11y_id: u64,
+    label: String,
+    density: DensityProfile,
+    cards: Vec<ThreadCard>,
+    viewport: VirtualViewport,
+    selected: usize,
+}
+
+impl ThreadTimelineWidget {
+    /// Creates a thread timeline initialized to the density matching `mode`.
+    #[must_use]
+    pub fn new(
+        a11y_id: u64,
+        label: impl Into<String>,
+        mode: WorkspaceKind,
+        cards: Vec<ThreadCard>,
+        viewport_h_px: u32,
+    ) -> Self {
+        let density = DensityProfile::for_workspace(mode);
+        let viewport =
+            VirtualViewport::uniform(cards.len(), density.row_height_px(), viewport_h_px);
+        Self {
+            a11y_id,
+            label: label.into(),
+            density,
+            cards,
+            viewport,
+            selected: 0,
+        }
+    }
+
+    /// Switches spacing density for `mode` in `O(1)` while preserving cards and selection.
+    pub fn set_workspace_mode(&mut self, mode: WorkspaceKind) {
+        let next = DensityProfile::for_workspace(mode);
+        if self.density == next {
+            return;
+        }
+        self.density = next;
+        let vh = self.viewport.viewport_h_px();
+        self.viewport = VirtualViewport::uniform(self.cards.len(), next.row_height_px(), vh);
+        if self.selected >= self.cards.len() && !self.cards.is_empty() {
+            self.selected = self.cards.len() - 1;
+        }
+    }
+
+    /// Returns the active [`DensityProfile`].
+    #[must_use]
+    pub const fn density(&self) -> DensityProfile {
+        self.density
+    }
+
+    /// Returns the structured cards in order.
+    #[must_use]
+    pub fn cards(&self) -> &[ThreadCard] {
+        &self.cards
+    }
+
+    /// Returns the selected card index.
+    #[must_use]
+    pub const fn selected(&self) -> usize {
+        self.selected
+    }
+
+    /// Selects a card index clamped to the card list bounds.
+    pub fn select(&mut self, idx: usize) {
+        if self.cards.is_empty() {
+            self.selected = 0;
+        } else {
+            self.selected = idx.min(self.cards.len() - 1);
+        }
+    }
+
+    /// Borrows the virtual scroll viewport.
+    #[must_use]
+    pub const fn viewport(&self) -> &VirtualViewport {
+        &self.viewport
+    }
+
+    /// Mutably borrows the virtual scroll viewport.
+    pub fn viewport_mut(&mut self) -> &mut VirtualViewport {
+        &mut self.viewport
+    }
+
+    /// Paints visible cards honoring `ShunyaDark` zero-shadow rules and active focus borders.
+    pub fn paint(
+        &self,
+        bounds: Rect,
+        theme: SbcThemeId,
+        list: &mut SrxDisplayList,
+    ) -> Result<usize, DisplayListError> {
+        let swatches = theme_swatches(theme);
+        let row_h = self.density.row_height_px();
+        let pad = self.density.padding_px();
+        let content_w = bounds.width.saturating_sub(SCROLLBAR_WIDTH_PX);
+
+        list.push(
+            RenderBand::Chrome,
+            DisplayOp::FillRect {
+                rect: bounds,
+                color_argb: swatches.bg_canvas,
+                radius_px: 0,
+            },
+        )?;
+        list.push(
+            RenderBand::GlyphGrid,
+            DisplayOp::ClipPush {
+                rect: bounds,
+                radius_px: 0,
+            },
+        )?;
+
+        let range = self.viewport.visible_range();
+        let scroll_y = self.viewport.scroll_y_px();
+        let mut painted = 0usize;
+        let mut glyph_cursor = 0u32;
+
+        for idx in range {
+            let Some(card) = self.cards.get(idx) else {
+                continue;
+            };
+            let y_abs = (idx as u32).saturating_mul(row_h);
+            let y_rel = y_abs as i32 - scroll_y as i32;
+            let card_rect = Rect::new(
+                bounds.x.saturating_add(pad as i32 / 2),
+                bounds.y.saturating_add(y_rel).saturating_add(2),
+                content_w.saturating_sub(pad),
+                row_h.saturating_sub(4),
+            );
+            if theme != SbcThemeId::ShunyaDark {
+                list.push(
+                    RenderBand::Chrome,
+                    DisplayOp::ShadowRect {
+                        rect: card_rect,
+                        spread_px: 1,
+                        blur_px: 3,
+                        color_argb: 0x3300_0000,
+                    },
+                )?;
+            }
+            let border = if idx == self.selected {
+                swatches.accent
+            } else {
+                swatches.border
+            };
+            list.push(
+                RenderBand::Chrome,
+                DisplayOp::FillRect {
+                    rect: card_rect,
+                    color_argb: border,
+                    radius_px: 4,
+                },
+            )?;
+            let inner = Rect::new(
+                card_rect.x.saturating_add(1),
+                card_rect.y.saturating_add(1),
+                card_rect.width.saturating_sub(2),
+                card_rect.height.saturating_sub(2),
+            );
+            list.push(
+                RenderBand::Chrome,
+                DisplayOp::FillRect {
+                    rect: inner,
+                    color_argb: swatches.bg_recessed,
+                    radius_px: 3,
+                },
+            )?;
+            let label_text = match &card.provenance {
+                Some(prov) => format!("{} {} ({})", card.kind.tag(), card.title, prov.chip_label()),
+                None => format!("{} {}", card.kind.tag(), card.title),
+            };
+            let char_len = label_text.chars().count().min(u32::MAX as usize) as u32;
+            let cols = (inner.width / (GLYPH_WIDTH as u32))
+                .max(1)
+                .min(u16::MAX as u32) as u16;
+            list.push(
+                RenderBand::GlyphGrid,
+                DisplayOp::GlyphSlab {
+                    rect: Rect::new(
+                        inner.x.saturating_add(pad as i32),
+                        inner.y.saturating_add(4),
+                        inner.width.saturating_sub(pad.saturating_mul(2)),
+                        GLYPH_HEIGHT as u32,
+                    ),
+                    cols,
+                    rows: 1,
+                    cell_w: GLYPH_WIDTH as u16,
+                    cell_h: GLYPH_HEIGHT as u16,
+                    fg_argb: swatches.fg_primary,
+                    bg_argb: swatches.bg_recessed,
+                    glyph_offset: glyph_cursor,
+                    glyph_len: char_len,
+                },
+            )?;
+            glyph_cursor = glyph_cursor.saturating_add(char_len);
+            painted = painted.saturating_add(1);
+        }
+
+        list.push(RenderBand::GlyphGrid, DisplayOp::ClipPop)?;
+        self.viewport
+            .emit_scrollbar(bounds, swatches.bg_recessed, swatches.border, list)?;
+        Ok(painted)
+    }
+}
+
+impl A11yNodeSpec for ThreadTimelineWidget {
+    fn a11y_id(&self) -> u64 {
+        self.a11y_id
+    }
+
+    fn a11y_role(&self) -> A11yRole {
+        A11yRole::Pane
+    }
+
+    fn a11y_label(&self) -> &str {
+        &self.label
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::safety::{APPROVAL_ESC_MICRO_HINT, SafetyCapsuleCard};
+    use pn_sbc::RiskTier;
+
+    #[test]
+    fn thread_timeline_morphs_density_and_omits_shunya_shadows() {
+        let cards = vec![
+            ThreadCard {
+                turn_id: 1,
+                kind: ThreadCardKind::Prompt,
+                title: "Polish UI".to_owned(),
+                body: "Check Trinity parity".to_owned(),
+                provenance: None,
+            },
+            ThreadCard {
+                turn_id: 1,
+                kind: ThreadCardKind::DiffSummary,
+                title: "Update overlay".to_owned(),
+                body: "1 hunk".to_owned(),
+                provenance: Some(ChangeProvenance {
+                    change_id: [0xde, 0xad, 0xbe, 0xef, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0],
+                    turn_id: 1,
+                    title: "Polish UI".to_owned(),
+                }),
+            },
+        ];
+        assert_eq!(
+            cards[1]
+                .provenance
+                .as_ref()
+                .map(ChangeProvenance::chip_label),
+            Some("Turn 1 · Polish UI · deadbeef".to_owned())
+        );
+
+        let mut timeline =
+            ThreadTimelineWidget::new(7, "Thread", WorkspaceKind::ThreadFirst, cards, 200);
+        assert_eq!(timeline.density(), DensityProfile::Spacious);
+        timeline.select(1);
+
+        let mut shunya_list = SrxDisplayList::new();
+        let painted = timeline
+            .paint(
+                Rect::new(0, 0, 480, 200),
+                SbcThemeId::ShunyaDark,
+                &mut shunya_list,
+            )
+            .unwrap_or_else(|e| panic!("shunya paint failed: {e}"));
+        assert_eq!(painted, 2);
+        assert!(
+            !shunya_list
+                .ops()
+                .iter()
+                .any(|t| matches!(t.op, DisplayOp::ShadowRect { .. }))
+        );
+
+        timeline.set_workspace_mode(WorkspaceKind::IdeFull);
+        assert_eq!(timeline.density(), DensityProfile::Compact);
+        assert_eq!(timeline.selected(), 1);
+        assert_eq!(timeline.cards().len(), 2);
+
+        let mut card = SafetyCapsuleCard::new(9, "Shell", "rm", RiskTier::High, true);
+        let mut capsule_shunya = SrxDisplayList::new();
+        assert!(
+            card.paint(
+                Rect::new(0, 0, 320, 80),
+                SbcThemeId::ShunyaDark,
+                &mut capsule_shunya
+            )
+            .is_ok()
+        );
+        assert!(
+            !capsule_shunya
+                .ops()
+                .iter()
+                .any(|t| matches!(t.op, DisplayOp::ShadowRect { .. }))
+        );
+        assert_eq!(card.handle_escape_blocked(), APPROVAL_ESC_MICRO_HINT);
+        assert!(card.is_esc_hint_visible());
+        assert!(card.toggle_minimize());
+        assert!(!card.is_esc_hint_visible());
+    }
+}

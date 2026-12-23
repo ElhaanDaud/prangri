@@ -596,6 +596,21 @@ impl PrangriWorkbench {
         })
     }
 
+    /// Returns the active [`pn_widgets::DensityProfile`] matching the workspace mode.
+    #[must_use]
+    pub const fn density_profile(&self) -> pn_widgets::DensityProfile {
+        pn_widgets::DensityProfile::for_workspace(self.workspace)
+    }
+
+    /// Dismisses the top non-`SafetyModal` overlay on `Esc` (`VER-SURF-27`).
+    pub fn handle_escape(&mut self) -> Option<OverlayEntry> {
+        let dismissed = self.overlays.pop_protected();
+        if dismissed.is_some() {
+            self.overlay_dirty = true;
+        }
+        dismissed
+    }
+
     /// Exports the rendered workbench surface as binary `P6` PPM bytes.
     #[must_use]
     pub fn encode_ppm(&self) -> Vec<u8> {
@@ -627,5 +642,53 @@ impl PrangriWorkbench {
             pos - 1
         };
         self.focused = visible[next];
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn workbench_density_profile_and_protected_escape_follow_wave2_rules() {
+        let mut wb = PrangriWorkbench::new(
+            640,
+            360,
+            SbcThemeId::SharbhDark,
+            WorkspaceKind::ThreadFirst,
+            RiskTier::Low,
+            false,
+        )
+        .unwrap_or_else(|e| panic!("workbench init failed: {e}"));
+        assert_eq!(wb.density_profile(), pn_widgets::DensityProfile::Spacious);
+        wb.morph_workspace(WorkspaceKind::IdeFull);
+        assert_eq!(wb.density_profile(), pn_widgets::DensityProfile::Compact);
+
+        assert!(
+            wb.overlays
+                .push(OverlayEntry {
+                    id: 1,
+                    layer: OverlayLayer::CommandPalette,
+                    title: "Palette".to_owned(),
+                    bounds: Rect::new(20, 20, 200, 120),
+                    traps_focus: true,
+                })
+                .is_ok()
+        );
+        assert_eq!(wb.handle_escape().map(|e| e.id), Some(1));
+
+        assert!(
+            wb.overlays
+                .push(OverlayEntry {
+                    id: 2,
+                    layer: OverlayLayer::SafetyModal,
+                    title: "Approval".to_owned(),
+                    bounds: Rect::new(40, 40, 220, 120),
+                    traps_focus: true,
+                })
+                .is_ok()
+        );
+        assert_eq!(wb.handle_escape(), None);
+        assert!(wb.overlays.contains_layer(OverlayLayer::SafetyModal));
     }
 }

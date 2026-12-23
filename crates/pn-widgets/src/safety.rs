@@ -12,6 +12,10 @@ use pn_sbc::{
 /// Mandatory overscan safe margin along all four TV edges (`5%`).
 pub const TV_OVERSCAN_PERCENT: u32 = 5;
 
+/// Micro-hint shown when `Esc` is blocked inside an open sealed approval card (`VER-SURF-27`).
+pub const APPROVAL_ESC_MICRO_HINT: &str =
+    "Approval pending. Press Alt+A to minimize, or choose Allow or Deny.";
+
 /// Non-color textual risk prefix rendered inside safety capsules.
 #[must_use]
 pub const fn risk_tier_tag(tier: RiskTier) -> &'static str {
@@ -31,6 +35,8 @@ pub struct SafetyCapsuleCard {
     summary: String,
     risk_tier: RiskTier,
     cvd_safe: bool,
+    minimized: bool,
+    esc_hint_visible: bool,
 }
 
 impl SafetyCapsuleCard {
@@ -49,7 +55,36 @@ impl SafetyCapsuleCard {
             summary: summary.into(),
             risk_tier,
             cvd_safe,
+            minimized: false,
+            esc_hint_visible: false,
         }
+    }
+
+    /// Reports whether the card is minimized to the non-stealing titlebar beacon (`Alt+A`).
+    #[must_use]
+    pub const fn is_minimized(&self) -> bool {
+        self.minimized
+    }
+
+    /// Reports whether the `Esc`-blocked micro-hint line is currently visible.
+    #[must_use]
+    pub const fn is_esc_hint_visible(&self) -> bool {
+        self.esc_hint_visible
+    }
+
+    /// Toggles minimized beacon state without approving or denying the pending action.
+    pub fn toggle_minimize(&mut self) -> bool {
+        self.minimized = !self.minimized;
+        if self.minimized {
+            self.esc_hint_visible = false;
+        }
+        self.minimized
+    }
+
+    /// Marks the `Esc`-blocked micro-hint visible and returns its ASD-STE100 text.
+    pub fn handle_escape_blocked(&mut self) -> &'static str {
+        self.esc_hint_visible = true;
+        APPROVAL_ESC_MICRO_HINT
     }
 
     /// Resolves the sealed palette bank indices from `pn-sbc`.
@@ -64,28 +99,33 @@ impl SafetyCapsuleCard {
         &self.summary
     }
 
-    /// Emits shadow, sealed border, background fill, and tagged header glyphs into `Overlay`.
+    /// Emits shadow (except `ShunyaDark`), sealed border, fill, header, and optional `Esc` hint.
     pub fn paint(
         &self,
         bounds: Rect,
         theme: SbcThemeId,
         list: &mut SrxDisplayList,
     ) -> Result<(), DisplayListError> {
+        if self.minimized {
+            return Ok(());
+        }
         let palette = build_theme_palette(theme);
         let badge = self.badge();
         let bg = palette.get(badge.bg_lut_idx).unwrap_or(0xFF3A_1010);
         let fg = palette.get(badge.fg_lut_idx).unwrap_or(0xFFFF_FFFF);
         let border = palette.get(badge.border_lut_idx).unwrap_or(0xFFFF_D166);
 
-        list.push(
-            RenderBand::Overlay,
-            DisplayOp::ShadowRect {
-                rect: bounds,
-                spread_px: 2,
-                blur_px: 6,
-                color_argb: 0x8800_0000,
-            },
-        )?;
+        if theme != SbcThemeId::ShunyaDark {
+            list.push(
+                RenderBand::Overlay,
+                DisplayOp::ShadowRect {
+                    rect: bounds,
+                    spread_px: 2,
+                    blur_px: 6,
+                    color_argb: 0x8800_0000,
+                },
+            )?;
+        }
         list.push(
             RenderBand::Overlay,
             DisplayOp::FillRect {
@@ -132,7 +172,33 @@ impl SafetyCapsuleCard {
                 glyph_offset: 0,
                 glyph_len: char_len,
             },
-        )
+        )?;
+        if self.esc_hint_visible {
+            let hint_len = APPROVAL_ESC_MICRO_HINT
+                .chars()
+                .count()
+                .min(u32::MAX as usize) as u32;
+            list.push(
+                RenderBand::Overlay,
+                DisplayOp::GlyphSlab {
+                    rect: Rect::new(
+                        inner.x.saturating_add(4),
+                        inner.y.saturating_add(4 + GLYPH_HEIGHT as i32),
+                        inner.width.saturating_sub(8),
+                        GLYPH_HEIGHT as u32,
+                    ),
+                    cols,
+                    rows: 1,
+                    cell_w: GLYPH_WIDTH as u16,
+                    cell_h: GLYPH_HEIGHT as u16,
+                    fg_argb: fg,
+                    bg_argb: bg,
+                    glyph_offset: char_len,
+                    glyph_len: hint_len,
+                },
+            )?;
+        }
+        Ok(())
     }
 }
 

@@ -96,6 +96,28 @@ impl OverlayDispatcher {
         Some(self.entries.remove(pos).entry)
     }
 
+    /// Reports whether any active overlay occupies `layer`.
+    #[must_use]
+    pub fn contains_layer(&self, layer: OverlayLayer) -> bool {
+        self.entries.iter().any(|s| s.entry.layer == layer)
+    }
+
+    /// Pops the highest-priority overlay unless it is a sealed [`OverlayLayer::SafetyModal`].
+    ///
+    /// Strictly blocks `Esc` dismissal of pending approvals (`VER-SURF-27`).
+    /// Use [`Self::dismiss`] for explicit `Alt+A` minimize or Allow/Deny decisions.
+    pub fn pop_protected(&mut self) -> Option<OverlayEntry> {
+        let (idx, entry) = self
+            .entries
+            .iter()
+            .enumerate()
+            .max_by_key(|(_, s)| (s.entry.layer, s.order))?;
+        if entry.entry.layer == OverlayLayer::SafetyModal {
+            return None;
+        }
+        Some(self.entries.remove(idx).entry)
+    }
+
     /// Returns the number of active overlays.
     #[must_use]
     pub fn len(&self) -> usize {
@@ -141,5 +163,41 @@ impl OverlayDispatcher {
         let mut refs: Vec<&StoredOverlay> = self.entries.iter().collect();
         refs.sort_by_key(|s| (s.entry.layer, s.order));
         refs.into_iter().map(|s| &s.entry).collect()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn entry(id: u64, layer: OverlayLayer) -> OverlayEntry {
+        OverlayEntry {
+            id,
+            layer,
+            title: format!("overlay-{id}"),
+            bounds: Rect::new(0, 0, 120, 40),
+            traps_focus: layer >= OverlayLayer::CommandPalette,
+        }
+    }
+
+    #[test]
+    fn pop_protected_blocks_safety_modal_and_dismiss_allows_explicit_minimize() {
+        let mut stack = OverlayDispatcher::new();
+        assert!(stack.push(entry(1, OverlayLayer::ContextMenu)).is_ok());
+        assert!(stack.push(entry(2, OverlayLayer::CommandPalette)).is_ok());
+        assert!(stack.contains_layer(OverlayLayer::CommandPalette));
+
+        assert_eq!(stack.pop_protected().map(|e| e.id), Some(2));
+        assert!(!stack.contains_layer(OverlayLayer::CommandPalette));
+
+        assert!(stack.push(entry(3, OverlayLayer::SafetyModal)).is_ok());
+        assert!(stack.contains_layer(OverlayLayer::SafetyModal));
+        assert_eq!(stack.pop_protected(), None);
+        assert_eq!(stack.len(), 2);
+
+        // Explicit dismiss removes the SafetyModal on Alt+A minimize or decision.
+        assert_eq!(stack.dismiss(3).map(|e| e.id), Some(3));
+        assert!(!stack.contains_layer(OverlayLayer::SafetyModal));
+        assert_eq!(stack.pop_protected().map(|e| e.id), Some(1));
     }
 }

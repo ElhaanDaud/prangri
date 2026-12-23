@@ -88,7 +88,8 @@ Full threshold tables live in [design/renderer.md](../design/renderer.md) and [S
 * `src/editor.rs`: pull-based `CodeEditorWidget` painting only visible rows, promoting complex scripts to `ShapedRun`, emitting IME underlines, and implementing `A11yNodeSpec`.
 * `src/diff.rs`: `UnifiedDiffWidget` computing summaries and painting non-color CVD sigils (`+`, `-`, `@`).
 * `src/palette.rs`: deterministic fuzzy-ranked `CommandPaletteWidget` with wrapping roving selection and `Overlay` emission.
-* `src/safety.rs`: sealed `SafetyCapsuleCard` (`[LOW]`/`[MED]`/`[HIGH]`/`[BLKD]`) and `10-foot` TV `TileWallboardWidget` enforcing `5%` overscan inset and OLED pixel shift.
+* `src/safety.rs`: sealed `SafetyCapsuleCard` (`[LOW]`/`[MED]`/`[HIGH]`/`[BLKD]`, `ShunyaDark` zero-shadow rule, `Alt+A` minimize, `APPROVAL_ESC_MICRO_HINT` paired with `OverlayDispatcher::pop_protected`) and `10-foot` TV `TileWallboardWidget` enforcing `5%` overscan inset and OLED pixel shift.
+* `src/thread.rs`: `DensityProfile` (`Spacious`/`Compact`), typed `ThreadCard`, `ChangeProvenance`, and virtualized `ThreadTimelineWidget` for `ThreadFirst` and `IdeFull` morphs.
 
 ## 12. Visual Regression and Swatch Sheets (`crates/pn-diff`)
 

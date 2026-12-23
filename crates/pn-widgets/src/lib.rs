@@ -7,10 +7,17 @@ pub mod diff;
 pub mod editor;
 pub mod palette;
 pub mod safety;
+pub mod thread;
 pub mod viewport;
 
 pub use diff::{DiffLine, DiffLineKind, DiffSummary, UnifiedDiffWidget};
 pub use editor::{CaretPos, CodeEditorWidget, EditorPaintStats};
 pub use palette::{CommandPaletteWidget, PaletteItem, ScoredMatch, fuzzy_score};
-pub use safety::{SafetyCapsuleCard, TV_OVERSCAN_PERCENT, TileWallboardWidget, risk_tier_tag};
+pub use safety::{
+    APPROVAL_ESC_MICRO_HINT, SafetyCapsuleCard, TV_OVERSCAN_PERCENT, TileWallboardWidget,
+    risk_tier_tag,
+};
+pub use thread::{
+    ChangeProvenance, DensityProfile, ThreadCard, ThreadCardKind, ThreadTimelineWidget,
+};
 pub use viewport::{MIN_THUMB_HEIGHT_PX, SCROLLBAR_WIDTH_PX, VirtualViewport};
