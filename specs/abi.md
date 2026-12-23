@@ -54,4 +54,5 @@ All ten Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 
 ## 5. Wave 3 Multi-Module Shulni Packages
 
-`wave3/pn_seam/` is the first multi-module `sn.toml` package compiled with `srx-sn pkg-emit-c11` (`sn.toml`, deterministic `sn.lock`, tracked `abi/pn_seam.h`, and `pn_seam_harness.c`). It implements real mutable `IntentRing256`, `FrameSlab4096`, and `ObserverTable64` (`Handle<U64>`) contracts against `G11` and `W4`.
+* `wave3/pn_seam/`: multi-module `sn.toml` package (`sn.lock`, tracked `abi/pn_seam.h`, and `pn_seam_harness.c`) implementing mutable `IntentRing256`, `FrameSlab4096`, and `ObserverTable64` (`Handle<U64>`) contracts against `G11` and `W4`.
+* `wave3/pn_core/`: multi-module `sn.toml` package (`sn.lock`, tracked `abi/pn_core.h`, and `pn_core_harness.c`) implementing mutable `SignalGraph64` (`G12`), `OverlayStack32` (`INV-GUI-08`), and `TvGrid16` (`VER-SURF-50` and `VER-SURF-49`).

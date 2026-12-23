@@ -1,0 +1,114 @@
+pub struct OverlayStack32 {
+    ids: [U64; 32],
+    orders: [U64; 32],
+    layers: [U8; 32],
+    traps_focus: [U8; 32],
+    len: U32,
+    next_order: U64,
+}
+
+pub enum OverlayErr {
+    StackFull,
+    DuplicateId,
+    NotFound,
+}
+
+pub const MAX_OVERLAYS_32: U32 = 32
+
+pub const LAYER_WEBVIEW: U8 = 0
+
+pub const LAYER_TOOLTIP: U8 = 1
+
+pub const LAYER_MENU: U8 = 2
+
+pub const LAYER_PALETTE: U8 = 3
+
+pub const LAYER_SAFETY_MODAL: U8 = 4
+
+pub fn overlay_stack_new() -> OverlayStack32 ! {} {
+    OverlayStack32 { ids: [0; 32], orders: [0; 32], layers: [0; 32], traps_focus: [0; 32], len: 0, next_order: 0 }
+}
+
+pub fn overlay_push(s: &mut OverlayStack32, id: U64, layer: U8, traps_focus: Bool) -> Result<U32, OverlayErr> ! {} {
+    if s.len >= MAX_OVERLAYS_32 {
+        return Err(OverlayErr::StackFull)
+    }
+    for i in 0..s.len {
+        if s.ids[i] == id {
+            return Err(OverlayErr::DuplicateId)
+        }
+    }
+    let idx = s.len
+    s.ids[idx] = id
+    s.orders[idx] = s.next_order
+    s.layers[idx] = layer
+    s.traps_focus[idx] = if traps_focus {
+        1
+    } else {
+        0
+    }
+    s.len += 1
+    s.next_order += 1
+    Ok(s.len)
+}
+
+pub fn overlay_dismiss(s: &mut OverlayStack32, id: U64) -> Result<U32, OverlayErr> ! {} {
+    let found = false
+    let pos: U32 = 0
+    for i in 0..s.len {
+        if !found && s.ids[i] == id {
+            found = true
+            pos = i
+        }
+    }
+    if !found {
+        return Err(OverlayErr::NotFound)
+    }
+    let last: U32 = s.len - 1
+    for i in pos..last {
+        let next: U32 = i + 1
+        s.ids[i] = s.ids[next]
+        s.orders[i] = s.orders[next]
+        s.layers[i] = s.layers[next]
+        s.traps_focus[i] = s.traps_focus[next]
+    }
+    s.ids[last] = 0
+    s.orders[last] = 0
+    s.layers[last] = 0
+    s.traps_focus[last] = 0
+    s.len = last
+    Ok(s.len)
+}
+
+pub fn overlay_is_webview_occluded(s: &OverlayStack32) -> Bool ! {} {
+    for i in 0..s.len {
+        if s.layers[i] > LAYER_WEBVIEW {
+            return true
+        }
+    }
+    false
+}
+
+pub fn overlay_active_focus_owner(s: &OverlayStack32) -> Result<U64, OverlayErr> ! {} {
+    let found = false
+    let best_id: U64 = 0
+    let best_layer: U8 = 0
+    let best_order: U64 = 0
+    for i in 0..s.len {
+        if s.traps_focus[i] == 1 {
+            let l = s.layers[i]
+            let o = s.orders[i]
+            if !found || l > best_layer || l == best_layer && o > best_order {
+                found = true
+                best_id = s.ids[i]
+                best_layer = l
+                best_order = o
+            }
+        }
+    }
+    if found {
+        Ok(best_id)
+    } else {
+        Err(OverlayErr::NotFound)
+    }
+}

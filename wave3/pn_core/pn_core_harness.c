@@ -1,0 +1,107 @@
+#include <stdio.h>
+#include "pn_core.h"
+
+int main(void) {
+    /* Self-verifying Shulni package entry points */
+    if (sn_core_g12_signals_verify() != 1u) {
+        fprintf(stderr, "core_g12_signals_verify failed\n");
+        return 1;
+    }
+    if (sn_core_inv_gui_08_overlay_verify() != 1u) {
+        fprintf(stderr, "core_inv_gui_08_overlay_verify failed\n");
+        return 1;
+    }
+    if (sn_core_ver_surf_50_tv_scc_verify() != 1u) {
+        fprintf(stderr, "core_ver_surf_50_tv_scc_verify failed\n");
+        return 1;
+    }
+
+    /* Direct C11 host calls on SignalGraph64 (G12) */
+    srx_signals__SignalGraph64_t g = sn_signals__signal_graph_new();
+    srx_res_u32_signals__SignalErr_t s0 = sn_signals__signal_create(&g, 1u, 100u);
+    srx_res_u32_signals__SignalErr_t s1 = sn_signals__signal_create(&g, 2u, 200u);
+    srx_res_u32_signals__SignalErr_t s2 = sn_signals__signal_create(&g, 2u, 300u);
+    if (s0.is_ok == 0u || s1.is_ok == 0u || s2.is_ok == 0u) {
+        fprintf(stderr, "direct signal_create failed\n");
+        return 1;
+    }
+    if (sn_signals__signal_add_dep(&g, s0.data.ok, s0.data.ok).is_ok != 0u) {
+        fprintf(stderr, "self-loop must be rejected\n");
+        return 1;
+    }
+    if (sn_signals__signal_add_dep(&g, s1.data.ok, s0.data.ok).is_ok == 0u ||
+        sn_signals__signal_add_dep(&g, s2.data.ok, s1.data.ok).is_ok == 0u) {
+        fprintf(stderr, "direct signal_add_dep failed\n");
+        return 1;
+    }
+    if (sn_signals__signal_add_dep(&g, s0.data.ok, s2.data.ok).is_ok != 0u) {
+        fprintf(stderr, "2-hop cycle must be rejected\n");
+        return 1;
+    }
+    srx_res_u64_signals__SignalErr_t mask = sn_signals__signal_set(&g, s0.data.ok, 101u);
+    uint64_t want_mask = (1ULL << s1.data.ok) | (1ULL << s2.data.ok);
+    if (mask.is_ok == 0u || mask.data.ok != want_mask) {
+        fprintf(stderr, "direct signal_set invalidation mask mismatch\n");
+        return 1;
+    }
+    if (sn_signals__signal_dispose_owner(&g, 2u) != 2u ||
+        sn_signals__signal_live_for_owner(&g, 2u) != 0u ||
+        sn_signals__signal_get(&g, s1.data.ok).is_ok != 0u) {
+        fprintf(stderr, "direct signal_dispose_owner failed\n");
+        return 1;
+    }
+
+    /* Direct C11 host calls on OverlayStack32 (INV-GUI-08) */
+    srx_overlay__OverlayStack32_t os = sn_overlay__overlay_stack_new();
+    if (sn_overlay__overlay_push(&os, 10u, 0u, 0u).is_ok == 0u ||
+        sn_overlay__overlay_is_webview_occluded(&os) != 0u) {
+        fprintf(stderr, "webview alone must not be occluded\n");
+        return 1;
+    }
+    if (sn_overlay__overlay_push(&os, 20u, 3u, 1u).is_ok == 0u ||
+        sn_overlay__overlay_push(&os, 30u, 4u, 1u).is_ok == 0u ||
+        sn_overlay__overlay_is_webview_occluded(&os) == 0u) {
+        fprintf(stderr, "safety modal must occlude webview\n");
+        return 1;
+    }
+    srx_res_u64_overlay__OverlayErr_t fo = sn_overlay__overlay_active_focus_owner(&os);
+    if (fo.is_ok == 0u || fo.data.ok != 30u) {
+        fprintf(stderr, "focus owner must be SafetyModal\n");
+        return 1;
+    }
+    if (sn_overlay__overlay_dismiss(&os, 30u).is_ok == 0u) {
+        fprintf(stderr, "dismiss SafetyModal failed\n");
+        return 1;
+    }
+    fo = sn_overlay__overlay_active_focus_owner(&os);
+    if (fo.is_ok == 0u || fo.data.ok != 20u) {
+        fprintf(stderr, "focus owner must fall back to CommandPalette\n");
+        return 1;
+    }
+
+    /* Direct C11 host calls on TvGrid16 (VER-SURF-50) */
+    srx_res_tv__TvGrid16_tv__TvErr_t tg = sn_tv__tv_grid_new(2u, 2u);
+    if (tg.is_ok == 0u) {
+        fprintf(stderr, "tv_grid_new failed\n");
+        return 1;
+    }
+    srx_tv__TvGrid16_t grid = tg.data.ok;
+    if (sn_tv__tv_grid_add_tile(&grid, 1u, 0u, 0u, 2u, 1u).is_ok == 0u ||
+        sn_tv__tv_grid_add_tile(&grid, 2u, 0u, 1u, 1u, 1u).is_ok == 0u ||
+        sn_tv__tv_grid_add_tile(&grid, 3u, 1u, 1u, 1u, 1u).is_ok == 0u) {
+        fprintf(stderr, "direct tv_grid_add_tile failed\n");
+        return 1;
+    }
+    if (sn_tv__tv_grid_scc_count(&grid) != 1u ||
+        sn_tv__tv_grid_is_strongly_connected(&grid) == 0u) {
+        fprintf(stderr, "direct tv_grid SCC check failed\n");
+        return 1;
+    }
+    if (sn_tv__tv_grid_update_offline(&grid, 120u) != 3u || grid.focused_id != 1u) {
+        fprintf(stderr, "direct tv_grid offline stale focus check failed\n");
+        return 1;
+    }
+
+    printf("OK wave3/pn_core C11 UBSan parity passed\n");
+    return 0;
+}

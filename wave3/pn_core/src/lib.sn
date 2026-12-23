@@ -1,0 +1,186 @@
+pub use overlay::LAYER_MENU
+pub use overlay::LAYER_PALETTE
+pub use overlay::LAYER_SAFETY_MODAL
+pub use overlay::LAYER_TOOLTIP
+pub use overlay::LAYER_WEBVIEW
+pub use overlay::MAX_OVERLAYS_32
+pub use overlay::OverlayErr
+pub use overlay::OverlayStack32
+pub use overlay::overlay_active_focus_owner
+pub use overlay::overlay_dismiss
+pub use overlay::overlay_is_webview_occluded
+pub use overlay::overlay_push
+pub use overlay::overlay_stack_new
+pub use signals::MAX_SIGNALS_64
+pub use signals::SignalErr
+pub use signals::SignalGraph64
+pub use signals::signal_add_dep
+pub use signals::signal_create
+pub use signals::signal_dispose_owner
+pub use signals::signal_get
+pub use signals::signal_graph_new
+pub use signals::signal_live_for_owner
+pub use signals::signal_set
+pub use tv::DIR_DOWN
+pub use tv::DIR_LEFT
+pub use tv::DIR_RIGHT
+pub use tv::DIR_UP
+pub use tv::STALE_OFFLINE_SECS
+pub use tv::TvErr
+pub use tv::TvGrid16
+pub use tv::tv_grid_add_tile
+pub use tv::tv_grid_is_strongly_connected
+pub use tv::tv_grid_neighbor_idx
+pub use tv::tv_grid_new
+pub use tv::tv_grid_scc_count
+pub use tv::tv_grid_update_offline
+
+fn u32_is_err<E>(r: Result<U32, E>) -> Bool {
+    match r {
+        Ok(_v) => false,
+        Err(_e) => true,
+    }
+}
+
+fn u32_eq<E>(r: Result<U32, E>, want: U32) -> Bool {
+    match r {
+        Ok(v) => v == want,
+        Err(_e) => false,
+    }
+}
+
+fn u64_eq<E>(r: Result<U64, E>, want: U64) -> Bool {
+    match r {
+        Ok(v) => v == want,
+        Err(_e) => false,
+    }
+}
+
+pub fn core_g12_signals_verify() -> U32 ! {} {
+    let g = signal_graph_new()
+    let ra = signal_create(&mut g, 1, 10)
+    let rb = signal_create(&mut g, 2, 20)
+    let rc = signal_create(&mut g, 2, 30)
+    let a = match ra {
+        Ok(v) => v,
+        Err(_e) => 99,
+    }
+    let b = match rb {
+        Ok(v) => v,
+        Err(_e) => 99,
+    }
+    let c = match rc {
+        Ok(v) => v,
+        Err(_e) => 99,
+    }
+    if a == 99 || b == 99 || c == 99 {
+        return 0
+    }
+    if !u32_is_err(signal_add_dep(&mut g, a, a)) {
+        return 0
+    }
+    if !u32_eq(signal_add_dep(&mut g, b, a), 0) {
+        return 0
+    }
+    if !u32_eq(signal_add_dep(&mut g, c, b), 0) {
+        return 0
+    }
+    if !u32_is_err(signal_add_dep(&mut g, a, c)) {
+        return 0
+    }
+    let one: U64 = 1
+    let sb: U64 = b
+    let sc: U64 = c
+    let expect_mask: U64 = one << sb | one << sc
+    if !u64_eq(signal_set(&mut g, a, 11), expect_mask) {
+        return 0
+    }
+    if !u64_eq(signal_set(&mut g, a, 11), 0) {
+        return 0
+    }
+    if signal_dispose_owner(&mut g, 2) != 2 {
+        return 0
+    }
+    if signal_live_for_owner(&g, 2) != 0 || g.live_count != 1 {
+        return 0
+    }
+    if !u64_eq(signal_set(&mut g, a, 12), 0) {
+        return 0
+    }
+    1
+}
+
+pub fn core_inv_gui_08_overlay_verify() -> U32 ! {} {
+    let s = overlay_stack_new()
+    if !u32_eq(overlay_push(&mut s, 1, LAYER_WEBVIEW, false), 1) {
+        return 0
+    }
+    if overlay_is_webview_occluded(&s) {
+        return 0
+    }
+    if !u32_eq(overlay_push(&mut s, 2, LAYER_PALETTE, true), 2) {
+        return 0
+    }
+    if !u32_is_err(overlay_push(&mut s, 2, LAYER_TOOLTIP, false)) {
+        return 0
+    }
+    if !u32_eq(overlay_push(&mut s, 3, LAYER_SAFETY_MODAL, true), 3) {
+        return 0
+    }
+    if !overlay_is_webview_occluded(&s) || !u64_eq(overlay_active_focus_owner(&s), 3) {
+        return 0
+    }
+    if !u32_eq(overlay_dismiss(&mut s, 3), 2) {
+        return 0
+    }
+    if !overlay_is_webview_occluded(&s) || !u64_eq(overlay_active_focus_owner(&s), 2) {
+        return 0
+    }
+    if !u32_eq(overlay_dismiss(&mut s, 2), 1) || overlay_is_webview_occluded(&s) {
+        return 0
+    }
+    1
+}
+
+fn tv_grid_is_err(r: Result<TvGrid16, TvErr>) -> Bool {
+    match r {
+        Ok(_v) => false,
+        Err(_e) => true,
+    }
+}
+
+pub fn core_ver_surf_50_tv_scc_verify() -> U32 ! {} {
+    let rg = tv_grid_new(2, 2)
+    if tv_grid_is_err(rg) {
+        return 0
+    }
+    let g = match rg {
+        Ok(v) => v,
+        Err(_e) => TvGrid16 { cols: 0, rows: 0, count: 0, has_focus: false, focused_id: 0, ids: [0; 16], tx: [0; 16], ty: [0; 16], cw: [0; 16], ch: [0; 16], stale: [0; 16], occ: [0; 64] },
+    }
+    if !u32_eq(tv_grid_add_tile(&mut g, 10, 0, 0, 2, 1), 1) {
+        return 0
+    }
+    if !u32_is_err(tv_grid_add_tile(&mut g, 11, 1, 0, 1, 1)) {
+        return 0
+    }
+    if !u32_is_err(tv_grid_add_tile(&mut g, 12, 2, 0, 1, 1)) {
+        return 0
+    }
+    if !u32_eq(tv_grid_add_tile(&mut g, 20, 0, 1, 1, 1), 2) {
+        return 0
+    }
+    if !u32_eq(tv_grid_add_tile(&mut g, 30, 1, 1, 1, 1), 3) {
+        return 0
+    }
+    if tv_grid_scc_count(&g) != 1 || !tv_grid_is_strongly_connected(&g) {
+        return 0
+    }
+    if tv_grid_update_offline(&mut g, 65) != 3 {
+        return 0
+    }
+    if g.focused_id != 10 || g.stale[0] != 1 {
+        return 0
+    }
+    1
+}

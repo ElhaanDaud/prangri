@@ -66,13 +66,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: /tmp/shulni/target
-          key: shulni-${{ runner.os }}-037b12a69ee57199c07bf994df98ee7f031ce542
+          key: shulni-${{ runner.os }}-c73ee9859d5f6246ef9da960a59d468183fc5c60
 
       - name: Build srx-sn from SharbhDev/shulni and verify SBC ABI and UBSan parity
         shell: bash
         run: |
           set -euo pipefail
-          SHULNI_SHA="037b12a69ee57199c07bf994df98ee7f031ce542"
+          SHULNI_SHA="c73ee9859d5f6246ef9da960a59d468183fc5c60"
           if [ ! -d /tmp/shulni/.git ]; then
             git init /tmp/shulni
             git -C /tmp/shulni remote add origin https://github.com/SharbhDev/shulni.git
@@ -158,7 +158,17 @@ jobs:
           diff -u wave3/pn_seam/abi/pn_seam.h /tmp/w3_seam/abi/pn_seam.h
           cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/w3_seam/abi /tmp/w3_seam/out/pn_seam.c wave3/pn_seam/pn_seam_harness.c -o /tmp/w3_seam/pn_seam_parity
           /tmp/w3_seam/pn_seam_parity
-          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2 /tmp/platform_w2 /tmp/widgets_w2 /tmp/text_w2 /tmp/slab_w2 /tmp/w3_seam
+          "$SN_BIN" fmt --check wave3/pn_core/src/signals.sn
+          "$SN_BIN" fmt --check wave3/pn_core/src/overlay.sn
+          "$SN_BIN" fmt --check wave3/pn_core/src/tv.sn
+          "$SN_BIN" fmt --check wave3/pn_core/src/lib.sn
+          "$SN_BIN" pkg-lock --check wave3/pn_core/sn.toml
+          "$SN_BIN" pkg-check wave3/pn_core/sn.toml
+          "$SN_BIN" pkg-emit-c11 --out-dir /tmp/w3_core/out --abi-dir /tmp/w3_core/abi wave3/pn_core/sn.toml
+          diff -u wave3/pn_core/abi/pn_core.h /tmp/w3_core/abi/pn_core.h
+          cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/w3_core/abi /tmp/w3_core/out/pn_core.c wave3/pn_core/pn_core_harness.c -o /tmp/w3_core/pn_core_parity
+          /tmp/w3_core/pn_core_parity
+          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2 /tmp/platform_w2 /tmp/widgets_w2 /tmp/text_w2 /tmp/slab_w2 /tmp/w3_seam /tmp/w3_core
 
   rust-workspace:
     name: rust-${{ matrix.os }}

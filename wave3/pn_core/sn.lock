@@ -1,0 +1,28 @@
+schema_version = 1
+package_name = "pn_core"
+package_version = "0.0.1"
+manifest_sha256 = "9c10a1b3ca6dd2b29c6b622b16fb1fb47378da5328398e9530cab227253cb433"
+
+[[module]]
+name = "overlay"
+path = "src/overlay.sn"
+sha256 = "36bc539391b3fd5c9c289418050beac2a20e11cb372562c8b47b959a7453d947"
+imports = []
+
+[[module]]
+name = "pn_core"
+path = "src/lib.sn"
+sha256 = "07eee97f1346831f825f0984252c11ed177136e38999a5da5b6fa9a596ce22c3"
+imports = ["overlay", "signals", "tv"]
+
+[[module]]
+name = "signals"
+path = "src/signals.sn"
+sha256 = "1144d68a427eb660c50b339e2ff223943b293c86f77cc9dc87b6cba45324015b"
+imports = []
+
+[[module]]
+name = "tv"
+path = "src/tv.sn"
+sha256 = "a78a1b23aae4b4027d6dfadcc4725684472954e85688d9a64e2734487265b367"
+imports = []
