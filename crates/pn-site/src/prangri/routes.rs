@@ -929,7 +929,7 @@ fn page_shell(
     let og_image = format!(
         "{}{}",
         resolver.origin,
-        resolver.asset("brand/social-banner.jpg")
+        resolver.asset("brand/og-prangri-1200x630.jpg")
     );
     let dark_tc = data
         .themes
