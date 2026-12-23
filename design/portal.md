@@ -11,9 +11,9 @@
 
 **Prangri (`pn`)** operates a dedicated static website at `https://prangri.sharbh.dev`. All site generator code, stylesheets, tests, and deployment workflows stay inside `SharbhDev/prangri`.
 
-The site serves engineers who evaluate Prangri across any screen (`512 MiB` SBCs, mobile, tablet, desktop, web, and TV). Per [ADR-0003](../adr/0003-shulni-exclusive.md), Prangri UI runtime code targets Shulni (`.sn`) exclusively. On each build, `crates/pn-site` runs the pure-CPU bootstrap oracle crates (`pn-sbc`, `pn-diff`, `pn-render`, and `pn-shell`). It emits deterministic PNG framebuffer proofs, quantized palette audits (`RGB565` and indexed `C8`), color-vision deficiency (`CVD`) checks, pixeldiff heatmaps, and live 20-gate verdicts. Every page enforces a permanent `0 B JS`, `0 B WASM`, and `script-src 'none'` policy.
+The site serves engineers who evaluate Prangri across all six screens (`512 MiB` SBCs, mobile, tablet, `120 Hz` desktops, thin Web `<= 2.0 MiB` gzip, and `10-foot` TV). Per [ADR-0003](../adr/0003-shulni-exclusive.md) and [ADR-0004](../adr/0004-shulni-evolution.md), pure Prangri UI logic compiles from Shulni (`.sn`) under `Apache-2.0` behind flat-slab C11 ABI seams (`pn-ffi`), while thin OS, GPU, IME, and ARIA leaves stay native. On each build, `crates/pn-site` runs the pure-CPU differential oracle crates (`pn-sbc`, `pn-diff`, `pn-render`, and `pn-shell`). It emits deterministic PNG framebuffer proofs, quantized palette audits (`RGB565` and indexed `C8`), color-vision deficiency (`CVD`) checks, pixeldiff heatmaps, and live 20-gate verdicts. Documentation and proof pages enforce `0 B JS`, `0 B WASM`, and `script-src 'none'`; only the six `/play/<game>/` routes receive scoped WebGL2 WASM CSP headers when `--arcade-dir` is enabled.
 
-Cloudflare Pages (`prangri-web`) hosts the site. Every canonical URL, sitemap entry, Open Graph tag, and `llms.txt` link reads from the `--origin` CLI flag. A future move to an independent apex domain requires only DNS cutover and a Cloudflare Redirect Rule.
+Cloudflare Pages (`prangri-web`) hosts the site via the zero-Node pure-Rust `pn-site deploy` command (`crates/pn-site/src/core/pages_deploy.rs`). Every canonical URL, sitemap entry, Open Graph tag, and `llms.txt` link reads from the `--origin` CLI flag. A future move to an independent apex domain requires only DNS cutover and a Cloudflare Redirect Rule.
 
 ## Architecture Decisions
 
@@ -35,7 +35,8 @@ Cloudflare Pages (`prangri-web`) hosts the site. Every canonical URL, sitemap en
 | :--- | :--- |
 | `/` | Overview, live verification stage, ships-today matrix, Trinity strip, and featured proof. |
 | `/proofs/` | Eight build-time PNG proof specimens, live 20-gate table, and `G13` 44-state theme audit. |
-| `/crates/` | Ten bootstrap Rust oracle crates, quickstart snippet, `probes/sbc/main.c` LOC, and `sbc.h` ABI layout. |
+| `/crates/` | Ten Wave 2 `.sn` modules, three Wave 3 `.sn` packages, `pn-ffi` leaf, ten Rust differential oracle crates, and `sbc.h` ABI layout. |
+| `/play/` | Zero-JS Prangri Arcade hub linking six dedicated `/play/<game>/` routes with scoped WebGL2 WASM and pure-HTML/CSS fallback drills. |
 | `/docs/` | Filterable documentation hub with rendered `principles/`, `design/`, `specs/`, `adr/`, `features/`, `brand/`, `dossiers/`, `plan/`, and guides. |
 | `/brand/` | Live `prangri.toml` swatch studio, contrast proofs, vector marks, and origin story. |
 | `/glossary/` | Plain-English index for gates, invariants, tracks, and Trinity prefixes. |
@@ -45,7 +46,7 @@ Edge and machine outputs include `_headers`, `_redirects`, `sitemap.xml`, `robot
 
 ## Security and Verification Gates
 
-* **Zero client code:** Fail if any `.js`, `.mjs`, or `.wasm` file exists in the output or repository.
+* **Zero client code on docs/proofs:** Fail if any unexpected `.js`, `.mjs`, or `.wasm` file exists outside the six scoped `/play/<game>/` arcade routes (`boot.js` and `pn_arcade.wasm` with SRI hashes).
 * **Strict CSP headers:** Emit `default-src 'none'; script-src 'none'; style-src 'self'; img-src 'self'; font-src 'self'; connect-src 'none'; frame-ancestors 'none'; form-action 'none'; base-uri 'none'; object-src 'none'` and `X-Frame-Options: DENY`.
 * **Banned HTML checks:** Reject `<script`, `javascript:`, `<iframe`, `<object`, `<embed`, `<applet`, `style="`, and any `on[a-z]+=` attribute.
 * **Email protection:** Wrap every `@` in `<!--email_off-->...<!--/email_off-->` across text, inline code, fenced code blocks, and metadata.
@@ -57,7 +58,7 @@ Edge and machine outputs include `_headers`, `_redirects`, `sitemap.xml`, `robot
 
 ## Non-Goals
 
-* No client JavaScript, `wasm32` bundles, or external fonts on `prangri.sharbh.dev`.
+* No client JavaScript, `wasm32` bundles, or external fonts outside the six opt-in `/play/<game>/` WebGL2 arcade routes on `prangri.sharbh.dev`.
 * No live GPU initialization or hardware timing runs during CI site builds.
 * No cross-repo `../../` Cargo dependencies or clones of `SharbhDev/sharbh`.
 * No checked-in generated proof PNGs in Git.

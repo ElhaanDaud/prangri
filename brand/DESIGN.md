@@ -56,7 +56,7 @@ Low-memory displays cannot assume 32-bit `RGBA8` framebuffers. Prangri verifies 
 ## 4. Typography, Spacing, and Motion
 
 * **Native OS font default:** Ship `0 B` of bundled `OFL-1.1` font binaries. Desktop, Web, Mobile, and Tablet default to `system-ui` and `ui-monospace` with tabular numerals.
-* **SBC bitmap ROM:** `pn-sbc/src/font.rs` supplies a clean-room `MIT` `8x16` monochrome font ROM (`95` printable ASCII glyphs plus edge-connecting box-drawing glyphs).
+* **SBC bitmap ROM:** `pn-sbc/src/font.rs` supplies a clean-room `Apache-2.0` `8x16` monochrome font ROM (`95` printable ASCII glyphs plus edge-connecting box-drawing glyphs).
 * **Spacing grid:** Align padding, icon boxes, and pane gutters to a `4 px` base unit.
 * **Touch and TV targets:** Enforce `>= 44 pt` on compact/mobile/tablet layouts, `>= 28 pt` on expanded desktop, and `>= 64 pt` on `10-foot` TV kiosks.
 * **Motion caps:** Keep fast state transitions at `120 ms` and standard transitions at `200 ms`. Cap flashing at `<= 3 Hz`. Drop all animation duration to `0 ms` when reduced motion is active.

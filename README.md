@@ -5,16 +5,16 @@
 <h1 align="center">Prangri</h1>
 
 <p align="center">
-  <strong>Shulni-exclusive UI toolkit built for every screen.</strong><br />
-  Desktop, thin Web (<code>&lt;= 2.0 MiB</code> gzip), TV kiosk, and <code>512 MiB</code> ARM SBCs behind one semantic <code>StranglerSeam</code>.<br />
-  Built as the <strong>Left Wing (<code>pn</code>)</strong> of the Sharbh Trinity under <a href="./adr/0003-shulni-exclusive.md"><strong>ADR-0003</strong></a>.
+  <strong>Security-hardened UI toolkit in Shulni (<code>.sn</code>) for every screen.</strong><br />
+  <code>512 MiB</code> ARM boards, mobile, tablet, <code>120 Hz</code> desktops, thin Web (<code>&lt;= 2.0 MiB</code> gzip), and <code>10-foot</code> TV &mdash; zero Electron bloat, zero embedded royalties.<br />
+  Built as the <strong>Left Wing (<code>pn</code>)</strong> of the Sharbh Trinity under <a href="./adr/0003-shulni-exclusive.md"><strong>ADR-0003</strong></a> and <a href="./adr/0004-shulni-evolution.md"><strong>ADR-0004</strong></a>.
 </p>
 
 <p align="center">
   <a href="./LICENSE"><img src="https://img.shields.io/badge/License-Apache--2.0-1D4ED8?style=flat-square" alt="License: Apache-2.0" /></a>
-  <a href="./adr/0003-shulni-exclusive.md"><img src="https://img.shields.io/badge/Runtime-Shulni_(.sn)_%C2%B7_ADR--0003-030F17?style=flat-square" alt="Runtime: Shulni (.sn), ADR-0003" /></a>
+  <a href="./adr/0003-shulni-exclusive.md"><img src="https://img.shields.io/badge/Runtime-Shulni_(.sn)_%C2%B7_ADR--0003%2F0004-030F17?style=flat-square" alt="Runtime: Shulni (.sn), ADR-0003 and ADR-0004" /></a>
   <a href="./crates/pn-shell/src/gates.rs"><img src="https://img.shields.io/badge/Gates-20_Verified-047857?style=flat-square" alt="20 verified gates" /></a>
-  <a href="#architecture"><img src="https://img.shields.io/badge/Targets-Desktop_%C2%B7_Web_%C2%B7_TV_%C2%B7_SBC-0B2435?style=flat-square" alt="Targets: Desktop, Web, TV, and SBC" /></a>
+  <a href="#architecture"><img src="https://img.shields.io/badge/Targets-SBC_%C2%B7_Mobile_%C2%B7_Tablet_%C2%B7_Desktop_%C2%B7_Web_%C2%B7_TV-0B2435?style=flat-square" alt="Targets: SBC, Mobile, Tablet, Desktop, Web, and TV" /></a>
   <a href="https://github.com/SharbhDev/prangri/actions/workflows/ci.yml"><img src="https://github.com/SharbhDev/prangri/actions/workflows/ci.yml/badge.svg" alt="CI status" /></a>
 </p>
 
@@ -34,22 +34,22 @@
 </p>
 <p align="center"><sub>Live <code>srx-gui</code> and <code>srx-sbc</code> framebuffer captures with all <code>20/20</code> automated verification gates passing.</sub></p>
 
-> **In one line:** One clean-room UI toolkit that targets **Shulni (`.sn`)** exclusively across desktops, browsers (`<= 2.0 MiB` gzip), TVs, and `512 MiB` ARM SBCs with locked accessible Safety Capsules.
+> **In one line:** Security-hardened `Apache-2.0` UI toolkit in **Shulni (`.sn`)** for every screen — from `512 MiB` ARM boards to mobile, tablet, `120 Hz` desktops, browsers (`<= 2.0 MiB` gzip), and TV — with zero Electron bloat, zero embedded royalties, and unspoofable Safety Capsules.
 
-**Prangri (`pn`)** forms the **Left Wing (*Vamacara / Aghora*)** of the **Sharbh Trinity**, paired with [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`) and [**Shulni**](https://shulni.sharbh.dev/) (`sn` / `.sn`). Zero Electron, zero `wgpu` WASM bloat, zero unsafe code across all `10` bootstrap oracle crates.
+**Prangri (`pn`)** forms the **Left Wing (*Vamacara / Aghora*)** of the **Sharbh Trinity**, paired with [**Sharbh**](https://sharbh.dev/) (`sr` / `srx`) and [**Shulni**](https://shulni.sharbh.dev/) (`sn` / `.sn`).
 
-* **Any-screen architecture:** Desktop `gpui` stays behind `StranglerSeam`; `pn-web` ships zero-`wgpu` WebGPU/Canvas2D; `pn-sbc` targets `512 MiB` KMS/DRM SBCs (`abi/sbc.h`).
-* **Hostile-boundary defense:** Sanitizes clipboard bytes, rejects malformed fonts, enforces `PROT_READ` SHM seqlocks, and blocks Safety Capsule occlusion.
-* **20 automated verification gates:** `srx-gui gates --json` verifies dormant `0 Hz` idle, keystroke isolation, `44`-state `WCAG 2.1` + `CVD` contrast, pixeldiff regressions, and CSP airlocks.
+* **Any-screen footprint & zero royalties (`Apache-2.0`):** Targets `512 MiB` SBCs (`<= 32 MiB` RSS, `Target`), mobile (`>= 44 pt`), tablet, `120 Hz` desktops (`<= 180 MiB` PSS, `Target`), thin Web (`<= 2.0 MiB` gzip, `Target`), and `10-foot` TV (`>= 64 pt`).
+* **Shulni (`.sn`) core + thin native leaves (`ADR-0003` / `ADR-0004`):** `10` Wave 2 `.sn` modules, `3` Wave 3 multi-module `.sn` packages (`pn_seam`, `pn_core`, `pn_widgets`), and the `120 Hz` `pn-ffi` dual-run leaf ship today; OS, GPU, IME, and ARIA leaves stay native.
+* **Hostile-boundary defense & `20` live gates:** Sanitizes clipboard bytes, rejects malformed fonts, enforces `PROT_READ` SHM seqlocks, and verifies `44`-state `WCAG 2.1` + `CVD` unspoofable Safety Capsules against `10` zero-dependency Rust differential oracle crates.
 
 > [!NOTE]
-> **Release status (`VERSION 0.0.1`):** Per [ADR-0003](./adr/0003-shulni-exclusive.md), all **Prangri (`pn`)** UI runtime code across every screen targets **Shulni (`.sn`)** exclusively. This repository holds the Wave 0 SBC probe, Wave 2 `srx-sbc` core, ABI headers, specifications, brand assets, theme tokens, ten zero-dependency Rust bootstrap oracle crates, and the dedicated static website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)). The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
+> **Release status (`VERSION 0.0.1`):** Per [ADR-0003](./adr/0003-shulni-exclusive.md) and [ADR-0004](./adr/0004-shulni-evolution.md), pure **Prangri (`pn`)** UI logic compiles from **Shulni (`.sn`)** behind flat-slab C11 ABI seams (`pn-ffi`), while thin OS, GPU, IME, and ARIA leaves remain native. Today this repository ships `10` Wave 2 `.sn` modules, `3` Wave 3 multi-module `.sn` packages (`pn_seam`, `pn_core`, `pn_widgets`), `pn-ffi`, `10` zero-dependency Rust differential verification oracle crates (`20/20` gates), and the dedicated website ([prangri.sharbh.dev](https://prangri.sharbh.dev/)). The Shulni compiler (`srx-sn`) lives in [SharbhDev/shulni](https://github.com/SharbhDev/shulni). The host ADE lives in [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh).
 
 ---
 
 ## Architecture
 
-Prangri separates the semantic `StranglerSeam` from renderer backends. Desktop `srx-ui` stays on patched `gpui 0.3.x` during Phase B1. Track B `srx-sbc` serves `512 MiB` ARM SBCs under `G13` and `G14`. A conditional 3-crate desktop `srx-gui` triggers only if Phase B1 fails a Hard Fail gate:
+Prangri separates a pure Shulni (`.sn`) core (`wave2/` + `wave3/`) behind versioned flat-slab C11 ABI seams (`pn-ffi`) from thin native OS, GPU, IME, `AccessKit`, and Web DOM/WebGPU leaves. Ten zero-dependency Rust oracle crates verify every gate until `.sn` parity completes, and Prangri graduates behind `StranglerSeam` without blocking Sharbh Track A:
 
 <p align="center">
   <picture>
@@ -122,13 +122,14 @@ Current GUI stacks for developer tools and code agents create five failures acro
 
 ### How Prangri Compares
 
-| Dimension | Prangri (`pn`) | Electron / Chromium | Monolithic Rust GPU Toolkits | Full `wgpu` WASM Stacks |
-| :--- | :--- | :--- | :--- | :--- |
-| **Idle memory** | `<= 32 MiB` SBC; `<= 180 MiB` desktop PSS | `741`-`2,397 MiB` RAM | High GPU/driver footprint | Browser tab plus GPU runtime |
-| **Web gzip bundle** | `<= 2.0 MiB` (`pn-web`, zero `wgpu`) | Not applicable | Large or unsupported | Roughly `23 MB` compressed |
-| **Backend portability** | `StranglerSeam` (`gpui` or `srx-sbc`) | Locked to Chromium | Tied to one widget graph | Tied to shader translation |
-| **Hostile input defense** | Clipboard quarantine and locked capsules | Shared web/DOM surface | App-level responsibility | Breaks native ARIA and IME |
-| **License boundary** | Clean-room `Apache-2.0` (`forbid(unsafe_code)`) | Mixed/large dep tree | Often pulls `MPL-2.0` or `LGPL` | Transitive shader deps |
+| Toolkit | Core License | Embedded / Commercial Trap | Idle Memory Class | Web Bundle Strategy | Hostile-Input Defense |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| **Prangri (`pn`)** | `Apache-2.0` | **None** (permissive all tiers) | `<= 32 MiB` SBC; `<= 180 MiB` Desktop (`Target`) | Zero-`wgpu` WGSL + Canvas2D (`<= 2.0 MiB` gzip, `Target`) | Clipboard quarantine and unspoofable Safety Capsules |
+| **Electron** | `MIT` (large dep tree) | High RAM/battery & Chromium CVE surface | `741–2,397 MiB` (`Measured`) | Native Chromium | Shared DOM/WebView surface |
+| **Slint** | GPLv3 / Royalty-free / Commercial | **Mandatory commercial license for embedded systems** | `< 300 KiB` MCU (`Measured` vendor) | `wasm32` canvas | App-level responsibility |
+| **Qt / QML** | GPL / LGPL / Commercial | Dynamic-link LGPL burden or per-seat royalties | Tens of MiB + C++/JS runtime | Heavy Qt WASM payload | App-level responsibility |
+| **GPUI (`Zed`)** | `Apache-2.0` | None (`cbindgen` patch for strict allowlists) | `176–234 MiB` Desktop (`Measured`) | ~`23 MB` compressed WASM (reported) | App-level responsibility |
+| **LVGL 9** | `MIT` | None (unsafe C memory model) | `64–512 KiB` MCU (`Measured` vendor) | Emscripten demo only | Manual C bounds and safety |
 
 ---
 
@@ -218,7 +219,7 @@ cargo run --release --manifest-path crates/pn-site/Cargo.toml -- check --repo .
 | `brand/drafts/` | Archived visual drafts and exploration renders for Prangri. |
 | `design/` | Toolkit architecture briefs, layout studies, website design, and competitive audits (`gui.md`, `portal.md`, `renderer.md`, `sbc.md`). |
 | `specs/` | Normative scene-graph, GPU compositor, input, accessibility, and SBC specifications (`renderer.md`, `sbc.md`). |
-| `adr/` | Architecture Decision Records (`0001-toolkit.md`–`0005-namespace-and-governance.md`). |
+| `adr/` | Architecture Decision Records (`0001-toolkit.md`–`0006-os-leaf-ime-dpi-a11y.md`). |
 | `principles/` | Ten normative constitutional principles (`P-01`–`P-10`) with `M-01` precedence. |
 | `features/` | Six-surface capability matrix, sensible defaults, freeze ledger (`PN-F-001`–`032`), and YAML ledger. |
 | `dossiers/` | Sixteen contemporary GUI toolkit dossiers across language, IDE, and Misery-Floor lineages. |

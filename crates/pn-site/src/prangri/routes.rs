@@ -70,7 +70,7 @@ pub fn emit_site(
             &ctx,
             "/",
             "Prangri",
-            "Shulni-exclusive UI toolkit for any screen — from 512 MiB SBCs to mobile, tablet, desktop, web, and TV — with live build-time proof renders.",
+            "Security-hardened Apache-2.0 UI toolkit in Shulni (.sn) for every screen — from 512 MiB ARM boards to mobile, tablet, 120 Hz desktops, browsers (<= 2.0 MiB gzip), and TV — with zero Electron bloat, zero embedded royalties, and unspoofable Safety Capsules.",
             false,
             &render_home(data, proofs, resolver),
         ),
@@ -97,7 +97,7 @@ pub fn emit_site(
             "/crates/",
             "Crates & SBC ABI",
             &format!(
-                "{} zero-dependency Rust bootstrap oracle crates, standalone pn-site generator, Shulni (.sn) target ADR, and Wave 2 C11 ABI layout.",
+                "10 Wave 2 .sn modules, 3 Wave 3 multi-module .sn packages, 120 Hz pn-ffi leaf, and {} zero-dependency Rust differential oracle crates.",
                 data.crates.len()
             ),
             false,
@@ -416,7 +416,7 @@ pub fn emit_site(
             &ctx,
             "/play/",
             "Prangri Arcade Hub",
-            "Four interactive 3D WebGL2 and pure-HTML/CSS safety games for Prangri.",
+            "Six interactive 3D WebGL2 and pure-HTML/CSS safety games for Prangri.",
             false,
             &render_play_hub(resolver),
         ),
@@ -494,7 +494,7 @@ pub fn emit_site(
         "rss.xml".to_owned(),
         build_changelog_rss(
             "Prangri Changelog",
-            "Prangri Shulni-exclusive UI toolkit releases and repository updates.",
+            "Security-hardened Apache-2.0 Shulni (.sn) UI toolkit releases and repository updates.",
             &data.changelog_md,
             &format!("{REPO_BLOB_BASE}/CHANGELOG.md"),
             resolver,
@@ -814,7 +814,7 @@ fn page_shell(
     ));
 
     let page_title = if route == "/" {
-        "Prangri — Shulni UI Toolkit for Any Screen".to_owned()
+        "Prangri — Security-Hardened Shulni UI Toolkit for Every Screen".to_owned()
     } else if title == "Prangri" {
         "Overview Guide — Prangri".to_owned()
     } else {
@@ -855,7 +855,7 @@ fn page_shell(
 <li><a href=\"{}\">Overview</a></li>\
 <li><a href=\"{}\">Visual Proofs</a></li>\
 <li><a href=\"{}\">Crates &amp; ABI</a></li>\
-<li><a href=\"{}\">CAPSULE: OCCLUDE</a></li>\
+<li><a href=\"{}\">Prangri Arcade (6)</a></li>\
 <li><a href=\"{}\">Glossary</a></li>\
 </ul></div>\
 <div class=\"footer-col\"><h4>Documentation</h4><ul>\
@@ -1079,13 +1079,13 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
     format!(
         "<section class=\"apple-hero\">\n\
 {}\
-<div class=\"hero-pills\"><span class=\"eyebrow\">PRANGRI &middot; SHULNI UI TOOLKIT</span><span class=\"status-pill status-pill--ok\">v{} &middot; Shulni (.sn) Target &middot; {zero_dep_crates}/{} Oracle Crates</span></div>\n\
-<h1 class=\"clip-title\"><span class=\"gradient-text\">Shulni UI built for every screen.</span></h1>\n\
-<p class=\"lead\">A Shulni-exclusive (.sn) UI toolkit spanning 512 MiB SBCs, mobile, tablet, desktop, web, and TV &mdash; verified today by {gates_total} live gates and {zero_dep_crates} zero-unsafe Rust bootstrap oracle crates.</p>\n\
+<div class=\"hero-pills\"><span class=\"eyebrow\">PRANGRI &middot; SHULNI (.sn) UI TOOLKIT</span><span class=\"status-pill status-pill--ok\">v{} &middot; Apache-2.0 &middot; 6 Screens</span></div>\n\
+<h1 class=\"clip-title\"><span class=\"gradient-text\">One Shulni UI toolkit for every screen.</span></h1>\n\
+<p class=\"lead\">Build fast, accessible, hostile-input-hardened interfaces in Shulni (.sn) for 512 MiB ARM boards, mobile, tablet, 120 Hz desktops, browsers (&le; 2.0 MiB gzip), and TV &mdash; under Apache-2.0 with zero Electron bloat and zero embedded royalties.</p>\n\
 <div class=\"btn-row\">\
 <a class=\"btn btn-primary\" href=\"{}\">{} Inspect Live Proofs {}</a>\
-<a class=\"btn\" href=\"{}\">{} Explore {} Crates</a>\
-<a class=\"btn\" href=\"{}\">{} Play CAPSULE: OCCLUDE</a>\
+<a class=\"btn\" href=\"{}\">{} Play 6 Arcade Games</a>\
+<a class=\"btn\" href=\"{}\">{} Explore .sn &amp; Crates</a>\
 <a class=\"btn\" href=\"{}\">Read Docs ({active_docs})</a>\
 </div>\n\
 <div class=\"apple-hero-stage forge-beam\"><div class=\"ade-stage\">\
@@ -1107,49 +1107,71 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 <span class=\"tc-line tc-ok\">[PASS] all_passed=true &middot; {gates_passed}/{gates_total} gates verified during this site build</span>\
 <span class=\"tc-line tc-info\">[G13] states_checked={} &middot; min_fg={:.2}:1 &middot; min_capsule={:.2}:1</span>\
 <span class=\"tc-line tc-dim\">[G14] probes/sbc/main.c = {} LOC (cap &lt;= 300) &middot; ABI v{}</span>\
-<span class=\"tc-line tc-warn\">[NOTE] Site executed pure-CPU crates directly; zero mocked numbers.</span>\
+<span class=\"tc-line tc-warn\">[NOTE] Site executed pure-CPU oracle crates directly; zero mocked numbers.</span>\
 </div><div class=\"term-controls\"><span>Build-time output from pn-shell::run_all_gates()</span><a href=\"{}\">Gate Ledger</a></div></div>\
 </div></div></div>\n\
 </section>\n\
 <section class=\"telemetry-rail\"><div class=\"rail-grid\">\
-<div class=\"rail-cell\"><span class=\"rail-num\">{}</span><span class=\"rail-lbl\">Zero-Dep Crates</span></div>\
-<div class=\"rail-cell\"><span class=\"rail-num\">0</span><span class=\"rail-lbl\">unsafe Blocks</span></div>\
+<div class=\"rail-cell\"><span class=\"rail-num\">6</span><span class=\"rail-lbl\">Target Screens</span></div>\
+<div class=\"rail-cell\"><span class=\"rail-num\">13</span><span class=\"rail-lbl\">Wave 2/3 .sn Units</span></div>\
 <div class=\"rail-cell\"><span class=\"rail-num\">{gates_passed}/{gates_total}</span><span class=\"rail-lbl\">Live Gates Pass</span></div>\
-<div class=\"rail-cell\"><span class=\"rail-num\">{}</span><span class=\"rail-lbl\">G13 States Pass</span></div>\
+<div class=\"rail-cell\"><span class=\"rail-num\">{}</span><span class=\"rail-lbl\">G13 CVD States</span></div>\
 <div class=\"rail-cell\"><span class=\"rail-num\">&le;32 MiB</span><span class=\"rail-lbl\">SBC Target RSS</span></div>\
-<div class=\"rail-cell\"><span class=\"rail-num\">0 B</span><span class=\"rail-lbl\">Client JS / WASM</span></div>\
+<div class=\"rail-cell\"><span class=\"rail-num\">Apache-2.0</span><span class=\"rail-lbl\">Zero Royalties</span></div>\
 </div></section>\n\
 <section class=\"reveal-card\">\n\
-<div class=\"section-head\"><div><div class=\"eyebrow\">BUILD MATURITY LEDGER</div><h2>What Ships Today (v{}) vs. Architecture Roadmap</h2></div><a class=\"btn\" href=\"{}\">Crate Specs {}</a></div>\n\
+<div class=\"section-head\"><div><div class=\"eyebrow\">WHY PRANGRI</div><h2>Built Without Bloat or Royalty Traps</h2><p class=\"muted\">Every number below marks <code>Target</code> vs. <code>Measured</code> per our honesty contract.</p></div><a class=\"btn\" href=\"{}\">GTM &amp; TCO {}</a></div>\n\
+<div class=\"table-scroll\"><table><thead><tr><th>Toolkit</th><th>License / Embedded Trap</th><th>Idle Memory</th><th>Web Strategy</th><th>Hostile-Input Defense</th></tr></thead><tbody>\
+<tr><td><strong>Prangri (<code>pn</code>)</strong></td><td><span class=\"status-pill status-pill--ok\">Apache-2.0</span> Zero royalties</td><td>&le;32 MiB SBC; &le;180 MiB Desktop (<code>Target</code>)</td><td>Zero-<code>wgpu</code> WGSL + Canvas2D (&le;2.0 MiB gzip, <code>Target</code>)</td><td>Clipboard quarantine &amp; unspoofable Safety Capsules</td></tr>\
+<tr><td>Electron</td><td><code>MIT</code> (large dep tree)</td><td>741&ndash;2,397 MiB (<code>Measured</code>)</td><td>Native Chromium</td><td>Shared DOM/WebView CVE surface</td></tr>\
+<tr><td>Slint</td><td>GPLv3 / mandatory embedded license</td><td>&lt;300 KiB MCU (<code>Measured</code> vendor)</td><td><code>wasm32</code> canvas</td><td>App-level responsibility</td></tr>\
+<tr><td>Qt / QML</td><td>GPL / LGPL / commercial seats</td><td>Tens of MiB + C++/JS runtime</td><td>Heavy Qt WASM payload</td><td>App-level responsibility</td></tr>\
+<tr><td>GPUI (Zed)</td><td><code>Apache-2.0</code></td><td>176&ndash;234 MiB Desktop (<code>Measured</code>)</td><td>~23 MB compressed WASM (reported)</td><td>App-level responsibility</td></tr>\
+<tr><td>LVGL 9</td><td><code>MIT</code> (unsafe C memory)</td><td>64&ndash;512 KiB MCU (<code>Measured</code> vendor)</td><td>Emscripten demo only</td><td>Manual C bounds &amp; safety</td></tr>\
+</tbody></table></div>\n\
+</section>\n\
+<section class=\"reveal-card\">\n\
+<div class=\"section-head\"><div><div class=\"eyebrow\">SIX SCREENS, ONE CORE</div><h2>Six Screens, One Shulni Core</h2><p class=\"muted\">One arena-safe <code>.sn</code> UI core renders behind thin native OS, GPU, IME, and ARIA leaves.</p></div><a class=\"btn\" href=\"{}\">ADR-0004 {}</a></div>\n\
+<div class=\"grid grid-3\">\
+<div class=\"card\"><div class=\"eyebrow\">TARGET &le;32 MiB RSS</div><h3>512 MiB SBC</h3><p class=\"muted\">KMS/DRM blitter, C8 PLTE / RGB565 quantization, and clean-room 8&times;16 font ROM with zero GPU driver required.</p></div>\
+<div class=\"card\"><div class=\"eyebrow\">TARGET &le;180 MiB PSS</div><h3>120 Hz Desktop</h3><p class=\"muted\">3-band compositor, LRU vector tile cache, 0 Hz dormant idle, and keystroke isolation behind <code>StranglerSeam</code>.</p></div>\
+<div class=\"card\"><div class=\"eyebrow\">TARGET &le;2.0 MiB GZIP</div><h3>Thin Web</h3><p class=\"muted\">Zero-<code>wgpu</code> static WGSL GlyphGrid with Canvas2D failover, native DOM IME/ARIA, and strict CSP airlocks.</p></div>\
+<div class=\"card\"><div class=\"eyebrow\">TOUCH &ge;44 PT</div><h3>Mobile</h3><p class=\"muted\">Compact single-pane reflow, native system typography (0 B bundled fonts), and high-contrast focus targets.</p></div>\
+<div class=\"card\"><div class=\"eyebrow\">ADAPTIVE SPLIT</div><h3>Tablet</h3><p class=\"muted\">Integer Flex/Split trees, virtual viewports, and zero-reentrant <code>UiIntent</code> queues for touch and keyboard.</p></div>\
+<div class=\"card\"><div class=\"eyebrow\">10-FOOT &ge;64 PT</div><h3>TV Kiosk</h3><p class=\"muted\">Read-only <code>NormalizedTileGrid</code> with D-pad focus rings and WCAG 2.1.2 focus-trap escape.</p></div>\
+</div>\n\
+</section>\n\
+<section class=\"reveal-card\">\n\
+<div class=\"section-head\"><div><div class=\"eyebrow\">BUILD MATURITY LEDGER</div><h2>What Ships Today (v{}) vs. Roadmap</h2></div><a class=\"btn\" href=\"{}\">Crate Specs {}</a></div>\n\
 <div class=\"table-scroll\"><table><thead><tr><th>Capability</th><th>Status</th><th>Details</th></tr></thead><tbody>\
-<tr><td>Shulni (<code>.sn</code>) exclusive runtime target (<code>ADR-0003</code>)</td><td><span class=\"status-pill status-pill--accent\">Shulni Target</span></td><td>Wave 0/2 SBC cores ship in <code>.sn</code> via <code>srx-sn</code>; all UI planes target Shulni exclusively</td></tr>\
-<tr><td>Bootstrap oracle ({} zero-dep Rust crates)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>pn-core</code>..<code>pn-widgets</code> and <code>pn-diff</code> pass {gates_passed}/{gates_total} gates as temporary oracle until <code>.sn</code> ports replace them</td></tr>\
-<tr><td>SBC framebuffer &amp; C8/RGB565 quantizer</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>wave2/sbc/sbc.sn</code> + <code>pn-sbc</code> blitter, Apache-2.0 8&times;16 font ROM, and 44-state <code>G13</code> contrast audit</td></tr>\
-<tr><td>Multi-surface hosts (Desktop, Mobile, Tablet, TV)</td><td><span class=\"status-pill status-pill--info\">Track A Host</span></td><td>Semantic <code>StranglerSeam</code>, responsive breakpoints, 10-foot <code>NormalizedTileGrid</code>, and conditional GPU fallback</td></tr>\
-<tr><td>Zero-wgpu Web adapter (<code>pn-web</code>)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td>DOM + <code>WebGPU</code> + <code>Canvas2D</code> failover, hostile-HTML sanitizer, and &le; 2.0 MiB gzip target</td></tr>\
+<tr><td>Shulni (<code>.sn</code>) Core (Wave 2 &amp; Wave 3)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td>10 Wave 2 <code>.sn</code> modules (<code>sbc</code>..<code>slab</code>), 3 Wave 3 multi-module packages (<code>pn_seam</code>, <code>pn_core</code>, <code>pn_widgets</code>), and 120 Hz <code>pn-ffi</code> dual-run leaf</td></tr>\
+<tr><td>Differential Verification Oracle</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td>{zero_dep_crates} zero-dependency Rust crates (<code>#![forbid(unsafe_code)]</code>) enforcing {gates_passed}/{gates_total} automated gates and pixeldiff checks</td></tr>\
+<tr><td>SBC Framebuffer &amp; G13 Contrast</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td><code>wave2/sbc/sbc.sn</code> + <code>pn-sbc</code> blitter, Apache-2.0 8&times;16 font ROM, and 44-state <code>RGB565</code>/<code>C8</code> CVD contrast audit</td></tr>\
+<tr><td>Zero-wgpu Web Adapter (<code>pn-web</code>)</td><td><span class=\"status-pill status-pill--ok\">Ships Today</span></td><td>Static WGSL <code>GlyphGrid</code> + <code>Canvas2D</code> failover, DOM IME/ARIA bridge, hostile-HTML sanitizer, and &le;2.0 MiB gzip target</td></tr>\
+<tr><td>Native OS &amp; Physical Hardware Hosts</td><td><span class=\"status-pill status-pill--info\">Roadmap (Target)</span></td><td>Thin OS/GPU/IME/<code>AccessKit</code> leaves (<code>ADR-0006</code>), physical Pi Zero 2 W <code>G14</code> harness, and <code>W1</code>&ndash;<code>W5</code> graduation behind <code>StranglerSeam</code></td></tr>\
 </tbody></table></div>\n\
 </section>\n\
 <section class=\"reveal-card\">\n\
 <div class=\"section-head\"><div><div class=\"eyebrow\">SHARBH TRINITY</div><h2>Three Repositories, Clear Boundaries</h2></div><a class=\"btn\" href=\"{}\">Glossary {}</a></div>\n\
 <div class=\"grid grid-3\">\
 <a class=\"card-link\" href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">HOST ADE &middot; sr / srx</div><h3>Sharbh</h3><p class=\"muted\">Local-first workspace daemon, PTY multiplexer, sandbox, and headless <code>srx-kit</code> state models.</p></div><span class=\"card-foot\">sharbh.dev {}</span></a>\
-<div class=\"card card--active\"><div><div class=\"eyebrow\">GUI TOOLKIT &middot; pn (You Are Here)</div><h3>Prangri</h3><p class=\"muted\">Shulni-exclusive UI toolkit for any screen: display IR, software compositor, hostile-input quarantine, and 512 MiB SBC core.</p></div><span class=\"card-foot\">prangri.sharbh.dev</span></div>\
-<a class=\"card-link\" href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">COMPILER &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Systems language and strict ISO C11 emitter (<code>srx-sn</code>) powering Prangri&apos;s exclusive <code>.sn</code> runtime across every screen.</p></div><span class=\"card-foot\">shulni.sharbh.dev {}</span></a>\
+<div class=\"card card--active\"><div><div class=\"eyebrow\">GUI TOOLKIT &middot; pn (You Are Here)</div><h3>Prangri</h3><p class=\"muted\">Security-hardened Apache-2.0 Shulni (<code>.sn</code>) UI toolkit for every screen: 512 MiB SBCs, mobile, tablet, 120 Hz desktops, &le;2.0 MiB Web, and TV.</p></div><span class=\"card-foot\">prangri.sharbh.dev</span></div>\
+<a class=\"card-link\" href=\"https://shulni.sharbh.dev/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">COMPILER &middot; sn / .sn</div><h3>Shulni</h3><p class=\"muted\">Systems language and strict ISO C11 emitter (<code>srx-sn</code>) compiling Prangri&apos;s pure UI core across every screen.</p></div><span class=\"card-foot\">shulni.sharbh.dev {}</span></a>\
 </div>\n\
 </section>\n\
 <section class=\"stack-stage\">\n\
 <div class=\"stack-sticky\">\
 <div>\
 <div class=\"eyebrow\">LAYERED ARCHITECTURE</div>\
-<h2>Four Isolated Planes, One Seam</h2>\
-<p class=\"lead\">Each crate enforces strict boundaries. Untrusted OS inputs stop at <code>pn-platform</code> before touching display state or safety badges.</p>\
-<div class=\"game-meta\"><span class=\"status-pill status-pill--accent\">pn-seam + pn-shell</span><span class=\"status-pill status-pill--info\">pn-core + pn-render</span><span class=\"status-pill status-pill--warn\">pn-platform</span><span class=\"status-pill status-pill--ok\">pn-sbc</span></div>\
+<h2>Shulni Core, Thin Native Leaves, One Seam</h2>\
+<p class=\"lead\">Pure UI logic compiles from Shulni (<code>.sn</code>) behind flat-slab C11 ABI (<code>pn-ffi</code>) per <code>ADR-0003</code> and <code>ADR-0004</code>. Thin OS, GPU, IME, and ARIA leaves stay native, and {zero_dep_crates} zero-dependency Rust oracle crates verify every gate.</p>\
+<div class=\"game-meta\"><span class=\"status-pill status-pill--accent\">wave2 + wave3 .sn</span><span class=\"status-pill status-pill--info\">pn-ffi (ABI v1)</span><span class=\"status-pill status-pill--warn\">pn-platform</span><span class=\"status-pill status-pill--ok\">{zero_dep_crates} Oracle Crates</span></div>\
 </div>\
 <div class=\"stack-scene\"><div class=\"stack-iso\">\
-<div class=\"stack-layer stack-l1\"><span class=\"stack-tag\">LAYER 01 &middot; SBC</span><span class=\"stack-title\">pn-sbc &middot; C8 PLTE / RGB565</span></div>\
+<div class=\"stack-layer stack-l1\"><span class=\"stack-tag\">LAYER 01 &middot; SHULNI</span><span class=\"stack-title\">wave2 + wave3 .sn &middot; Flat-Slab ABI</span></div>\
 <div class=\"stack-layer stack-l2\"><span class=\"stack-tag\">LAYER 02 &middot; BOUNDARY</span><span class=\"stack-title\">pn-platform &middot; Quarantine &middot; SHM</span></div>\
 <div class=\"stack-layer stack-l3\"><span class=\"stack-tag\">LAYER 03 &middot; RENDER</span><span class=\"stack-title\">pn-core &middot; pn-render &middot; 3-Band</span></div>\
-<div class=\"stack-layer stack-l4\"><span class=\"stack-tag\">LAYER 04 &middot; SEAM</span><span class=\"stack-title\">pn-seam &middot; pn-shell &middot; {gates_total} Gates</span></div>\
+<div class=\"stack-layer stack-l4\"><span class=\"stack-tag\">LAYER 04 &middot; SEAM</span><span class=\"stack-title\">pn-seam &middot; pn-ffi &middot; {gates_total} Gates</span></div>\
 </div></div>\
 </div>\n\
 </section>\n\
@@ -1168,15 +1190,13 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
 </section>\n",
         render_hero_crest_svg(),
         html_escape(&data.version),
-        data.crates.len(),
         html_escape(&resolver.href("/proofs/")),
         icon("eye"),
         icon("arrow-right"),
-        html_escape(&resolver.href("/crates/")),
-        icon("cpu"),
-        data.crates.len(),
         html_escape(&resolver.href("/play/")),
         icon("zap"),
+        html_escape(&resolver.href("/crates/")),
+        icon("cpu"),
         html_escape(&resolver.href("/docs/")),
         render_strangler_seam_svg(),
         proofs.g13_audit.states_checked,
@@ -1185,12 +1205,14 @@ fn render_home(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver) ->
         data.probe_c_loc,
         html_escape(&data.abi_version),
         html_escape(&resolver.href("/proofs/")),
-        data.crates.len(),
         proofs.g13_audit.states_checked,
+        html_escape(&resolver.href("/docs/design/gtm/")),
+        icon("arrow-right"),
+        html_escape(&resolver.href("/docs/adr/0004-shulni-evolution/")),
+        icon("arrow-right"),
         html_escape(&data.version),
         html_escape(&resolver.href("/crates/")),
         icon("arrow-right"),
-        data.crates.len(),
         html_escape(&resolver.href("/glossary/")),
         icon("arrow-right"),
         icon("arrow-right"),
@@ -2009,7 +2031,7 @@ fn build_llms_txt(data: &SiteData, proofs: &ProofBundle, resolver: &UrlResolver)
     let gates_passed = proofs.gate_report.gates.iter().filter(|g| g.passed).count();
     let gates_total = proofs.gate_report.gates.len();
     let mut out = format!(
-        "# Prangri\n\n> Shulni-exclusive UI toolkit for any screen (512 MiB SBCs, mobile, tablet, desktop, web, and TV) in the Sharbh Trinity (ADR-0003). Version: {}. Gates: {gates_passed}/{gates_total} passed.\n\n## Key Pages\n",
+        "# Prangri\n\n> Security-hardened Apache-2.0 UI toolkit in Shulni (.sn) for every screen — from 512 MiB ARM boards to mobile, tablet, 120 Hz desktops, browsers (<= 2.0 MiB gzip), and TV — with zero Electron bloat, zero embedded royalties, and unspoofable Safety Capsules. 10 Wave 2 .sn modules, 3 Wave 3 .sn packages, 120 Hz pn-ffi leaf, 6 Arcade games. Version: {}. Gates: {gates_passed}/{gates_total} passed.\n\n## Key Pages\n",
         data.version
     );
     for (route, label) in [
