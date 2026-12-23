@@ -11,6 +11,151 @@ pub const MIN_1X_STEM_PEAK: u8 = 200;
 /// Minimum interval in milliseconds between coalesced stream `AccessKit` updates (`<= 15 Hz`).
 pub const MIN_STREAM_INTERVAL_MS: u64 = 67;
 
+/// Maximum wire string payload accepted by the Wayland `zwp_text_input_v3` decoder.
+pub const MAX_WIRE_STRING_BYTES: usize = 4096;
+
+/// Fail-closed error returned by Wayland wire decoding and Windows TSF UTF-16 bridges.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum OsLeafError {
+    FrameTooShort,
+    DeclaredLengthMismatch,
+    UnknownOpcode(u16),
+    StringTooLong(usize),
+    MissingNulTerminator,
+    InvalidUtf8,
+    SplitSurrogate(usize),
+    OutOfBounds { offset: usize, len: usize },
+}
+
+impl core::fmt::Display for OsLeafError {
+    fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
+        match self {
+            Self::FrameTooShort => f.write_str("wire frame shorter than 8-byte Wayland header"),
+            Self::DeclaredLengthMismatch => {
+                f.write_str("wire frame declared length does not match buffer or 4-byte alignment")
+            }
+            Self::UnknownOpcode(op) => write!(f, "unknown zwp_text_input_v3 opcode {op}"),
+            Self::StringTooLong(n) => {
+                write!(
+                    f,
+                    "wire string length {n} exceeds MAX_WIRE_STRING_BYTES ({MAX_WIRE_STRING_BYTES})"
+                )
+            }
+            Self::MissingNulTerminator => f.write_str("wire string missing trailing NUL byte"),
+            Self::InvalidUtf8 => f.write_str("invalid UTF-8 or unpaired UTF-16 surrogate sequence"),
+            Self::SplitSurrogate(off) => {
+                write!(f, "UTF-16 offset {off} splits a surrogate pair")
+            }
+            Self::OutOfBounds { offset, len } => {
+                write!(f, "UTF-16 offset {offset} exceeds length {len}")
+            }
+        }
+    }
+}
+
+impl core::error::Error for OsLeafError {}
+
+/// Decoded Wayland `zwp_text_input_v3` compositor-to-client event frame.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum WaylandTi3WireEvent {
+    Enter {
+        surface_id: u32,
+    },
+    Leave {
+        surface_id: u32,
+    },
+    PreeditString {
+        text: String,
+        cursor_begin: i32,
+        cursor_end: i32,
+    },
+    CommitString {
+        text: String,
+    },
+    Done {
+        serial: u32,
+    },
+}
+
+fn read_u32_le(bytes: &[u8], cursor: &mut usize) -> Result<u32, OsLeafError> {
+    let end = cursor.checked_add(4).ok_or(OsLeafError::FrameTooShort)?;
+    let slice = bytes.get(*cursor..end).ok_or(OsLeafError::FrameTooShort)?;
+    let arr: [u8; 4] = slice.try_into().map_err(|_| OsLeafError::FrameTooShort)?;
+    *cursor = end;
+    Ok(u32::from_le_bytes(arr))
+}
+
+fn read_wayland_string(bytes: &[u8], cursor: &mut usize) -> Result<String, OsLeafError> {
+    let raw_len = read_u32_le(bytes, cursor)? as usize;
+    if raw_len == 0 {
+        return Ok(String::new());
+    }
+    if raw_len > MAX_WIRE_STRING_BYTES {
+        return Err(OsLeafError::StringTooLong(raw_len));
+    }
+    let padded = (raw_len + 3) & !3;
+    let end = cursor
+        .checked_add(padded)
+        .ok_or(OsLeafError::FrameTooShort)?;
+    let payload = bytes
+        .get(*cursor..(*cursor + raw_len))
+        .ok_or(OsLeafError::FrameTooShort)?;
+    if bytes.len() < end {
+        return Err(OsLeafError::FrameTooShort);
+    }
+    *cursor = end;
+    if payload.last() != Some(&0) {
+        return Err(OsLeafError::MissingNulTerminator);
+    }
+    let text_bytes = &payload[..raw_len - 1];
+    std::str::from_utf8(text_bytes)
+        .map(str::to_owned)
+        .map_err(|_| OsLeafError::InvalidUtf8)
+}
+
+/// Decodes one little-endian Wayland `zwp_text_input_v3` wire event frame fail-closed.
+pub fn decode_wayland_ti3_frame(bytes: &[u8]) -> Result<WaylandTi3WireEvent, OsLeafError> {
+    if bytes.len() < 8 {
+        return Err(OsLeafError::FrameTooShort);
+    }
+    let mut cursor = 4usize; // skip object_id (bytes 0..4)
+    let word1 = read_u32_le(bytes, &mut cursor)?;
+    let opcode = (word1 & 0xFFFF) as u16;
+    let msg_len = (word1 >> 16) as usize;
+    if msg_len < 8 || msg_len != bytes.len() || !msg_len.is_multiple_of(4) {
+        return Err(OsLeafError::DeclaredLengthMismatch);
+    }
+    let ev = match opcode {
+        0 => WaylandTi3WireEvent::Enter {
+            surface_id: read_u32_le(bytes, &mut cursor)?,
+        },
+        1 => WaylandTi3WireEvent::Leave {
+            surface_id: read_u32_le(bytes, &mut cursor)?,
+        },
+        2 => {
+            let text = read_wayland_string(bytes, &mut cursor)?;
+            let cursor_begin = read_u32_le(bytes, &mut cursor)? as i32;
+            let cursor_end = read_u32_le(bytes, &mut cursor)? as i32;
+            WaylandTi3WireEvent::PreeditString {
+                text,
+                cursor_begin,
+                cursor_end,
+            }
+        }
+        3 => WaylandTi3WireEvent::CommitString {
+            text: read_wayland_string(bytes, &mut cursor)?,
+        },
+        5 => WaylandTi3WireEvent::Done {
+            serial: read_u32_le(bytes, &mut cursor)?,
+        },
+        other => return Err(OsLeafError::UnknownOpcode(other)),
+    };
+    if cursor != msg_len {
+        return Err(OsLeafError::DeclaredLengthMismatch);
+    }
+    Ok(ev)
+}
+
 /// Headless state machine matching Wayland `zwp_text_input_v3` double-buffered commit rules.
 #[derive(Clone, Debug, Default, PartialEq, Eq)]
 pub struct WaylandTextInputV3 {
@@ -113,6 +258,162 @@ impl WaylandTextInputV3 {
             self.preedit.clear();
         }
         true
+    }
+
+    /// Applies one decoded wire event; returns `true` when `done(serial)` committed state.
+    pub fn apply_wire_event(&mut self, ev: &WaylandTi3WireEvent) -> bool {
+        match ev {
+            WaylandTi3WireEvent::Enter { .. } => false,
+            WaylandTi3WireEvent::Leave { .. } => {
+                self.preedit.clear();
+                self.pending_preedit = None;
+                self.pending_commit = None;
+                false
+            }
+            WaylandTi3WireEvent::PreeditString { text, .. } => {
+                self.set_preedit(text.clone());
+                false
+            }
+            WaylandTi3WireEvent::CommitString { text } => {
+                self.set_commit(text.clone());
+                false
+            }
+            WaylandTi3WireEvent::Done { serial } => self.done(*serial),
+        }
+    }
+}
+
+/// Windows `IMM`/`TSF` UTF-16 composition bridge enforcing `ADR-0006` surrogate and Vim invariants.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct WindowsTsfComposition {
+    ime_enabled: bool,
+    composing: bool,
+    preedit: String,
+    committed: String,
+    caret_utf16: usize,
+    buffer_rev: u64,
+}
+
+impl WindowsTsfComposition {
+    /// Creates a new Windows TSF composition state machine.
+    #[must_use]
+    pub const fn new(ime_enabled: bool) -> Self {
+        Self {
+            ime_enabled,
+            composing: false,
+            preedit: String::new(),
+            committed: String::new(),
+            caret_utf16: 0,
+            buffer_rev: 0,
+        }
+    }
+
+    #[must_use]
+    pub const fn ime_enabled(&self) -> bool {
+        self.ime_enabled
+    }
+
+    #[must_use]
+    pub const fn is_composing(&self) -> bool {
+        self.composing
+    }
+
+    #[must_use]
+    pub fn preedit(&self) -> &str {
+        &self.preedit
+    }
+
+    #[must_use]
+    pub fn committed(&self) -> &str {
+        &self.committed
+    }
+
+    #[must_use]
+    pub const fn caret_utf16(&self) -> usize {
+        self.caret_utf16
+    }
+
+    #[must_use]
+    pub const fn buffer_rev(&self) -> u64 {
+        self.buffer_rev
+    }
+
+    /// Toggles IME mode (disabling in Vim Normal mode drops active composition without commit).
+    pub fn set_ime_enabled(&mut self, enabled: bool) {
+        self.ime_enabled = enabled;
+        if !enabled {
+            self.cancel_composition();
+        }
+    }
+
+    /// Starts a composition session only when IME is enabled.
+    pub fn start_composition(&mut self) -> bool {
+        if !self.ime_enabled {
+            return false;
+        }
+        self.composing = true;
+        self.preedit.clear();
+        self.caret_utf16 = 0;
+        true
+    }
+
+    /// Updates composition from UTF-16 code units, rejecting unpaired/split surrogates.
+    pub fn update_composition_utf16(
+        &mut self,
+        units: &[u16],
+        caret_utf16: usize,
+    ) -> Result<(), OsLeafError> {
+        if !self.ime_enabled {
+            return Err(OsLeafError::OutOfBounds {
+                offset: caret_utf16,
+                len: 0,
+            });
+        }
+        let decoded = String::from_utf16(units).map_err(|_| OsLeafError::InvalidUtf8)?;
+        if caret_utf16 > units.len() {
+            return Err(OsLeafError::OutOfBounds {
+                offset: caret_utf16,
+                len: units.len(),
+            });
+        }
+        if utf16_to_utf8_offset(&decoded, caret_utf16).is_none() {
+            return Err(OsLeafError::SplitSurrogate(caret_utf16));
+        }
+        self.composing = true;
+        self.preedit = decoded;
+        self.caret_utf16 = caret_utf16;
+        Ok(())
+    }
+
+    /// Commits active preedit text, advancing `buffer_rev` once.
+    pub fn commit_composition(&mut self) -> bool {
+        if !self.ime_enabled || !self.composing {
+            return false;
+        }
+        self.committed.push_str(&self.preedit);
+        self.preedit.clear();
+        self.composing = false;
+        self.caret_utf16 = self.committed.encode_utf16().count();
+        self.buffer_rev = self.buffer_rev.saturating_add(1);
+        true
+    }
+
+    /// Drops active composition without mutating `committed` or `buffer_rev`.
+    pub fn cancel_composition(&mut self) {
+        self.preedit.clear();
+        self.composing = false;
+        self.caret_utf16 = self.committed.encode_utf16().count();
+    }
+
+    /// Returns the integer caret rectangle for the active composition or committed buffer.
+    #[must_use]
+    pub fn caret_rect(&self, cell_w: i32, cell_h: i32) -> OsCaretRect {
+        let text = if self.composing {
+            self.preedit.as_str()
+        } else {
+            self.committed.as_str()
+        };
+        nstext_first_rect(text, self.caret_utf16, 0, cell_w, cell_h)
     }
 }
 
