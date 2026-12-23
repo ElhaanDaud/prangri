@@ -4,7 +4,10 @@
 
 #![cfg(feature = "link-wave3")]
 
-use pn_core::{NormalizedTileGrid, OverlayDispatcher, OverlayEntry, OverlayLayer, Rect, TileSlot};
+use pn_core::{
+    NormalizedTileGrid, OverlayDispatcher, OverlayEntry, OverlayLayer, Rect, SrxDisplayList,
+    TileSlot, oled_shift_px,
+};
 use pn_ffi::wave3::{
     SrxArrU8_16, SrxArrU32_8, SrxSplitRect, core as sn_core, layout as sn_layout, seam as sn_seam,
     widgets as sn_widgets,
@@ -14,11 +17,11 @@ use pn_layout::{
     Utf16UnitOffset, byte_to_char_offset, byte_to_utf16_offset, char_to_byte_offset, classify_line,
     display_cell_width, split_pane_rects, utf16_to_byte_offset, wrap_line_cells,
 };
-use pn_sbc::{PaneId, WorkspaceKind};
+use pn_sbc::{GLYPH_HEIGHT, PaneId, RiskTier, SbcThemeId, WorkspaceKind};
 use pn_seam::{FrameArena, IntentQueue, MAX_INTENT_QUEUE, PaneEpochArena, UiIntent};
 use pn_widgets::{
-    CommandPaletteWidget, DiffLine, DiffLineKind, PaletteItem, UnifiedDiffWidget, VirtualViewport,
-    fuzzy_score,
+    CodeEditorWidget, CommandPaletteWidget, DiffLine, DiffLineKind, PaletteItem, SafetyCapsuleCard,
+    TileWallboardWidget, UnifiedDiffWidget, VirtualViewport, fuzzy_score, risk_tier_tag,
 };
 
 #[test]
@@ -591,4 +594,166 @@ fn pn_layout_dual_run_matches_rust_oracle() {
             assert_eq!(s_out.height.data[i], rr.height);
         }
     }
+}
+
+#[test]
+fn pn_widgets_safety_wallboard_and_editor_match_rust_oracle()
+-> Result<(), Box<dyn std::error::Error>> {
+    assert_eq!(sn_widgets::safety_wallboard_verify(), 1);
+    assert_eq!(sn_widgets::editor_verify(), 1);
+
+    // SafetyCapsuleCard across all 4 RiskTiers x cvd_safe modes.
+    for tier in [
+        RiskTier::Low,
+        RiskTier::Medium,
+        RiskTier::High,
+        RiskTier::Blocked,
+    ] {
+        assert_eq!(
+            sn_widgets::safety_risk_tag_len(tier as u32) as usize,
+            risk_tier_tag(tier).len()
+        );
+        for cvd_safe in [false, true] {
+            let mut r_card = SafetyCapsuleCard::new(1, "Action", "Summary", tier, cvd_safe);
+            let mut s_card = sn_widgets::safety_card_new(tier as u32, cvd_safe);
+            let badge = r_card.badge();
+            assert_eq!(s_card.bg_lut_idx, badge.bg_lut_idx);
+            assert_eq!(s_card.fg_lut_idx, badge.fg_lut_idx);
+            assert_eq!(s_card.border_lut_idx, badge.border_lut_idx);
+            assert_eq!(s_card.sealed, badge.sealed);
+
+            let _ = r_card.handle_escape_blocked();
+            assert!(sn_widgets::safety_handle_escape_blocked(&mut s_card));
+            assert_eq!(r_card.is_esc_hint_visible(), s_card.esc_hint_visible != 0);
+
+            assert_eq!(
+                r_card.toggle_minimize(),
+                sn_widgets::safety_toggle_minimize(&mut s_card)
+            );
+            assert_eq!(r_card.is_minimized(), s_card.minimized != 0);
+            assert_eq!(r_card.is_esc_hint_visible(), s_card.esc_hint_visible != 0);
+            assert!(!sn_widgets::safety_handle_escape_blocked(&mut s_card));
+        }
+    }
+
+    // TileWallboardWidget 5% overscan inset and OLED shift on 1920x1080.
+    let viewport = Rect::new(0, 0, 1920, 1080);
+    let r_safe = TileWallboardWidget::safe_inset_rect(viewport);
+    let s_safe = sn_widgets::tv_safe_inset(viewport.x, viewport.y, viewport.width, viewport.height);
+    assert_eq!(
+        (s_safe.x, s_safe.y, s_safe.w, s_safe.h),
+        (r_safe.x, r_safe.y, r_safe.width, r_safe.height)
+    );
+
+    let tiles = vec![
+        TileSlot {
+            id: 1,
+            col: 0,
+            row: 0,
+            col_span: 2,
+            row_span: 1,
+            stale: false,
+        },
+        TileSlot {
+            id: 2,
+            col: 0,
+            row: 1,
+            col_span: 1,
+            row_span: 1,
+            stale: false,
+        },
+        TileSlot {
+            id: 3,
+            col: 1,
+            row: 1,
+            col_span: 1,
+            row_span: 1,
+            stale: false,
+        },
+    ];
+    let grid = NormalizedTileGrid::new(2, 2, tiles)?;
+    let mut r_wall = TileWallboardWidget::new(2, "Wallboard", grid);
+    r_wall.advance_oled_tick();
+    let (dx, dy) = oled_shift_px(r_wall.oled_tick(), viewport.width, viewport.height);
+    for (tile, r_rect) in r_wall.tile_rects(viewport) {
+        let s_rect = sn_widgets::tv_tile_rect(
+            s_safe,
+            2,
+            2,
+            u32::from(tile.col),
+            u32::from(tile.row),
+            u32::from(tile.col_span),
+            u32::from(tile.row_span),
+            dx,
+            dy,
+        );
+        assert_eq!(
+            (s_rect.x, s_rect.y, s_rect.w, s_rect.h),
+            (r_rect.x, r_rect.y, r_rect.width, r_rect.height)
+        );
+    }
+
+    // CodeEditorWidget vs CodeEditor128 (paint stats, caret scroll, IME buffer_rev freeze).
+    let lines = vec![
+        "fn main() {}".to_owned(),
+        "let x = 1;".to_owned(),
+        "नमस्ते".to_owned(),
+        "let y = 2;".to_owned(),
+        "مرحبا".to_owned(),
+        "end".to_owned(),
+    ];
+    let viewport_h = 48u32;
+    let mut r_ed = CodeEditorWidget::new(3, "Editor", lines.clone(), viewport_h);
+    let mut s_ed = sn_widgets::editor_new(viewport_h, GLYPH_HEIGHT as u32);
+    for line in &lines {
+        let complex = matches!(classify_line(line), LineRenderPath::ShapedComplex);
+        assert!(sn_widgets::editor_push_line(
+            &mut s_ed,
+            line.len() as u32,
+            complex
+        ));
+    }
+    assert_eq!(
+        sn_widgets::editor_total_height(&s_ed),
+        r_ed.viewport().total_height_px()
+    );
+    assert_eq!(
+        sn_widgets::editor_max_scroll(&s_ed),
+        r_ed.viewport().max_scroll_y_px()
+    );
+
+    assert!(r_ed.set_caret(2, ByteOffset(0)));
+    assert!(sn_widgets::editor_set_caret(&mut s_ed, 2, 0));
+    assert!(sn_widgets::editor_set_selection(&mut s_ed, true, 1, 2));
+    assert_eq!(s_ed.has_selection, 1);
+
+    // Edit outside IME advances buffer_rev; edit during IME freezes buffer_rev.
+    assert_eq!(sn_widgets::editor_record_edit(&mut s_ed), 1);
+    r_ed.set_ime_preedit(true);
+    assert!(sn_widgets::editor_set_ime_preedit(&mut s_ed, true));
+    assert_eq!(sn_widgets::editor_record_edit(&mut s_ed), 1);
+
+    let mut list = SrxDisplayList::new();
+    let r_stats = r_ed.paint(
+        Rect::new(0, 0, 320, viewport_h),
+        SbcThemeId::SharbhDark,
+        &mut list,
+    )?;
+    let s_stats = sn_widgets::editor_paint_stats(&s_ed);
+    assert_eq!(s_stats.visible_lines as usize, r_stats.visible_lines);
+    assert_eq!(s_stats.glyph_slab_lines as usize, r_stats.glyph_slab_lines);
+    assert_eq!(s_stats.shaped_run_lines as usize, r_stats.shaped_run_lines);
+    assert_eq!(
+        s_stats.ime_underline_emitted != 0,
+        r_stats.ime_underline_emitted
+    );
+
+    // Clear IME and verify caret scrolling stays aligned.
+    r_ed.set_ime_preedit(false);
+    assert!(!sn_widgets::editor_set_ime_preedit(&mut s_ed, false));
+    assert_eq!(sn_widgets::editor_record_edit(&mut s_ed), 2);
+    assert!(r_ed.set_caret(5, ByteOffset(1)));
+    assert!(sn_widgets::editor_set_caret(&mut s_ed, 5, 1));
+    assert_eq!(s_ed.scroll_y_px, r_ed.viewport().scroll_y_px());
+    Ok(())
 }

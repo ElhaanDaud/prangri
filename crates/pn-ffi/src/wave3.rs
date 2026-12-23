@@ -104,6 +104,18 @@ pub struct SrxArrU8_256 {
     pub data: [u8; 256],
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxArrU32_128 {
+    pub data: [u32; 128],
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxArrU8_128 {
+    pub data: [u8; 128],
+}
+
 // ---------------------------------------------------------------------------
 // wave3/pn_seam
 // ---------------------------------------------------------------------------
@@ -327,6 +339,55 @@ pub struct SrxVirtualViewport128 {
     pub viewport_h_px: u32,
 }
 
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxSafetyCapsuleState {
+    pub risk_tier: u32,
+    pub cvd_safe: u8,
+    pub minimized: u8,
+    pub esc_hint_visible: u8,
+    pub sealed: u8,
+    pub bg_lut_idx: u8,
+    pub fg_lut_idx: u8,
+    pub border_lut_idx: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxTvSafeRect {
+    pub x: i32,
+    pub y: i32,
+    pub w: u32,
+    pub h: u32,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxEditorPaintStats {
+    pub visible_lines: u32,
+    pub glyph_slab_lines: u32,
+    pub shaped_run_lines: u32,
+    pub ime_underline_emitted: u8,
+}
+
+#[repr(C)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct SrxCodeEditor128 {
+    pub line_count: u32,
+    pub line_height_px: u32,
+    pub viewport_h_px: u32,
+    pub scroll_y_px: u32,
+    pub caret_line: u32,
+    pub caret_col: u32,
+    pub has_selection: u8,
+    pub sel_line: u32,
+    pub sel_col: u32,
+    pub ime_preedit_active: u8,
+    pub buffer_rev: u64,
+    pub line_lens: SrxArrU32_128,
+    pub is_complex: SrxArrU8_128,
+}
+
 // ---------------------------------------------------------------------------
 // wave3/pn_layout
 // ---------------------------------------------------------------------------
@@ -472,6 +533,17 @@ const _: () = {
     assert!(size_of::<SrxThumbRect>() == 16);
     assert!(size_of::<SrxVirtualViewport128>() == 528);
     assert!(offset_of!(SrxVirtualViewport128, scroll_y_px) == 520);
+    assert!(size_of::<SrxArrU32_128>() == 512);
+    assert!(size_of::<SrxArrU8_128>() == 128);
+    assert!(size_of::<SrxSafetyCapsuleState>() == 12);
+    assert!(offset_of!(SrxSafetyCapsuleState, border_lut_idx) == 10);
+    assert!(size_of::<SrxTvSafeRect>() == 16);
+    assert!(size_of::<SrxEditorPaintStats>() == 16);
+    assert!(offset_of!(SrxEditorPaintStats, ime_underline_emitted) == 12);
+    assert!(size_of::<SrxCodeEditor128>() == 688);
+    assert!(offset_of!(SrxCodeEditor128, buffer_rev) == 40);
+    assert!(offset_of!(SrxCodeEditor128, line_lens) == 48);
+    assert!(offset_of!(SrxCodeEditor128, is_complex) == 560);
 
     // wave3/pn_layout
     assert!(size_of::<SrxSplitRect>() == 16);
@@ -620,9 +692,45 @@ unsafe extern "C" {
         bh: u32,
     ) -> SrxThumbRect;
 
+    fn sn_editor__editor_new(viewport_h_px: u32, line_height_px: u32) -> SrxCodeEditor128;
+    fn sn_editor__editor_push_line(e: *mut SrxCodeEditor128, byte_len: u32, complex: u8) -> u8;
+    fn sn_editor__editor_total_height(e: *const SrxCodeEditor128) -> u32;
+    fn sn_editor__editor_max_scroll(e: *const SrxCodeEditor128) -> u32;
+    fn sn_editor__editor_scroll_by(e: *mut SrxCodeEditor128, delta_px: i32) -> u32;
+    fn sn_editor__editor_set_caret(e: *mut SrxCodeEditor128, line: u32, col: u32) -> u8;
+    fn sn_editor__editor_set_selection(
+        e: *mut SrxCodeEditor128,
+        has_sel: u8,
+        line: u32,
+        col: u32,
+    ) -> u8;
+    fn sn_editor__editor_set_ime_preedit(e: *mut SrxCodeEditor128, active: u8) -> u8;
+    fn sn_editor__editor_record_edit(e: *mut SrxCodeEditor128) -> u64;
+    fn sn_editor__editor_paint_stats(e: *const SrxCodeEditor128) -> SrxEditorPaintStats;
+
+    fn sn_safety__safety_risk_tag_len(risk_tier: u32) -> u32;
+    fn sn_safety__safety_card_new(risk_tier: u32, cvd_safe: u8) -> SrxSafetyCapsuleState;
+    fn sn_safety__safety_toggle_minimize(c: *mut SrxSafetyCapsuleState) -> u8;
+    fn sn_safety__safety_handle_escape_blocked(c: *mut SrxSafetyCapsuleState) -> u8;
+    fn sn_safety__tv_safe_inset(vx: i32, vy: i32, vw: u32, vh: u32) -> SrxTvSafeRect;
+    #[allow(clippy::too_many_arguments)]
+    fn sn_safety__tv_tile_rect(
+        safe: SrxTvSafeRect,
+        cols: u32,
+        rows: u32,
+        col: u32,
+        row: u32,
+        col_span: u32,
+        row_span: u32,
+        shift_dx: i32,
+        shift_dy: i32,
+    ) -> SrxTvSafeRect;
+
     fn sn_widgets_viewport_verify() -> u32;
     fn sn_widgets_diff_verify() -> u32;
     fn sn_widgets_palette_verify() -> u32;
+    fn sn_widgets_safety_wallboard_verify() -> u32;
+    fn sn_widgets_editor_verify() -> u32;
 
     // wave3/pn_layout
     fn sn_flex__split_pane_rects_8(
@@ -1207,6 +1315,168 @@ pub mod widgets {
         #[allow(unsafe_code)]
         unsafe {
             sn_widgets_palette_verify()
+        }
+    }
+
+    pub fn safety_risk_tag_len(risk_tier: u32) -> u32 {
+        // SAFETY: Pure value function matching `pn_widgets.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_safety__safety_risk_tag_len(risk_tier)
+        }
+    }
+
+    pub fn safety_card_new(risk_tier: u32, cvd_safe: bool) -> SrxSafetyCapsuleState {
+        // SAFETY: Pure value constructor matching `pn_widgets.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_safety__safety_card_new(risk_tier, u8::from(cvd_safe))
+        }
+    }
+
+    pub fn safety_toggle_minimize(card: &mut SrxSafetyCapsuleState) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_safety__safety_toggle_minimize(card) != 0
+        }
+    }
+
+    pub fn safety_handle_escape_blocked(card: &mut SrxSafetyCapsuleState) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_safety__safety_handle_escape_blocked(card) != 0
+        }
+    }
+
+    pub fn tv_safe_inset(vx: i32, vy: i32, vw: u32, vh: u32) -> SrxTvSafeRect {
+        // SAFETY: Pure value function matching `pn_widgets.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_safety__tv_safe_inset(vx, vy, vw, vh)
+        }
+    }
+
+    #[allow(clippy::too_many_arguments)]
+    pub fn tv_tile_rect(
+        safe: SrxTvSafeRect,
+        cols: u32,
+        rows: u32,
+        col: u32,
+        row: u32,
+        col_span: u32,
+        row_span: u32,
+        shift_dx: i32,
+        shift_dy: i32,
+    ) -> SrxTvSafeRect {
+        // SAFETY: Pure value function matching `pn_widgets.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_safety__tv_tile_rect(
+                safe, cols, rows, col, row, col_span, row_span, shift_dx, shift_dy,
+            )
+        }
+    }
+
+    pub fn editor_new(viewport_h_px: u32, line_height_px: u32) -> SrxCodeEditor128 {
+        // SAFETY: Pure value constructor matching `pn_widgets.h`.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_new(viewport_h_px, line_height_px)
+        }
+    }
+
+    pub fn editor_push_line(editor: &mut SrxCodeEditor128, byte_len: u32, complex: bool) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_push_line(editor, byte_len, u8::from(complex)) != 0
+        }
+    }
+
+    pub fn editor_total_height(editor: &SrxCodeEditor128) -> u32 {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_total_height(editor)
+        }
+    }
+
+    pub fn editor_max_scroll(editor: &SrxCodeEditor128) -> u32 {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_max_scroll(editor)
+        }
+    }
+
+    pub fn editor_scroll_by(editor: &mut SrxCodeEditor128, delta_px: i32) -> u32 {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_scroll_by(editor, delta_px)
+        }
+    }
+
+    pub fn editor_set_caret(editor: &mut SrxCodeEditor128, line: u32, col: u32) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_set_caret(editor, line, col) != 0
+        }
+    }
+
+    pub fn editor_set_selection(
+        editor: &mut SrxCodeEditor128,
+        has_sel: bool,
+        line: u32,
+        col: u32,
+    ) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_set_selection(editor, u8::from(has_sel), line, col) != 0
+        }
+    }
+
+    pub fn editor_set_ime_preedit(editor: &mut SrxCodeEditor128, active: bool) -> bool {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_set_ime_preedit(editor, u8::from(active)) != 0
+        }
+    }
+
+    pub fn editor_record_edit(editor: &mut SrxCodeEditor128) -> u64 {
+        // SAFETY: Exclusive reference is non-null, aligned, and valid for read/write.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_record_edit(editor)
+        }
+    }
+
+    pub fn editor_paint_stats(editor: &SrxCodeEditor128) -> SrxEditorPaintStats {
+        // SAFETY: Shared reference is non-null, aligned, and valid for read.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_editor__editor_paint_stats(editor)
+        }
+    }
+
+    pub fn safety_wallboard_verify() -> u32 {
+        // SAFETY: Self-contained verification function with no pointer arguments.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_widgets_safety_wallboard_verify()
+        }
+    }
+
+    pub fn editor_verify() -> u32 {
+        // SAFETY: Self-contained verification function with no pointer arguments.
+        #[allow(unsafe_code)]
+        unsafe {
+            sn_widgets_editor_verify()
         }
     }
 }

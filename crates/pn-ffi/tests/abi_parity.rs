@@ -1448,6 +1448,105 @@ fn wave3_rust_layouts() -> BTreeMap<&'static str, StructLayout> {
             ],
         },
     );
+    m.insert(
+        "srx_arr_u32_128_t",
+        StructLayout {
+            size: size_of::<SrxArrU32_128>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_arr_u8_128_t",
+        StructLayout {
+            size: size_of::<SrxArrU8_128>(),
+            offsets: &[],
+        },
+    );
+    m.insert(
+        "srx_safety__SafetyCapsuleState_t",
+        StructLayout {
+            size: size_of::<SrxSafetyCapsuleState>(),
+            offsets: &[
+                ("risk_tier", offset_of!(SrxSafetyCapsuleState, risk_tier)),
+                ("cvd_safe", offset_of!(SrxSafetyCapsuleState, cvd_safe)),
+                ("minimized", offset_of!(SrxSafetyCapsuleState, minimized)),
+                (
+                    "esc_hint_visible",
+                    offset_of!(SrxSafetyCapsuleState, esc_hint_visible),
+                ),
+                ("sealed", offset_of!(SrxSafetyCapsuleState, sealed)),
+                ("bg_lut_idx", offset_of!(SrxSafetyCapsuleState, bg_lut_idx)),
+                ("fg_lut_idx", offset_of!(SrxSafetyCapsuleState, fg_lut_idx)),
+                (
+                    "border_lut_idx",
+                    offset_of!(SrxSafetyCapsuleState, border_lut_idx),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_safety__TvSafeRect_t",
+        StructLayout {
+            size: size_of::<SrxTvSafeRect>(),
+            offsets: &[
+                ("x", offset_of!(SrxTvSafeRect, x)),
+                ("y", offset_of!(SrxTvSafeRect, y)),
+                ("w", offset_of!(SrxTvSafeRect, w)),
+                ("h", offset_of!(SrxTvSafeRect, h)),
+            ],
+        },
+    );
+    m.insert(
+        "srx_editor__EditorPaintStats_t",
+        StructLayout {
+            size: size_of::<SrxEditorPaintStats>(),
+            offsets: &[
+                (
+                    "visible_lines",
+                    offset_of!(SrxEditorPaintStats, visible_lines),
+                ),
+                (
+                    "glyph_slab_lines",
+                    offset_of!(SrxEditorPaintStats, glyph_slab_lines),
+                ),
+                (
+                    "shaped_run_lines",
+                    offset_of!(SrxEditorPaintStats, shaped_run_lines),
+                ),
+                (
+                    "ime_underline_emitted",
+                    offset_of!(SrxEditorPaintStats, ime_underline_emitted),
+                ),
+            ],
+        },
+    );
+    m.insert(
+        "srx_editor__CodeEditor128_t",
+        StructLayout {
+            size: size_of::<SrxCodeEditor128>(),
+            offsets: &[
+                ("line_count", offset_of!(SrxCodeEditor128, line_count)),
+                (
+                    "line_height_px",
+                    offset_of!(SrxCodeEditor128, line_height_px),
+                ),
+                ("viewport_h_px", offset_of!(SrxCodeEditor128, viewport_h_px)),
+                ("scroll_y_px", offset_of!(SrxCodeEditor128, scroll_y_px)),
+                ("caret_line", offset_of!(SrxCodeEditor128, caret_line)),
+                ("caret_col", offset_of!(SrxCodeEditor128, caret_col)),
+                ("has_selection", offset_of!(SrxCodeEditor128, has_selection)),
+                ("sel_line", offset_of!(SrxCodeEditor128, sel_line)),
+                ("sel_col", offset_of!(SrxCodeEditor128, sel_col)),
+                (
+                    "ime_preedit_active",
+                    offset_of!(SrxCodeEditor128, ime_preedit_active),
+                ),
+                ("buffer_rev", offset_of!(SrxCodeEditor128, buffer_rev)),
+                ("line_lens", offset_of!(SrxCodeEditor128, line_lens)),
+                ("is_complex", offset_of!(SrxCodeEditor128, is_complex)),
+            ],
+        },
+    );
     // wave3/pn_layout
     m.insert(
         "srx_arr_i32_8_t",

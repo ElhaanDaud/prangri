@@ -151,10 +151,12 @@ fn run_widget_iter() -> (u64, u64) {
     if sn_widgets::viewport_verify() != 1
         || sn_widgets::diff_verify() != 1
         || sn_widgets::palette_verify() != 1
+        || sn_widgets::safety_wallboard_verify() != 1
+        || sn_widgets::editor_verify() != 1
     {
         mismatches += 1;
     }
-    ops += 3;
+    ops += 5;
 
     let mut vp = sn_widgets::viewport_new(50);
     for i in 0..10u32 {
@@ -198,6 +200,34 @@ fn run_widget_iter() -> (u64, u64) {
         mismatches += 1;
     }
     ops += 4;
+
+    let mut card = sn_widgets::safety_card_new(2, true);
+    if sn_widgets::safety_risk_tag_len(2) != 6
+        || card.sealed != 1
+        || !sn_widgets::safety_handle_escape_blocked(&mut card)
+        || !sn_widgets::safety_toggle_minimize(&mut card)
+        || sn_widgets::safety_handle_escape_blocked(&mut card)
+    {
+        mismatches += 1;
+    }
+    ops += 5;
+
+    let mut ed = sn_widgets::editor_new(48, 16);
+    let _ = sn_widgets::editor_push_line(&mut ed, 12, false);
+    let _ = sn_widgets::editor_push_line(&mut ed, 18, true);
+    let _ = sn_widgets::editor_push_line(&mut ed, 10, false);
+    let _ = sn_widgets::editor_set_caret(&mut ed, 1, 0);
+    let _ = sn_widgets::editor_set_ime_preedit(&mut ed, true);
+    let st = sn_widgets::editor_paint_stats(&ed);
+    if st.visible_lines != 3
+        || st.glyph_slab_lines != 2
+        || st.shaped_run_lines != 1
+        || st.ime_underline_emitted != 1
+        || sn_widgets::editor_record_edit(&mut ed) != 0
+    {
+        mismatches += 1;
+    }
+    ops += 7;
     (ops, mismatches)
 }
 
