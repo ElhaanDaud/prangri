@@ -12,7 +12,7 @@ This dashboard summarizes the Git-native backlog under `plan/`. Both `cargo xtas
 ## Summary
 
 <!-- srx:plan:start:summary -->
-* **Epics:** 8 | **Tasks:** 18 (`4` done, `1` in progress, `0` in review, `0` blocked, `13` todo, `0` backlog, `0` cancelled)
+* **Epics:** 8 | **Tasks:** 18 (`6` done, `1` in progress, `0` in review, `0` blocked, `11` todo, `0` backlog, `0` cancelled)
 * **Next Ready Task:** `t-pn02-pi-zero-g14` (Measure srx-sbc G14 RSS and CPU on Pi Zero 2 W)
 <!-- srx:plan:end:summary -->
 
@@ -24,7 +24,7 @@ This dashboard summarizes the Git-native backlog under `plan/`. Both `cargo xtas
 | [`e-pn00-canon`](./epics/e-pn00-canon.md) | `done` | `p0` | `v0.0.1` | `2/2` | Canon, Principles, Brand, Dossiers, GTM, and Site Verifier |
 | [`e-pn01-rust-oracle`](./epics/e-pn01-rust-oracle.md) | `done` | `p0` | `v0.0.1` | `2/2` | Ten-Crate Pure-Rust Oracle and 20-Gate Proof Harness |
 | [`e-pn02-sbc-hardware`](./epics/e-pn02-sbc-hardware.md) | `todo` | `p0` | `v0.1.0` | `0/2` | Physical 512 MiB ARM SBC Hardware G14 and G13 Validation |
-| [`e-pn03-shulni-prereqs`](./epics/e-pn03-shulni-prereqs.md) | `todo` | `p1` | `v0.1.0` | `0/3` | Upstream Shulni Prerequisites and Flat-Slab C11 ABI |
+| [`e-pn03-shulni-prereqs`](./epics/e-pn03-shulni-prereqs.md) | `todo` | `p1` | `v0.1.0` | `2/3` | Upstream Shulni Prerequisites and Flat-Slab C11 ABI |
 | [`e-pn04-os-leaf-spike`](./epics/e-pn04-os-leaf-spike.md) | `in_progress` | `p1` | `v0.2.0` | `0/2` | OS CJK IME, 1x-DPI, and AccessKit Spike |
 | [`e-pn05-sn-core-migration`](./epics/e-pn05-sn-core-migration.md) | `todo` | `p1` | `v0.2.0` | `0/3` | Wave 3 Crate-by-Crate Shulni Core Migration |
 | [`e-pn06-web-tv-graduation`](./epics/e-pn06-web-tv-graduation.md) | `todo` | `p2` | `v0.3.0` | `0/2` | Web Bundle, TV Soak, and Sharbh gpui Beat-Gates |
@@ -42,8 +42,8 @@ flowchart TD
     n_t_pn01_pn_diff_gates["[DONE] t-pn01-pn-diff-gates"]
     n_t_pn02_kms_g13_soak["[TODO] t-pn02-kms-g13-soak"]
     n_t_pn02_pi_zero_g14["[TODO] t-pn02-pi-zero-g14"]
-    n_t_pn03_sn_prereq_1["[TODO] t-pn03-sn-prereq-1"]
-    n_t_pn03_sn_prereq_2["[TODO] t-pn03-sn-prereq-2"]
+    n_t_pn03_sn_prereq_1["[DONE] t-pn03-sn-prereq-1"]
+    n_t_pn03_sn_prereq_2["[DONE] t-pn03-sn-prereq-2"]
     n_t_pn03_sn_prereq_3["[TODO] t-pn03-sn-prereq-3"]
     n_t_pn04_ime_dpi_spike["[TODO] t-pn04-ime-dpi-spike"]
     n_t_pn04_pn_ffi_leaf["[WIP] t-pn04-pn-ffi-leaf"]
@@ -88,8 +88,8 @@ flowchart TD
 | [`t-pn01-pn-diff-gates`](./tasks/t-pn01-pn-diff-gates.md) | `done` | `p0` | `e-pn01-rust-oracle` | `v0.0.1` | - | t-pn01-oracle-crates | Add pn-diff pixeldiff engine, swatches, and 20-gate suite |
 | [`t-pn02-kms-g13-soak`](./tasks/t-pn02-kms-g13-soak.md) | `todo` | `p0` | `e-pn02-sbc-hardware` | `v0.1.0` | - | t-pn02-pi-zero-g14 | Verify physical C8/RGB565 KMS/DRM G13 1,000-frame soak |
 | [`t-pn02-pi-zero-g14`](./tasks/t-pn02-pi-zero-g14.md) | `todo` | `p0` | `e-pn02-sbc-hardware` | `v0.1.0` | - | t-pn01-pn-diff-gates | Measure srx-sbc G14 RSS and CPU on Pi Zero 2 W |
-| [`t-pn03-sn-prereq-1`](./tasks/t-pn03-sn-prereq-1.md) | `todo` | `p1` | `e-pn03-shulni-prereqs` | `v0.1.0` | - | t-pn01-oracle-crates | Track upstream SN-PREREQ-1 arrays, writes, strings, modules |
-| [`t-pn03-sn-prereq-2`](./tasks/t-pn03-sn-prereq-2.md) | `todo` | `p1` | `e-pn03-shulni-prereqs` | `v0.2.0` | - | t-pn03-sn-prereq-1 | Freeze handle-indexed flat-slab C11 ABI (SN-PREREQ-2) |
+| [`t-pn03-sn-prereq-1`](./tasks/t-pn03-sn-prereq-1.md) | `done` | `p1` | `e-pn03-shulni-prereqs` | `v0.1.0` | - | t-pn01-oracle-crates | Track upstream SN-PREREQ-1 arrays, writes, strings, modules |
+| [`t-pn03-sn-prereq-2`](./tasks/t-pn03-sn-prereq-2.md) | `done` | `p1` | `e-pn03-shulni-prereqs` | `v0.2.0` | - | t-pn03-sn-prereq-1 | Freeze handle-indexed flat-slab C11 ABI (SN-PREREQ-2) |
 | [`t-pn03-sn-prereq-3`](./tasks/t-pn03-sn-prereq-3.md) | `todo` | `p1` | `e-pn03-shulni-prereqs` | `v0.3.0` | - | t-pn03-sn-prereq-1 | Gate native wasm32 sn-host emitter under 2.0 MiB |
 | [`t-pn04-ime-dpi-spike`](./tasks/t-pn04-ime-dpi-spike.md) | `todo` | `p1` | `e-pn04-os-leaf-spike` | `v0.2.0` | - | t-pn01-pn-diff-gates | Run OS CJK IME, 1x-DPI, and AccessKit spike |
 | [`t-pn04-pn-ffi-leaf`](./tasks/t-pn04-pn-ffi-leaf.md) | `in_progress` | `p1` | `e-pn04-os-leaf-spike` | `v0.2.0` | - | t-pn04-ime-dpi-spike | Scaffold isolated deny(unsafe_code) pn-ffi leaf crate |

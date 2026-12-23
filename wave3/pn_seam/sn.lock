@@ -1,0 +1,28 @@
+schema_version = 1
+package_name = "pn_seam"
+package_version = "0.0.1"
+manifest_sha256 = "5be54e76a4bd7167c42f61d9bb6af37a764bc529c74924d78c321fc6bc3518d9"
+
+[[module]]
+name = "arena"
+path = "src/arena.sn"
+sha256 = "2cf1df6f8d86ace61a13df099d94bcd92131ad7c97596f81372145943b3655b6"
+imports = []
+
+[[module]]
+name = "epoch"
+path = "src/epoch.sn"
+sha256 = "9966f18382c2213c57504c29b83c525cfa2640eef473bf48cfd664310c9a161f"
+imports = []
+
+[[module]]
+name = "intent"
+path = "src/intent.sn"
+sha256 = "d6ec0460f13548821429254308732234171668ef1efdb7f133d751bccb8f2ed1"
+imports = []
+
+[[module]]
+name = "pn_seam"
+path = "src/lib.sn"
+sha256 = "4bae0cf241d63899f3634f71d41473c6397f7718c0344bd261d58b4a6277cbc7"
+imports = ["arena", "epoch", "intent"]

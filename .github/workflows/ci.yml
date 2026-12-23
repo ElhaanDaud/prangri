@@ -43,13 +43,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: /tmp/shulni/target
-          key: shulni-${{ runner.os }}-4a9cb807a3d73b0e7cbdfdb60b0de5ad7d428333
+          key: shulni-${{ runner.os }}-037b12a69ee57199c07bf994df98ee7f031ce542
 
       - name: Build srx-sn from SharbhDev/shulni and verify SBC ABI and UBSan parity
         shell: bash
         run: |
           set -euo pipefail
-          SHULNI_SHA="4a9cb807a3d73b0e7cbdfdb60b0de5ad7d428333"
+          SHULNI_SHA="037b12a69ee57199c07bf994df98ee7f031ce542"
           if [ ! -d /tmp/shulni/.git ]; then
             git init /tmp/shulni
             git -C /tmp/shulni remote add origin https://github.com/SharbhDev/shulni.git
@@ -125,7 +125,17 @@ jobs:
           SRX_SN_BIN="$SN_BIN" cargo clippy --manifest-path crates/pn-ffi/Cargo.toml --features link-wave2 --all-targets -- -D warnings
           SRX_SN_BIN="$SN_BIN" cargo test --manifest-path crates/pn-ffi/Cargo.toml --features link-wave2
           SRX_SN_BIN="$SN_BIN" cargo run --release --manifest-path crates/pn-ffi/Cargo.toml --features link-wave2 --bin pn-ffi-bench
-          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2 /tmp/platform_w2 /tmp/widgets_w2 /tmp/text_w2 /tmp/slab_w2
+          "$SN_BIN" fmt --check wave3/pn_seam/src/intent.sn
+          "$SN_BIN" fmt --check wave3/pn_seam/src/arena.sn
+          "$SN_BIN" fmt --check wave3/pn_seam/src/epoch.sn
+          "$SN_BIN" fmt --check wave3/pn_seam/src/lib.sn
+          "$SN_BIN" pkg-lock --check wave3/pn_seam/sn.toml
+          "$SN_BIN" pkg-check wave3/pn_seam/sn.toml
+          "$SN_BIN" pkg-emit-c11 --out-dir /tmp/w3_seam/out --abi-dir /tmp/w3_seam/abi wave3/pn_seam/sn.toml
+          diff -u wave3/pn_seam/abi/pn_seam.h /tmp/w3_seam/abi/pn_seam.h
+          cc -std=c11 -pedantic-errors -Wall -Wextra -Werror -ffp-contract=off -fsanitize=undefined -I /tmp/w3_seam/abi /tmp/w3_seam/out/pn_seam.c wave3/pn_seam/pn_seam_harness.c -o /tmp/w3_seam/pn_seam_parity
+          /tmp/w3_seam/pn_seam_parity
+          rm -rf /tmp/sbc_probe /tmp/sbc_w2 /tmp/rt_w2 /tmp/layout_w2 /tmp/seam_w2 /tmp/render_w2 /tmp/web_w2 /tmp/platform_w2 /tmp/widgets_w2 /tmp/text_w2 /tmp/slab_w2 /tmp/w3_seam
 
   rust-workspace:
     name: rust-${{ matrix.os }}

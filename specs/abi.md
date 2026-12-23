@@ -51,3 +51,7 @@ All ten Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 4. Non-POD widget and tree migration stays gated on upstream `SN-PREREQ-1` and `SN-PREREQ-2` ([DEFERRED.md](../DEFERRED.md)).
 5. Under `--features link-wave2`, `crates/pn-ffi/build.rs` invokes `SRX_SN_BIN emit-c11` on all ten Wave 2 modules, verifies each header byte-for-byte, and archives `libprangri_wave2.a` for live dual-run differential parity tests in `crates/pn-ffi/tests/dual_run_parity.rs`. Default `pn-ffi` builds stay standalone without `srx-sn` or a C compiler.
 6. `pn-ffi-bench` (under `--features link-wave2`) benchmarks `12,000` zero-allocation `120 Hz` flat-slab marshaling frames (`64` aligned slab ops plus handle check and `FNV-1a` frame seal) and fails closed if `p99` reaches `8,333 us`.
+
+## 5. Wave 3 Multi-Module Shulni Packages
+
+`wave3/pn_seam/` is the first multi-module `sn.toml` package compiled with `srx-sn pkg-emit-c11` (`sn.toml`, deterministic `sn.lock`, tracked `abi/pn_seam.h`, and `pn_seam_harness.c`). It implements real mutable `IntentRing256`, `FrameSlab4096`, and `ObserverTable64` (`Handle<U64>`) contracts against `G11` and `W4`.

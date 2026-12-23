@@ -1,0 +1,191 @@
+pub use arena::ArenaErr
+pub use arena::FRAME_SLAB_CAP
+pub use arena::FrameSlab4096
+pub use arena::FrameSlice
+pub use arena::frame_slab_alloc_zeroed
+pub use arena::frame_slab_new
+pub use arena::frame_slab_read_u8
+pub use arena::frame_slab_remaining
+pub use arena::frame_slab_reset
+pub use arena::frame_slab_write_u8
+pub use epoch::EpochErr
+pub use epoch::OBSERVER_TABLE_CAP
+pub use epoch::ObserverTable64
+pub use epoch::observer_invalidate_pane
+pub use epoch::observer_is_live
+pub use epoch::observer_morph_workspace
+pub use epoch::observer_register
+pub use epoch::observer_table_new
+pub use intent::IntentErr
+pub use intent::IntentItem
+pub use intent::IntentRing256
+pub use intent::MAX_INTENT_RING
+pub use intent::intent_ring_begin_drain
+pub use intent::intent_ring_finish_drain
+pub use intent::intent_ring_len
+pub use intent::intent_ring_new
+pub use intent::intent_ring_pop
+pub use intent::intent_ring_push
+
+fn u32_is_ok<E>(r: Result<U32, E>) -> Bool {
+    match r {
+        Ok(_v) => true,
+        Err(_e) => false,
+    }
+}
+
+fn u32_eq<E>(r: Result<U32, E>, want: U32) -> Bool {
+    match r {
+        Ok(v) => v == want,
+        Err(_e) => false,
+    }
+}
+
+fn u8_eq<E>(r: Result<U8, E>, want: U8) -> Bool {
+    match r {
+        Ok(v) => v == want,
+        Err(_e) => false,
+    }
+}
+
+fn u8_is_err<E>(r: Result<U8, E>) -> Bool {
+    match r {
+        Ok(_v) => false,
+        Err(_e) => true,
+    }
+}
+
+fn item_matches(r: Result<IntentItem, IntentErr>, tag: U32, payload: U32) -> Bool {
+    match r {
+        Ok(item) => item.op_tag == tag && item.payload == payload,
+        Err(_e) => false,
+    }
+}
+
+fn slice_is_err(r: Result<FrameSlice, ArenaErr>) -> Bool {
+    match r {
+        Ok(_s) => false,
+        Err(_e) => true,
+    }
+}
+
+pub fn seam_g11_ring_fifo_verify() -> U32 ! {} {
+    let q = intent_ring_new()
+    for i in 0..256 {
+        if !u32_is_ok(intent_ring_push(&mut q, i % 4, i * 10 + 1)) {
+            return 0
+        }
+    }
+    if u32_is_ok(intent_ring_push(&mut q, 9, 9)) || q.rejected_full != 1 {
+        return 0
+    }
+    if !u32_eq(intent_ring_begin_drain(&mut q), 256) {
+        return 0
+    }
+    if u32_is_ok(intent_ring_begin_drain(&mut q)) || q.rejected_reentrant != 1 {
+        return 0
+    }
+    for i in 0..256 {
+        if !item_matches(intent_ring_pop(&mut q), i % 4, i * 10 + 1) {
+            return 0
+        }
+    }
+    let rem = intent_ring_finish_drain(&mut q)
+    if rem != 0 || q.total_pushed != 256 || q.total_drained != 256 {
+        return 0
+    }
+    1
+}
+
+pub fn seam_slab_rw_verify() -> U32 ! {} {
+    let a = frame_slab_new(7)
+    let r1 = frame_slab_alloc_zeroed(&mut a, 128)
+    let s1 = match r1 {
+        Ok(s) => s,
+        Err(_e) => FrameSlice { arena_id: 0, offset: 0, len: 0, reserved: 0 },
+    }
+    if slice_is_err(r1) {
+        return 0
+    }
+    let r2 = frame_slab_alloc_zeroed(&mut a, 64)
+    let s2 = match r2 {
+        Ok(s) => s,
+        Err(_e) => FrameSlice { arena_id: 0, offset: 0, len: 0, reserved: 0 },
+    }
+    if slice_is_err(r2) || frame_slab_remaining(&a) != 3904 {
+        return 0
+    }
+    if !u32_is_ok(frame_slab_write_u8(&mut a, s1, 5, 42)) {
+        return 0
+    }
+    if !u32_is_ok(frame_slab_write_u8(&mut a, s2, 63, 211)) {
+        return 0
+    }
+    if !u8_eq(frame_slab_read_u8(&a, s1, 5), 42) {
+        return 0
+    }
+    if !u8_eq(frame_slab_read_u8(&a, s2, 63), 211) {
+        return 0
+    }
+    if !u8_is_err(frame_slab_read_u8(&a, s1, 128)) {
+        return 0
+    }
+    let foreign = FrameSlice { arena_id: 99, offset: 0, len: 4, reserved: 0 }
+    if !u8_is_err(frame_slab_read_u8(&a, foreign, 0)) {
+        return 0
+    }
+    if !slice_is_err(frame_slab_alloc_zeroed(&mut a, 4096)) {
+        return 0
+    }
+    frame_slab_reset(&mut a)
+    if a.cursor != 0 || a.peak != 192 || a.resets != 1 || a.oom_rejects != 1 {
+        return 0
+    }
+    1
+}
+
+fn handle_is_err(r: Result<Handle<U64>, EpochErr>) -> Bool {
+    match r {
+        Ok(_h) => false,
+        Err(_e) => true,
+    }
+}
+
+pub fn seam_w4_morph_50_verify() -> U32 ! {} {
+    let t = observer_table_new(0)
+    for m in 0..50 {
+        let r0 = observer_register(&mut t, 0)
+        if handle_is_err(r0) {
+            return 0
+        }
+        let h0 = match r0 {
+            Ok(h) => h,
+            Err(_e) => Handle::new(0, 0),
+        }
+        if handle_is_err(observer_register(&mut t, 1)) {
+            return 0
+        }
+        if handle_is_err(observer_register(&mut t, 2)) {
+            return 0
+        }
+        if handle_is_err(observer_register(&mut t, 3)) {
+            return 0
+        }
+        if !observer_is_live(&t, h0) {
+            return 0
+        }
+        let rec = observer_morph_workspace(&mut t, (m + 1) % 2)
+        if rec != 4 || observer_is_live(&t, h0) {
+            return 0
+        }
+    }
+    for p in 0..4 {
+        if handle_is_err(observer_register(&mut t, p)) {
+            return 0
+        }
+    }
+    if t.live_count != 4 || t.total_reclaimed != 200 {
+        return 0
+    }
+    1
+}
