@@ -183,6 +183,12 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
         assert!(index_html.contains(url), "index.html missing {url}");
         assert!(llms_txt.contains(url), "llms.txt missing {url}");
     }
+    let brand_html = fs::read_to_string(out.join("brand/index.html"))?;
+    assert!(brand_html.contains("gallery-card--full"));
+    assert!(brand_html.contains("Emblems &amp; Marks"));
+    let site_css = fs::read_to_string(out.join("assets/site.css"))?;
+    assert!(site_css.contains(".proof-card"));
+    assert!(site_css.contains("td:first-child code"));
 
     let _ = fs::remove_dir_all(&out);
     Ok(())

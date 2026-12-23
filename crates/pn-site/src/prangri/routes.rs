@@ -1623,30 +1623,52 @@ fn render_brand_page(data: &SiteData, resolver: &UrlResolver) -> String {
     }
 
     let brand_dir = data.repo_root.join("brand/assets");
-    let gallery_files: &[(&str, &str)] = &[
-        ("mark.svg", "Vector App Mark"),
-        ("mono.svg", "Monochrome Mark"),
-        ("hero.jpg", "Prangri Hero Artwork"),
-        ("face.jpg", "Prangri Face Card Portrait"),
-        ("emblem.jpg", "Crest Emblem"),
-        ("icon.jpg", "App Icon"),
-        ("social-banner.jpg", "Social Banner"),
-        ("trinity-banner.jpg", "Sharbh Trinity Banner"),
+    let wide_files: &[(&str, &str, bool)] = &[
+        ("trinity-banner.jpg", "Sharbh Trinity Banner", true),
+        ("social-banner.jpg", "Social Banner", false),
+        ("hero.jpg", "Prangri Hero Artwork", false),
     ];
-    let mut gallery = String::new();
-    for &(file, label) in gallery_files {
+    let mut wide_gallery = String::new();
+    for &(file, label, full_width) in wide_files {
+        let path = brand_dir.join(file);
+        if !path.is_file() {
+            continue;
+        }
+        let (w, h) = probe_image_dimensions(&path).unwrap_or((1280, 720));
+        let asset_url = resolver.asset(&format!("brand/{file}"));
+        let card_cls = if full_width {
+            "gallery-card gallery-card--full"
+        } else {
+            "gallery-card"
+        };
+        wide_gallery.push_str(&format!(
+            "<div class=\"{card_cls}\"><img class=\"gallery-img--wide\" src=\"{}\" alt=\"{}\" width=\"{w}\" height=\"{h}\" loading=\"lazy\">\
+<div class=\"gallery-label\"><span>{label}</span><a href=\"{}\"><code>{file}</code></a></div></div>\n",
+            html_escape(&asset_url),
+            html_escape(label),
+            html_escape(&asset_url),
+        ));
+    }
+    let mark_files: &[(&str, &str, &str)] = &[
+        (
+            "face.jpg",
+            "Prangri Face Card Portrait",
+            "gallery-img--square",
+        ),
+        ("emblem.jpg", "Crest Emblem", "gallery-img--square"),
+        ("icon.jpg", "App Icon", "gallery-img--square"),
+        ("mark.svg", "Vector App Mark", "gallery-img--mark"),
+        ("mono.svg", "Monochrome Mark", "gallery-img--mono"),
+    ];
+    let mut marks_gallery = String::new();
+    for &(file, label, cls) in mark_files {
         let path = brand_dir.join(file);
         if !path.is_file() {
             continue;
         }
         let (w, h) = probe_image_dimensions(&path).unwrap_or((1024, 1024));
         let asset_url = resolver.asset(&format!("brand/{file}"));
-        let cls = if file.ends_with(".svg") {
-            "gallery-img--mark"
-        } else {
-            "gallery-img--wide"
-        };
-        gallery.push_str(&format!(
+        marks_gallery.push_str(&format!(
             "<div class=\"gallery-card\"><img class=\"{cls}\" src=\"{}\" alt=\"{}\" width=\"{w}\" height=\"{h}\" loading=\"lazy\">\
 <div class=\"gallery-label\"><span>{label}</span><a href=\"{}\"><code>{file}</code></a></div></div>\n",
             html_escape(&asset_url),
@@ -1664,7 +1686,9 @@ fn render_brand_page(data: &SiteData, resolver: &UrlResolver) -> String {
 <h2>Chrome Token Swatches &amp; Computed Contrast</h2>\n\
 <div class=\"grid grid-3\">\n{swatches}</div>\n\
 <h2>Official Vector Marks &amp; Artwork</h2>\n\
-<div class=\"grid grid-3\">\n{gallery}</div>\n\
+<div class=\"grid grid-2\">\n{wide_gallery}</div>\n\
+<h3>Emblems &amp; Marks</h3>\n\
+<div class=\"grid-5\">\n{marks_gallery}</div>\n\
 <h2 id=\"origin\">Why the Name Prangri?</h2>\n\
 <div class=\"card prose\">\
 <p>In classical Indian iconography, <strong>Pratyangira</strong> (<em>Maha-Pratyangira</em>) forms the fierce second wing of Sharabheshwara. In the Sharbh Trinity, Prangri stands for the Left-Hand Path (<em>Vamacara / Aghora</em>): confronting untrusted external inputs directly and keeping every rendered surface strictly contained.</p>\
