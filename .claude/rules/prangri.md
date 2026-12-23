@@ -24,15 +24,16 @@ Assign exactly one verdict tier to each external toolkit in `dossiers/<slug>/REA
 * **`Interop`:** Optional external target invoked out-of-process only.
 * **`Disqualified`:** Exclude from code, schema, font, or runtime linkage due to proprietary, copyleft, or commercial embedded fee terms.
 
-Every dossier MUST include: unique `# H1` title, ASD-STE100 header, multi-surface audit, `## How Prangri Surpasses or Uses This` (3 subsections), and all five frameworks (`SWOT Analysis`, `STRIDE Threat Model`, `Competitive Positioning and TCO`, `Jobs-to-be-Done, Personas, and Switching Costs`, `Failure-Mode and Effects Analysis (FMEA)`).
+Every dossier MUST include: unique `# H1` title, ASD-STE100 header, multi-surface audit, `## How Prangri Surpasses or Uses This` (3 subsections), and all six frameworks (`SWOT Analysis`, `STRIDE Threat Model`, `Competitive Positioning and TCO`, `Jobs-to-be-Done, Personas, and Switching Costs`, `Failure-Mode and Effects Analysis (FMEA)`, `Go-to-Market (GTM) Strategy`).
 
 ## 3. Namespace, Brand, Automation, and Site Governance
 
 * Use `pn-*` for portable toolkit crates/types and `srx-*` for Sharbh host binaries and adapters ([ADR-0005](./adr/0005-namespace-and-governance.md)).
 * Standardize spelling to `Prangri` and `Shulni`. Confine classical mythology to origin/iconography sections.
 * Keep brand documentation inside `brand/DESIGN.md` and `brand/ICONOGRAPHY.md` (do not create `design/brand.md`). Keep `brand/themes/prangri.toml` synchronized with `brand/tokens.toml`.
-* Edit agent rules and doors strictly under `.agents/`; run `cargo xtask agents render` to project `AGENTS.md`, `GEMINI.md`, and Core 6 runtime files.
-* Run `cargo xtask docs check`, `cargo xtask plan check`, `cargo xtask agents check`, `cargo xtask gates check`, and `cargo xtask site check` before commits.
+* Edit agent rules and doors strictly under `.agents/` (`13` doors, `3` hand-authored skills); run `cargo xtask agents render` to project `AGENTS.md`, `GEMINI.md`, and Core 6 runtime files.
+* Run `cargo xtask docs check`, `cargo xtask plan check`, `cargo xtask agents check`, `cargo xtask gates check`, `cargo xtask changelog check`, and `cargo xtask site check` before commits.
+* Check role-based onboarding and architecture guides under `learn/`.
 * Run `pn-site check --repo .` as the self-enforcing governance gate: zero `.js`/`.mjs`/`.wasm`, zero broken links, unique `<title>`, valid acyclic `plan/` DAG, required ASD-STE100 headers, and brand token parity.
 * Tag every performance, memory, or bundle metric as **`Target`** or **`Measured (<hardware>, <command>)`**.
 * Restrict Mermaid diagrams to `flowchart TD` or `flowchart LR` with quoted short labels (`<= 30` chars LR / `<= 44` chars TD), no `<`, and no directives.
