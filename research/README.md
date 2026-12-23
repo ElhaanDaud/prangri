@@ -16,6 +16,13 @@ This directory stores verified literature records, source-class verification rul
 | [protocol.md](./protocol.md) | Source-class tier rules (`T1`–`T5`), `T0` prohibition, and citation standards. |
 | [synthesis.md](./synthesis.md) | Structured summary of the 20 verified literature records mapped to Prangri principles. |
 | [catalog.yaml](./catalog.yaml) | Machine-readable YAML catalog of verified DOIs, standards, and upstream repos. |
+| [references.bib](./references.bib) | Valid BibTeX entries matching every record in `catalog.yaml`. |
+| [receipts.jsonl](./receipts.jsonl) | PRISMA-S verification receipts for papers, standards, and dossier audits. |
+| [rendering.md](./rendering.md) | Rendering pipeline brief covering curves, SDF atlases, latency, and ropes. |
+| [surfaces.md](./surfaces.md) | Six-surface proportionality brief covering Web failover and TV reachability. |
+| [accessibility.md](./accessibility.md) | Accessibility and colorimetry brief covering WCAG, CVD, Oklab, and AccessKit. |
+| [security.md](./security.md) | Hostile-boundary UI security brief covering quarantine, BiDi, and CSP. |
+| [shulni-abi.md](./shulni-abi.md) | Shulni flat-slab ABI brief covering region arenas and constrained grammars. |
 
 ## Core Rule
 

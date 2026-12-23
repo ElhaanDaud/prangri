@@ -1,0 +1,5 @@
+{"date":"2026-12-22","source":"CrossRef/DOI","query":"Parnas Saltzer-Schroeder Engelbart Myers Loop-Blinn Green Machado Tarjan Tofte-Talpin Boehm Card Shneiderman Cassano","included":13,"decision":"Included verified T1 DOI records in research/catalog.yaml and research/references.bib"}
+{"date":"2026-12-22","source":"W3C/Unicode","query":"WCAG 2.1 WebGPU UAX9 UAX29","included":4,"decision":"Included formal T2 standards in research/catalog.yaml"}
+{"date":"2026-12-22","source":"Primary Spec/OSS","query":"Oklab AccessKit zed-gpui","included":3,"decision":"Included T3 colorimetry specification and T5 upstream repositories"}
+{"date":"2026-12-22","source":"GitHub/Docs Audit","query":"flutter swiftui compose-multiplatform slint qt-qml makepad gpui xilem-masonry iced floem rune lvgl clay dear-imgui egui dioxus-blitz","included":16,"decision":"Audited SPDX licenses, surface support, and six analytical frameworks under dossiers/"}
+{"date":"2026-12-23","source":"Prangri Parity Sweep","query":"Wave 2 6-framework GTM parity and domain briefs","included":5,"decision":"Added 5 domain briefs and completed Go-to-Market sections across all 16 dossiers"}
