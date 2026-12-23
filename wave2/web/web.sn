@@ -1,0 +1,167 @@
+pub struct BrowserCapsPod {
+    cross_origin_isolated: Bool,
+    web_crypto: Bool,
+    has_navigator_gpu: Bool,
+    airgap_local: Bool,
+}
+
+pub struct WebBundleMetricsPod {
+    gzip_bytes: U32,
+    contains_wgpu: Bool,
+    contains_naga: Bool,
+    contains_font_binaries: Bool,
+    pad0: U8,
+}
+
+pub struct CameraGuardState {
+    active_tracks: U32,
+    stopped_tracks: U32,
+    explicit_user_click: Bool,
+    pad0: U8,
+    pad1: U16,
+}
+
+pub struct CameraRequestResult {
+    state: CameraGuardState,
+    error_code: U32,
+    pad0: U32,
+}
+
+pub struct ImeCaretState {
+    x_px: I32,
+    y_px: I32,
+    height_px: U32,
+    utf16_start: U32,
+    utf16_end: U32,
+    focused: Bool,
+    preedit_active: Bool,
+    pad0: U16,
+}
+
+pub struct AriaLiveState {
+    seq: U64,
+    announcements: U64,
+}
+
+pub enum WebErrorCode {
+    WebOk,
+    WebOriginIsolationMissing,
+    WebPairingTicketRejected,
+    WebRelayConnectBlocked,
+    WebInnerE2eeFailed,
+    WebCameraAccessAborted,
+}
+
+pub fn web_validate_origin_isolation(caps: BrowserCapsPod) -> U32 ! {} {
+    if caps.cross_origin_isolated && caps.web_crypto {
+        WebOk
+    } else {
+        WebOriginIsolationMissing
+    }
+}
+
+pub fn web_validate_pairing_ticket_meta(age_secs: U64, replayed: Bool, rate_limited: Bool, slug_len: U32, slug_chars_ok: Bool) -> U32 ! {} {
+    let max_ttl: U64 = 120
+    if age_secs > max_ttl || replayed || rate_limited {
+        WebPairingTicketRejected
+    } else {
+        if slug_len == 0 || slug_len > 64 || !slug_chars_ok {
+            WebPairingTicketRejected
+        } else {
+            WebOk
+        }
+    }
+}
+
+pub fn web_validate_relay_policy(airgap_local: Bool, origin_allowed: Bool, has_forbidden_chars: Bool) -> U32 ! {} {
+    if airgap_local || !origin_allowed || has_forbidden_chars {
+        WebRelayConnectBlocked
+    } else {
+        WebOk
+    }
+}
+
+pub fn web_check_w5_bundle_budget(metrics: WebBundleMetricsPod) -> Bool ! {} {
+    let max_bytes: U32 = 2097152
+    metrics.gzip_bytes <= max_bytes && !metrics.contains_wgpu && !metrics.contains_naga && !metrics.contains_font_binaries
+}
+
+pub fn web_check_tv_soak_slope(rss_start_bytes: U64, rss_end_bytes: U64, elapsed_hours: U32) -> Bool ! {} {
+    let min_hours: U32 = 72
+    let max_slope: U64 = 125829120
+    let delta: U64 = if rss_end_bytes > rss_start_bytes {
+        rss_end_bytes - rss_start_bytes
+    } else {
+        0
+    }
+    elapsed_hours >= min_hours && delta <= max_slope
+}
+
+pub fn web_camera_init() -> CameraGuardState ! {} {
+    CameraGuardState { active_tracks: 0, stopped_tracks: 0, explicit_user_click: false, pad0: 0, pad1: 0 }
+}
+
+pub fn web_camera_stop_all(state: CameraGuardState) -> CameraGuardState ! {} {
+    let stopped_sum: U64 = state.stopped_tracks + state.active_tracks
+    let max_u32: U64 = 4294967295
+    let next_stopped: U32 = if stopped_sum > max_u32 {
+        4294967295
+    } else {
+        stopped_sum
+    }
+    CameraGuardState { active_tracks: 0, stopped_tracks: next_stopped, explicit_user_click: state.explicit_user_click, pad0: 0, pad1: 0 }
+}
+
+pub fn web_camera_request_track(state: CameraGuardState, user_clicked: Bool, permission_granted: Bool) -> CameraRequestResult ! {} {
+    let marked = CameraGuardState { active_tracks: state.active_tracks, stopped_tracks: state.stopped_tracks, explicit_user_click: user_clicked, pad0: 0, pad1: 0 }
+    if !user_clicked || !permission_granted {
+        let stopped = web_camera_stop_all(marked)
+        CameraRequestResult { state: stopped, error_code: WebCameraAccessAborted, pad0: 0 }
+    } else {
+        let active_sum: U64 = state.active_tracks + 1
+        let max_u32: U64 = 4294967295
+        let next_active: U32 = if active_sum > max_u32 {
+            4294967295
+        } else {
+            active_sum
+        }
+        let next_state = CameraGuardState { active_tracks: next_active, stopped_tracks: state.stopped_tracks, explicit_user_click: true, pad0: 0, pad1: 0 }
+        CameraRequestResult { state: next_state, error_code: WebOk, pad0: 0 }
+    }
+}
+
+pub fn web_ime_init() -> ImeCaretState ! {} {
+    ImeCaretState { x_px: 0, y_px: 0, height_px: 0, utf16_start: 0, utf16_end: 0, focused: false, preedit_active: false, pad0: 0 }
+}
+
+pub fn web_ime_sync_selection(state: ImeCaretState, x_px: I32, y_px: I32, height_px: U32, utf16_a: U32, utf16_b: U32) -> ImeCaretState ! {} {
+    let lo: U32 = if utf16_a <= utf16_b {
+        utf16_a
+    } else {
+        utf16_b
+    }
+    let hi: U32 = if utf16_a <= utf16_b {
+        utf16_b
+    } else {
+        utf16_a
+    }
+    ImeCaretState { x_px: x_px, y_px: y_px, height_px: height_px, utf16_start: lo, utf16_end: hi, focused: state.focused, preedit_active: state.preedit_active, pad0: 0 }
+}
+
+pub fn web_ime_set_focus(state: ImeCaretState, focused: Bool) -> ImeCaretState ! {} {
+    ImeCaretState { x_px: state.x_px, y_px: state.y_px, height_px: state.height_px, utf16_start: state.utf16_start, utf16_end: state.utf16_end, focused: focused, preedit_active: state.preedit_active, pad0: 0 }
+}
+
+pub fn web_ime_set_preedit(state: ImeCaretState, active: Bool) -> ImeCaretState ! {} {
+    ImeCaretState { x_px: state.x_px, y_px: state.y_px, height_px: state.height_px, utf16_start: state.utf16_start, utf16_end: state.utf16_end, focused: state.focused, preedit_active: active, pad0: 0 }
+}
+
+pub fn web_aria_init() -> AriaLiveState ! {} {
+    AriaLiveState { seq: 0, announcements: 0 }
+}
+
+pub fn web_aria_announce(state: AriaLiveState) -> AriaLiveState ! {} {
+    let next_seq: U64 = state.seq + 1
+    let next_cnt: U64 = state.announcements + 1
+    AriaLiveState { seq: next_seq, announcements: next_cnt }
+}
