@@ -22,6 +22,10 @@ pub const GAME_ID_TILE: u32 = 2;
 pub const GAME_ID_CONTRAST: u32 = 3;
 /// Supported game identifier for Title 4 (`SEAM: FAILOVER`).
 pub const GAME_ID_SEAM: u32 = 4;
+/// Supported game identifier for Title 5 (`GLYPH: ATLAS`).
+pub const GAME_ID_TEXT: u32 = 5;
+/// Supported game identifier for Title 6 (`FOCUS: LOCK`).
+pub const GAME_ID_INPUT: u32 = 6;
 
 /// Size of the fixed input buffer exposed by `arcade_input_ptr`.
 pub const INPUT_BUF_LEN: usize = 64;

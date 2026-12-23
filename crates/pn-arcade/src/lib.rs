@@ -171,8 +171,8 @@ mod tests {
     use crate::capsule::{Action, PayloadKind, SeamPreset, score_grade, score_grade_for};
     use crate::math::{SplitMix64, delta_e_ok, format_utc_day, simulate_deutan};
     use crate::protocol::{
-        GAME_ID_CAPSULE, GAME_ID_CONTRAST, GAME_ID_SEAM, GAME_ID_TILE, IN_SHIELD, IN_XRAY,
-        OPT_REDUCED_MOTION,
+        GAME_ID_CAPSULE, GAME_ID_CONTRAST, GAME_ID_INPUT, GAME_ID_SEAM, GAME_ID_TEXT, GAME_ID_TILE,
+        IN_SHIELD, IN_XRAY, OPT_REDUCED_MOTION,
     };
     use crate::shaders::GLSL_MAX_BYTES;
 
@@ -327,6 +327,20 @@ mod tests {
                 "SEAM:FAILOVER",
                 "https://prangri.sharbh.dev/play/seam/",
                 "S+ SEAM ARCHITECT",
+            ),
+            (
+                GAME_ID_TEXT,
+                GameKind::Text,
+                "GLYPH:ATLAS",
+                "https://prangri.sharbh.dev/play/text/",
+                "S+ GLYPH ARCHITECT",
+            ),
+            (
+                GAME_ID_INPUT,
+                GameKind::Input,
+                "FOCUS:LOCK",
+                "https://prangri.sharbh.dev/play/input/",
+                "S+ FOCUS SENTINEL",
             ),
         ];
         for (id, kind, tag, url, top_grade) in cases {

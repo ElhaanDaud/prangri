@@ -409,7 +409,7 @@ pub fn emit_site(
         ),
     );
 
-    // Zero-JS Prangri Arcade Hub (/play/) + 4 dedicated WebGL2 game routes
+    // Zero-JS Prangri Arcade Hub (/play/) + 6 dedicated WebGL2 game routes
     pages.insert(
         "/play/".to_owned(),
         page_shell(
@@ -539,14 +539,26 @@ const ARCADE_TITLES: &[(&str, u32, &str, &str)] = &[
         "SEAM: FAILOVER",
         "Interactive StranglerSeam WebGPU failover, pn-web sanitizer, and 10-foot TV arcade for Prangri.",
     ),
+    (
+        "text",
+        5,
+        "GLYPH: ATLAS",
+        "Interactive BiDi sanitization, LRU glyph atlas pinning, and subpixel shaping arcade for Prangri.",
+    ),
+    (
+        "input",
+        6,
+        "FOCUS: LOCK",
+        "Interactive WCAG 2.1.2 focus trap escape, high-contrast ring, and non-reentrant UiIntent arcade for Prangri.",
+    ),
 ];
 
 fn trinity_arcades_section() -> &'static str {
     "<section class=\"trinity-arcades\">\n\
 <div class=\"section-head\"><div><div class=\"eyebrow\">SHARBH TRINITY ARCADES</div><h2>Play Across All Three Repositories</h2></div></div>\n\
 <div class=\"grid grid-2\">\n\
-<a class=\"card-link\" href=\"https://sharbh.dev/learn/play/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHARBH ADE &middot; sr / srx</div><h3>4 Sharbh ADE Games</h3><p class=\"muted\">Play CEDAR: BREACH, UNDO: REWIND, TOKENS: CRUSH, and LATTICE: TRISHULA.</p></div><span class=\"card-foot\">sharbh.dev/learn/play/</span></a>\n\
-<a class=\"card-link\" href=\"https://shulni.sharbh.dev/learn/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHULNI COMPILER &middot; sn / .sn</div><h3>4 Shulni Compiler Games</h3><p class=\"muted\">Play EFFECT: BREAKER, ARENA: FLOOR, SECRET: OPAQUE, and CAS: LEASE.</p></div><span class=\"card-foot\">shulni.sharbh.dev/learn/</span></a>\n\
+<a class=\"card-link\" href=\"https://sharbh.dev/learn/play/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHARBH ADE &middot; sr / srx</div><h3>6 Sharbh ADE Games</h3><p class=\"muted\">Play CEDAR: BREACH, UNDO: REWIND, TOKENS: CRUSH, LATTICE: TRISHULA, SWARM: REFINERY, and VOICE: GUARD.</p></div><span class=\"card-foot\">sharbh.dev/learn/play/</span></a>\n\
+<a class=\"card-link\" href=\"https://shulni.sharbh.dev/learn/\" rel=\"noopener noreferrer\"><div><div class=\"eyebrow\">SHULNI COMPILER &middot; sn / .sn</div><h3>6 Shulni Compiler Games</h3><p class=\"muted\">Play EFFECT: BREAKER, ARENA: FLOOR, SECRET: OPAQUE, CAS: LEASE, C11: STRICT, and PQC: XWING.</p></div><span class=\"card-foot\">shulni.sharbh.dev/learn/</span></a>\n\
 </div>\n\
 </section>\n"
 }
@@ -561,9 +573,9 @@ fn render_play_hub(resolver: &UrlResolver) -> String {
     }
     format!(
         "<!--email_off-->\n<p class=\"breadcrumb\"><a href=\"{}\">Home</a> / Play</p>\n\
-<div class=\"eyebrow\">PRANGRI ARCADE HUB &middot; 0 B JS &middot; 4 DEDICATED GAMES</div>\n\
+<div class=\"eyebrow\">PRANGRI ARCADE HUB &middot; 0 B JS &middot; 6 DEDICATED GAMES</div>\n\
 <h1>Prangri Toolkit Arcade</h1>\n\
-<p class=\"lead\">Four interactive WebGL2 games backed by real <code>pn-platform</code>, <code>pn-layout</code>, <code>pn-render</code>, and <code>pn-sbc</code> invariants, with pure-HTML/CSS fallback drills everywhere.</p>\n\
+<p class=\"lead\">Six interactive WebGL2 games backed by real <code>pn-platform</code>, <code>pn-layout</code>, <code>pn-render</code>, and <code>pn-sbc</code> invariants, with pure-HTML/CSS fallback drills everywhere.</p>\n\
 <div class=\"grid grid-2\">\n{cards}</div>\n{}<!--/email_off-->\n",
         html_escape(&resolver.href("/")),
         trinity_arcades_section(),
@@ -620,6 +632,38 @@ fn render_arcade_game_page(slug: &str, arcade_enabled: bool, resolver: &UrlResol
 <div class=\"card\"><h3>2. Lost GPU Context</h3><p>Switch cleanly to the deterministic software srx-sbc tile renderer.</p><span class=\"status-pill status-pill--warn\">Action: FALLBACK (F/1)</span></div>\n\
 <div class=\"card\"><h3>3. Hostile DOM Injection</h3><p>Strip unsafe scripts and event handlers inside pn-web before rendering.</p><span class=\"status-pill status-pill--danger\">Action: SANITIZE (E/3)</span></div>\n\
 <div class=\"card\"><h3>4. 10-Foot Focus Grid</h3><p>Keep NormalizedTileGrid navigation deterministic across TV remotes.</p><span class=\"status-pill status-pill--info\">Action: ROUTE (P/2)</span></div>\n",
+            ),
+            "text" => (
+                "GLYPH: ATLAS",
+                "Pin hot monospace glyphs in LRU pages, scrub hostile BiDi overrides, and cap font-bomb uploads.",
+                "ATLAS THRASH veil active. Press X or Dismiss Veil.",
+                "Press Ignite Atlas to start WebAudio cues and the daily UTC seed.",
+                "Ignite Atlas",
+                "StripBidiOverride",
+                "EvictColdPages",
+                "CapGlyphSize256",
+                "atlas.shape(g) =&gt; bidi_safe &amp;&amp; lru_pin",
+                "Glyph Atlas &amp; BiDi Guard Check",
+                "<div class=\"card\"><h3>1. Hot Monospace Glyph</h3><p>Keep active code glyphs pinned in the resident LRU atlas page.</p><span class=\"status-pill status-pill--ok\">Action: PIN (P/2)</span></div>\n\
+<div class=\"card\"><h3>2. BiDi Override (U+202E)</h3><p>Strip directional override controls before shaping visible text.</p><span class=\"status-pill status-pill--danger\">Action: STRIP (F/1)</span></div>\n\
+<div class=\"card\"><h3>3. Cold CJK Fallback Page</h3><p>Evict unused pages off the active frame to avoid thrashing.</p><span class=\"status-pill status-pill--warn\">Action: EVICT (E/3)</span></div>\n\
+<div class=\"card\"><h3>4. Font-Bomb Glyph</h3><p>Reject oversized raster requests above the 256 px atlas cap.</p><span class=\"status-pill status-pill--info\">Action: STRIP (F/1)</span></div>\n",
+            ),
+            "input" => (
+                "FOCUS: LOCK",
+                "Defend WCAG 2.1.2 keyboard escape, high-contrast 3 px focus rings, and non-reentrant UiIntent queues.",
+                "KEYBOARD TRAP veil active. Press X or Dismiss Veil.",
+                "Press Ignite Focus Ring to start WebAudio cues and the daily UTC seed.",
+                "Ignite Focus Ring",
+                "ReleaseModalTrapEsc",
+                "EnforceFocusRing3Px",
+                "BlockReentrantIntent",
+                "focus.trap(ev) =&gt; wcag_212 &amp;&amp; esc_release",
+                "WCAG 2.1.2 &amp; UiIntent Queue Check",
+                "<div class=\"card\"><h3>1. Clean Landmark Tab Step</h3><p>Move focus deterministically across visible interactive controls.</p><span class=\"status-pill status-pill--ok\">Action: PASS (P/2)</span></div>\n\
+<div class=\"card\"><h3>2. Modal Focus Trap</h3><p>Always release focus cleanly when the user presses Esc.</p><span class=\"status-pill status-pill--danger\">Action: RELEASE (F/1)</span></div>\n\
+<div class=\"card\"><h3>3. Re-Entrant UiIntent</h3><p>Reject nested UI dispatches inside the non-reentrant intent queue.</p><span class=\"status-pill status-pill--warn\">Action: RELEASE (F/1)</span></div>\n\
+<div class=\"card\"><h3>4. 3 px High-Contrast Ring</h3><p>Keep focus outlines unmistakable across keyboard and TV remotes.</p><span class=\"status-pill status-pill--info\">Action: SCOPE (E/3)</span></div>\n",
             ),
             _ => (
                 "CAPSULE: OCCLUDE",

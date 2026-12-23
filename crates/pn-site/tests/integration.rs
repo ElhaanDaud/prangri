@@ -180,7 +180,7 @@ fn build_emits_routes_proof_pngs_and_passes_gates() -> Result<(), Box<dyn Error>
     );
     let play_hub_html = fs::read_to_string(out.join("play/index.html"))?;
     assert!(!play_hub_html.contains("<script"));
-    for slug in ["capsule", "tile", "contrast", "seam"] {
+    for slug in ["capsule", "tile", "contrast", "seam", "text", "input"] {
         assert!(
             play_hub_html.contains(&format!("/play/{slug}/")),
             "play/index.html missing /play/{slug}/"
@@ -325,6 +325,8 @@ fn arcade_airlock_pins_sri_and_blocks_tampering() -> Result<(), Box<dyn Error>> 
         ("play/tile/index.html", "2"),
         ("play/contrast/index.html", "3"),
         ("play/seam/index.html", "4"),
+        ("play/text/index.html", "5"),
+        ("play/input/index.html", "6"),
     ] {
         let html = fs::read_to_string(web_out.join(rel))?;
         assert!(html.contains("data-wasm-integrity=\"sha256-"), "{rel}");

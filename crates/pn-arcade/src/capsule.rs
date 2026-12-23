@@ -1,12 +1,12 @@
-//! Prangri 4-title 3-lane, 4-wave procedural 3D WebGL2 arcade engine.
+//! Prangri 6-title 3-lane, 4-wave procedural 3D WebGL2 arcade engine.
 
 use crate::math::{Mat4, SplitMix64, Vec3, format_utc_day};
 use crate::protocol::{
-    AudioCue, CmdOp, GAME_ID_CAPSULE, GAME_ID_CONTRAST, GAME_ID_SEAM, GAME_ID_TILE, HDR_FLAG_FOCUS,
-    HDR_FLAG_GAME_OVER, HDR_FLAG_PRESET_ACTIVE, HDR_FLAG_REDUCED_MOTION, HDR_FLAG_VEIL_ACTIVE,
-    HDR_FLAG_VICTORY, HDR_FLAG_XRAY, IN_AUDIT, IN_DISMISS, IN_FOCUS, IN_LEFT, IN_PASS, IN_RIGHT,
-    IN_SHIELD, IN_XRAY, InputState, MeshId, OPT_CVD_SAFE, OPT_HIGH_CONTRAST, OPT_REDUCED_MOTION,
-    OPT_RESTART, push_f32,
+    AudioCue, CmdOp, GAME_ID_CAPSULE, GAME_ID_CONTRAST, GAME_ID_INPUT, GAME_ID_SEAM, GAME_ID_TEXT,
+    GAME_ID_TILE, HDR_FLAG_FOCUS, HDR_FLAG_GAME_OVER, HDR_FLAG_PRESET_ACTIVE,
+    HDR_FLAG_REDUCED_MOTION, HDR_FLAG_VEIL_ACTIVE, HDR_FLAG_VICTORY, HDR_FLAG_XRAY, IN_AUDIT,
+    IN_DISMISS, IN_FOCUS, IN_LEFT, IN_PASS, IN_RIGHT, IN_SHIELD, IN_XRAY, InputState, MeshId,
+    OPT_CVD_SAFE, OPT_HIGH_CONTRAST, OPT_REDUCED_MOTION, OPT_RESTART, push_f32,
 };
 
 /// Selectable Prangri arcade title sharing the WebGL2 engine.
@@ -16,6 +16,8 @@ pub enum GameKind {
     Tile,
     Contrast,
     Seam,
+    Text,
+    Input,
 }
 
 /// Declarative per-title metadata, copy, and palette table.
@@ -241,6 +243,102 @@ pub const SPEC_SEAM: TitleSpec = TitleSpec {
     gate_pulse_hz: 2.6,
 };
 
+pub const SPEC_TEXT: TitleSpec = TitleSpec {
+    id: GAME_ID_TEXT,
+    tag: "GLYPH:ATLAS",
+    url: "https://prangri.sharbh.dev/play/text/",
+    default_rule: "atlas.shape(g) => bidi_safe && lru_pin",
+    start_caption: "Wave 1: Focus active. Press F/1 to STRIP trojan BiDi control.",
+    captions: [
+        "PIN: hot monospace glyph cached cleanly in LRU atlas.",
+        "STRIP: hostile BiDi override (U+202E) quarantined.",
+        "STRIP: zero-width invisible control sequence scrubbed.",
+        "EVICT: cold CJK fallback page flushed off active frame.",
+        "PIN: crisp subpixel raster snapped to integer device grid.",
+        "STRIP: oversized font-bomb glyph rejected before upload.",
+    ],
+    presets: [
+        "atlas.bidi() => strip(u202a..u202e)",
+        "atlas.lru() => evict_off_frame(cold_pages)",
+        "atlas.cap() => deny(glyph_px > 256)",
+    ],
+    grades: [
+        "S+ GLYPH ARCHITECT",
+        "S ATLAS WARDEN",
+        "A SHAPER",
+        "B SUBPIXEL CLEAN",
+        "C FRAGMENTED",
+        "D THRASHED",
+    ],
+    penalty_caption: "Penalty: evicted hot glyph from active LRU page (-100).",
+    wrong_caption: "Wrong action! Inspect glyph atlas silhouette.",
+    wave2_caption: "Wave 3: Mixed BiDi sanitization and LRU pinning active.",
+    veil_caption: "Wave 2: ATLAS THRASH veil! Press X or Dismiss Veil.",
+    veil_clear_caption: "Off-frame LRU compaction cleared ATLAS THRASH veil.",
+    wave4_caption: "Wave 4: Choose a glyph atlas preset to lock shaping.",
+    mutate_caption: "BiDi alert: label mutated with RLO override U+202E!",
+    win_caption: "Atlas locked! Copy your daily Glyph Rank Summary.",
+    lose_caption: "Atlas thrashed. Press Ignite Atlas to retry.",
+    breach_caption: "Spoof! Unfiltered BiDi glyph bypassed text guard.",
+    bg_rgb: [0.05, 0.05, 0.14],
+    bg_focus_rgb: [0.08, 0.07, 0.19],
+    arch_rgba: [0.11, 0.10, 0.25, 1.0],
+    shield_rgba: [0.98, 0.75, 0.14, 1.0],
+    speed_mul: 1.16,
+    drift_amp: 0.20,
+    burst_chance: 3,
+    rewind_on_hit: false,
+    gate_pulse_hz: 2.7,
+};
+
+pub const SPEC_INPUT: TitleSpec = TitleSpec {
+    id: GAME_ID_INPUT,
+    tag: "FOCUS:LOCK",
+    url: "https://prangri.sharbh.dev/play/input/",
+    default_rule: "focus.trap(ev) => wcag_212 && esc_release",
+    start_caption: "Wave 1: Focus active. Press F/1 to RELEASE keyboard focus trap.",
+    captions: [
+        "PASS: deterministic Tab order moved across active landmarks.",
+        "RELEASE (WCAG 2.1.2): modal focus trap escaped cleanly via Esc.",
+        "RELEASE: non-reentrant UiIntent queue rejected re-entry loop.",
+        "SCOPE: high-contrast 3 px focus ring pinned on target control.",
+        "PASS: gamepad d-pad mapped deterministically to TV grid.",
+        "RELEASE: IME composition abort restored caret safely.",
+    ],
+    presets: [
+        "focus.esc() => release_modal_trap(Esc)",
+        "focus.ring() => enforce_px(focus_ring >= 3)",
+        "focus.queue() => deny(reentrant_ui_intent)",
+    ],
+    grades: [
+        "S+ FOCUS SENTINEL",
+        "S WCAG WARDEN",
+        "A RING KEEPER",
+        "B ACCESSIBLE",
+        "C TANGLED",
+        "D TRAPPED",
+    ],
+    penalty_caption: "Penalty: broke valid landmark Tab step (-100).",
+    wrong_caption: "Wrong action! Inspect focus-ring silhouette.",
+    wave2_caption: "Wave 3: Mixed focus trap, ring, and UiIntent triage active.",
+    veil_caption: "Wave 2: KEYBOARD TRAP veil! Press X or Dismiss Veil.",
+    veil_clear_caption: "WCAG 2.1.2 Esc release cleared KEYBOARD TRAP veil.",
+    wave4_caption: "Wave 4: Choose a focus invariant preset to lock input.",
+    mutate_caption: "Trap alert: drawer swallowed Esc and blocked keyboard exit!",
+    win_caption: "Input accessible! Copy your daily Focus Rank Summary.",
+    lose_caption: "Focus trapped. Press Ignite Focus Ring to retry.",
+    breach_caption: "Trap! Keyboard lock bypassed WCAG 2.1.2 guard.",
+    bg_rgb: [0.03, 0.08, 0.14],
+    bg_focus_rgb: [0.05, 0.12, 0.19],
+    arch_rgba: [0.07, 0.16, 0.25, 1.0],
+    shield_rgba: [0.20, 0.83, 0.60, 1.0],
+    speed_mul: 1.04,
+    drift_amp: 0.24,
+    burst_chance: 2,
+    rewind_on_hit: true,
+    gate_pulse_hz: 1.7,
+};
+
 impl GameKind {
     pub fn spec(self) -> &'static TitleSpec {
         match self {
@@ -248,6 +346,8 @@ impl GameKind {
             Self::Tile => &SPEC_TILE,
             Self::Contrast => &SPEC_CONTRAST,
             Self::Seam => &SPEC_SEAM,
+            Self::Text => &SPEC_TEXT,
+            Self::Input => &SPEC_INPUT,
         }
     }
 
@@ -261,6 +361,8 @@ impl GameKind {
             GAME_ID_TILE => Some(Self::Tile),
             GAME_ID_CONTRAST => Some(Self::Contrast),
             GAME_ID_SEAM => Some(Self::Seam),
+            GAME_ID_TEXT => Some(Self::Text),
+            GAME_ID_INPUT => Some(Self::Input),
             _ => None,
         }
     }
