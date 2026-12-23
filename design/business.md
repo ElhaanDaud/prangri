@@ -5,7 +5,7 @@
 * **Version:** `0.0.1`
 * **Status:** Proposed (Pre-Revenue)
 * **Standard:** ASD-STE100 Issue 9
-* **References:** [Vision](./prangri.md) | [Architecture](./architecture.md) | [Roadmap](./roadmap.md) | [GTM Strategy](./gtm.md) | [SBC Design](./sbc.md) | [Governance](../GOVERNANCE.md) | [Trademarks](../TRADEMARKS.md) | [Sharbh Business Model](https://github.com/SharbhDev/sharbh/blob/main/design/business.md)
+* **References:** [Vision](./prangri.md) | [Architecture](./architecture.md) | [Roadmap](./roadmap.md) | [GTM Strategy](./gtm.md) | [SBC Design](./sbc.md) | [Governance](../GOVERNANCE.md) | [Trademarks](../TRADEMARKS.md) | [Sharbh Business Model](https://github.com/SharbhDev/sharbh/blob/main/design/business.md) | [ADR-0020](https://github.com/SharbhDev/sharbh/blob/main/adr/0020-commercial.md)
 
 > [!NOTE]
 > All revenue, pricing, margin, and deal-count figures in this document represent a **Target Model — Pre-Revenue Hypothesis**. Prangri claims zero revenue, zero customers, and zero paid SLAs during pre-`v0.1.0` work.
@@ -52,7 +52,7 @@ flowchart LR
     Comp --> Audit
 ```
 
-* **Zero entitlement code:** Do not add license checks, account gates, royalty counters, or telemetry inside `pn-*` crates, `srx-sbc`, or `.sn` UI runtimes.
+* **Zero entitlement code:** Do not add license checks, account gates, royalty counters, or telemetry inside `pn-*` crates, `srx-sbc`, or `.sn` UI runtimes. CI enforces this boundary automatically via `cargo xtask gates check` (`check_zero_entitlement_boundary`, mirroring [Sharbh ADR-0020](https://github.com/SharbhDev/sharbh/blob/main/adr/0020-commercial.md)).
 * **First-party patent grant:** Restrict commercial MSA patent grants and IP indemnity strictly to Sharbh first-party code inside `SharbhDev/sharbh-enterprise`.
 * **Upstream contribution rule:** Funded board, display, or accessibility work merges upstream under `Apache-2.0`.
 
