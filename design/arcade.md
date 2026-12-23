@@ -1,9 +1,9 @@
 # Prangri Procedural 3D Developer Arcade (`pn-arcade`)
 
 * **Author:** Sarvex ☠ Jatasra
-* **Date:** 2026-12-22
+* **Date:** 2026-12-23
 * **Version:** `0.0.1`
-* **Status:** Proposed
+* **Status:** Implemented
 * **Standard:** ASD-STE100 Issue 9
 * **References:** [Renderer Design](./renderer.md) | [Website Portal](./portal.md) | [SBC Design](./sbc.md) | [Workspace Rules](../AGENTS.md) | [Sharbh Arcade](https://github.com/SharbhDev/sharbh/blob/main/design/arcade.md)
 
@@ -11,14 +11,14 @@
 
 ## Overview
 
-`pn-arcade` adds a standalone procedural 3D WebGL2 developer arcade to `prangri.sharbh.dev/play/capsule/`. Each run lasts 2 to 4 minutes inside pure-Rust WebAssembly crates (`crates/pn-arcade` and `crates/pn-arcade-sys`). Both crates stay outside the 9-crate runtime workspace alongside `crates/pn-site` and hold zero cross-repository `../../` dependencies on `sharbh`.
+`pn-arcade` adds a zero-JS arcade hub at `prangri.sharbh.dev/play/` and four procedural 3D WebGL2 developer games (`capsule`, `tile`, `contrast`, `seam`) under `prangri.sharbh.dev/play/{capsule,tile,contrast,seam}/` using a declarative `TitleSpec` table and one `boot.js` (`data-game-id="1|2|3|4"`). Each run lasts 2 to 4 minutes inside pure-Rust WebAssembly crates (`crates/pn-arcade` and `crates/pn-arcade-sys`). Both crates stay outside the 9-crate runtime workspace alongside `crates/pn-site` and hold zero cross-repository `../../` dependencies on `sharbh`.
 
 The arcade targets two outcomes:
 
 1. **Tactile GUI security pedagogy:** Teach hostile clipboard quarantine, `INV-GUI-08` occlusion defense, `G13` 44-state CVD integrity, `SignalGraph` cycle breaking, and `W1` zero-idle discipline under pressure.
 2. **Organic developer growth:** Turn Rust UI engineers and systems builders into visitors and contributors of [SharbhDev/prangri](https://github.com/SharbhDev/prangri), [SharbhDev/sharbh](https://github.com/SharbhDev/sharbh), and [SharbhDev/shulni](https://github.com/SharbhDev/shulni).
 
-JavaScript and WebAssembly ship only on `prangri.sharbh.dev/play/capsule/` when `--arcade-dir` is active. Every other route on `prangri.sharbh.dev` stays permanently at `0 B` JS and `0 B` WASM with `script-src 'none'`.
+JavaScript and WebAssembly ship only on `prangri.sharbh.dev/play/{capsule,tile,contrast,seam}/` when `--arcade-dir` is active. The `/play/` hub and every other route on `prangri.sharbh.dev` stay permanently at `0 B` JS and `0 B` WASM with `script-src 'none'`. The M3 upgrade adds dual-light GGX shading, a procedural Indranila-gold floor grid, gate-centered shockwaves, ACES filmic tone mapping, damped camera banking, micro-shake (`reduced_motion` safe), combo beacons, and per-title mechanics (`speed_mul`, `drift_amp`, `burst_chance`, `rewind_on_hit`, `gate_pulse_hz`).
 
 ### Key Terms
 

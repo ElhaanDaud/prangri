@@ -340,4 +340,37 @@ mod tests {
             assert!(!e.game.game_over);
         }
     }
+
+    #[test]
+    fn rewind_mechanic_and_reduced_motion_shake_suppression_hold() {
+        use crate::capsule::Payload;
+        let mut seam = CapsuleGame::new_for(GameKind::Seam, 20_809, 0);
+        seam.payloads.push(Payload {
+            kind: PayloadKind::ClipboardSpoof,
+            lane: 0,
+            z: -12.0,
+            speed: 3.4,
+            mutated: false,
+            active: true,
+        });
+        seam.apply_action(Action::Shield, &mut Vec::new());
+        assert!((seam.payloads[1].z - (-14.4)).abs() < 1e-4);
+
+        let mut cap = CapsuleGame::new_for(GameKind::Capsule, 20_809, 0);
+        cap.payloads.push(Payload {
+            kind: PayloadKind::ClipboardSpoof,
+            lane: 0,
+            z: -12.0,
+            speed: 3.4,
+            mutated: false,
+            active: true,
+        });
+        cap.apply_action(Action::Shield, &mut Vec::new());
+        assert!((cap.payloads[1].z - (-12.0)).abs() < 1e-4);
+
+        let mut rm = CapsuleGame::new_for(GameKind::Capsule, 20_809, OPT_REDUCED_MOTION);
+        rm.apply_action(Action::Pass, &mut Vec::new());
+        assert_eq!(rm.shake_timer, 0.0);
+        assert!(VS_SRC.len() + FS_SRC.len() <= GLSL_MAX_BYTES);
+    }
 }
