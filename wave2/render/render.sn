@@ -39,9 +39,7 @@ const MAX_DISPLAY_OPS: U32 = 65536
 
 const MAX_CLIP_DEPTH: U16 = 32
 
-const FNV1A_BASIS_HI: U64 = 3421674724
-
-const FNV1A_BASIS_LO: U64 = 2216829733
+const FNV1A_OFFSET_BASIS: U64 = 14695981039346656037
 
 const FNV1A_PRIME: U64 = 1099511628211
 
@@ -128,13 +126,12 @@ pub fn argb_blend_source_over(dst_argb: U32, src_argb: U32) -> U32 ! {} {
 }
 
 pub fn fnv1a64_init() -> U64 ! {} {
-    FNV1A_BASIS_HI << 32 | FNV1A_BASIS_LO
+    FNV1A_OFFSET_BASIS
 }
 
 pub fn fnv1a64_step(hash: U64, byte: U8) -> U64 ! {} {
     let b: U64 = byte
-    let mixed: U64 = hash ^ b
-    mixed * FNV1A_PRIME
+    (hash ^ b) * FNV1A_PRIME
 }
 
 fn abs_diff_u8(a: U32, b: U32) -> U8 ! {} {

@@ -43,13 +43,13 @@ jobs:
         uses: actions/cache@v6
         with:
           path: /tmp/shulni/target
-          key: shulni-${{ runner.os }}-a97455423c8053bdf4751cdac8baa673f1336e42
+          key: shulni-${{ runner.os }}-2bdabff635c423c5e86bb74861317b8601ccbe9e
 
       - name: Build srx-sn from SharbhDev/shulni and verify SBC ABI and UBSan parity
         shell: bash
         run: |
           set -euo pipefail
-          SHULNI_SHA="a97455423c8053bdf4751cdac8baa673f1336e42"
+          SHULNI_SHA="2bdabff635c423c5e86bb74861317b8601ccbe9e"
           if [ ! -d /tmp/shulni/.git ]; then
             git init /tmp/shulni
             git -C /tmp/shulni remote add origin https://github.com/SharbhDev/shulni.git
