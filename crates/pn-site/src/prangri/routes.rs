@@ -877,6 +877,7 @@ fn page_shell(
 <li><a href=\"https://sharbh.dev/\" rel=\"noopener noreferrer\">Sharbh (sr)</a></li>\
 <li><a href=\"{}\">Prangri (pn)</a></li>\
 <li><a href=\"https://shulni.dev/\" rel=\"noopener noreferrer\">Shulni (sn)</a></li>\
+<li><a href=\"https://sharbh.dev/investors/#labs\" rel=\"noopener noreferrer\">Investors</a></li>\
 <li><a href=\"{}\">Brand &amp; Origin</a></li>\
 </ul></div>\
 <div class=\"footer-col\"><h4>Repository</h4><ul>\
