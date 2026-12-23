@@ -61,3 +61,9 @@ Targets high-refresh Rust desktop developer tools. Switching Sharbh off GPUI has
 
 * **Desktop IME/DPI failure:** GPUI already handles native IME; Prangri must pass its `< 200 LOC` spike before attempting replacement (`e-pn04`).
 * **Observer leak (`VER-SURF-26`):** Mitigated in Prangri by `PaneEpochArena` (`0` leaks across `50` morphs).
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Zed promotes `gpui` through its fast desktop editor, `Apache-2.0` licensing, and vibrant Rust developer community.
+* **Prangri counter-wedge:** Keep `gpui` as Sharbh's Track A interim host and earn migration strictly by beating `gpui` on `W1`–`W5`, thin Web, and `512 MiB` SBC.
+* **Adoption hook:** Offer `StranglerSeam` compatibility so teams adopt `pn-sbc`, `pn-web`, and `pn-diff` before switching desktop rendering.

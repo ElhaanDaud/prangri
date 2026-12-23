@@ -61,3 +61,9 @@ Targets industrial, automotive, and IoT teams building touch UIs on MCUs/SBCs. S
 
 * **Embedded licensing audit failure:** Eliminated completely by Prangri's pure `MIT` license (`P-01`).
 * **SBC hardware gap:** Prangri must pass physical Pi Zero 2 W `G14` (`e-pn02`) before claiming parity with Slint on real hardware.
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Slint pairs a `.slint` DSL and MCU demos with dual GPLv3 and paid commercial embedded licenses.
+* **Prangri counter-wedge:** Lead directly with **zero embedded commercial royalties** under `MIT`, plus full ADE widget depth (`CodeEditor`, `UnifiedDiff`, `SafetyCapsule`).
+* **Adoption hook:** Provide reproducible `512 MiB` ARM SBC KMS/DRM builds and `44`-state `CVD`/`WCAG` audits with zero license-key friction.

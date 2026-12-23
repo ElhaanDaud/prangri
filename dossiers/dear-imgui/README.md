@@ -61,3 +61,9 @@ Targets game-engine and simulation developers building internal inspectors. Pran
 
 * **Idle battery/CPU drain:** Eliminated in Prangri by demand-driven `FramePacer` (`0 Hz` dormant).
 * **Fragile breakpoint layout:** Eliminated by `LayoutMetricsPod` (`44 pt` / `28 pt` / `64 pt` targets).
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Dear ImGui wins game engines and internal tools with drop-in C++ integration and zero architectural ceremony.
+* **Prangri counter-wedge:** Target long-running developer workbenches, kiosks, and battery-powered SBCs where continuous `60 Hz` redraws waste CPU and power.
+* **Adoption hook:** Lead with `0 Hz` dormant pacing (`W1`), typed UTF-16 text safety (`VER-SURF-36`), and unoccludable `SafetyModal` focus traps.

@@ -61,3 +61,9 @@ Targets general-purpose Rust desktop apps and Linux desktop applets (`COSMIC`). 
 
 * **High-frequency stream jank:** Mitigated in Prangri by pull-based `VirtualViewport`, `HeightIndex`, and `DirtyGrid`.
 * **`wgpu` skew:** Eliminated in Prangri's pure zero-dep crates and zero-`wgpu` `pn-web`.
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Iced owns the approachable Elm-architecture Rust desktop niche with clear examples and strong community adoption.
+* **Prangri counter-wedge:** Compete on high-frequency ADE workloads (50k-line pull viewport, dirty-pane `W2` isolation) and constrained SBC/TV targets.
+* **Adoption hook:** Show zero-dependency compile speed, `0 Hz` idle pacing, and `44`-state accessibility verification out of the box.

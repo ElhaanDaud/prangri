@@ -61,3 +61,9 @@ Targets Rust developers wanting SolidJS-style reactivity on desktop. Prangri cap
 
 * **Signal cycle lockup:** Prevented in Prangri by `G12` cycle-breaking checks in `pn-layout::SignalGraph`.
 * **Observer leaks on morph:** Prevented by `PaneEpochArena` (`W4`).
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Floem appeals to Rust teams wanting fine-grained reactive signals backed by real Lapce editor usage.
+* **Prangri counter-wedge:** Add deterministic cycle rejection (`G12`), headless `StranglerSeam` portability, thin Web, and `512 MiB` SBC parity.
+* **Adoption hook:** Deliver verified `wave2/layout` and `wave2/seam` C11 ABI modules with UBSan parity harnesses.

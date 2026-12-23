@@ -61,3 +61,9 @@ Targets regulated automotive, medical, and legacy desktop enterprises. Very high
 
 * **Dynamic-link compliance error:** Avoided by Prangri's `MIT` license (`P-01`).
 * **QML JS runtime overhead:** Avoided by zero-JS compiled pure logic (`P-07`).
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Qt monetizes decades of industrial, automotive, and embedded design tooling through LGPL obligations and enterprise seats.
+* **Prangri counter-wedge:** Replace compliance audits and C++ build weight with pure-Rust / Shulni `MIT` crates and automated `cargo-deny` supply-chain gates.
+* **Adoption hook:** Publish verifiable `G16` C11 ABI headers and zero-fee commercial redistribution on `512 MiB` SBC and kiosk targets.

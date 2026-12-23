@@ -61,3 +61,9 @@ Targets Rust engineers building quick visual tools and game debug UIs. Prangri d
 
 * **Large-file editor lag:** Mitigated in Prangri by pull-based `VirtualViewport` and `O(log N)` `HeightIndex`.
 * **Web `Cmd+F` loss:** Mitigated by semantic DOM chrome in `pn-web`.
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** `egui` captures rapid Rust prototyping and `wasm32` tool demos through minimal API friction.
+* **Prangri counter-wedge:** Win production multi-surface deployments needing `0 Hz` idle, semantic browser DOM search/IME/ARIA, and zero-`wgpu` Web payloads.
+* **Adoption hook:** Contrast `egui`'s immediate-mode redraw loop and `wgpu` WASM size against Prangri's `<= 2.0 MiB` Web budget and `W2` dirty-pane isolation.

@@ -61,3 +61,9 @@ Targets `opencode-desktop` ADE engineers. Prangri adapts its best testing and `c
 
 * **Build-time explosion:** Mitigated in Prangri by zero external runtime deps and `<= 5 s` incremental target (`renderer.md`).
 * **Unverified UI regressions:** Mitigated by `pn-diff` heatmaps and `20`-gate CI suite.
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Rune targets agentic developer workflows with fast `cpu-boot` rendering and `MIT` openness.
+* **Prangri counter-wedge:** Reduce LTO build cost, document strict `Target` vs. `Measured` gates, and add first-class `512 MiB` SBC and TV kiosk specifications.
+* **Adoption hook:** Ship zero-dependency fast-compile oracle crates and an auditable `pn-site` verification portal.

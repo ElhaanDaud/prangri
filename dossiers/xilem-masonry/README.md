@@ -61,3 +61,9 @@ Serves Rust framework researchers and desktop app authors aligned with Linebende
 
 * **`winit` IME failure:** Shared risk; both `masonry` and Phase B2 `srx-gui` drop immediately if the `< 200 LOC` IME spike fails.
 * **Heavy WASM `wgpu`:** Mitigated in Prangri by keeping `wgpu`/`naga` out of `pn-web`.
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Linebender leads open Rust graphics R&D (`Vello`, `Parley`, `Kurbo`, Sparse Strips) with academic rigor and permissive licensing.
+* **Prangri counter-wedge:** Focus on shippable security-critical surfaces (sealed Safety Capsules, `0 Hz` SBC swapchain, `<= 2.0 MiB` Web DOM+Canvas2D) rather than general vector R&D.
+* **Adoption hook:** Publish self-contained zero-dependency oracle crates and live `pn-site` proofs while tracking Linebender primitives as reference baselines.

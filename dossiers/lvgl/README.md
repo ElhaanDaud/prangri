@@ -61,3 +61,9 @@ Targets firmware and embedded Linux engineers. For `512 MiB` ARM SBCs needing te
 
 * **Buffer-overflow parser crash:** Mitigated in Prangri by bounds-checked Rust / `.sn` cores and `64 KiB` input caps (`INV-GUI-02`).
 * **Unreadable `RGB565` status badges:** Mitigated by `G13` post-quantization contrast audits.
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** LVGL dominates MCU and RTOS displays via `MIT` C portability, vendor BSP integrations, and drag-and-drop designers.
+* **Prangri counter-wedge:** Serve Linux ARM SBCs (`512 MiB`) and desktop/Web companions with memory-safe `#![forbid(unsafe_code)]` Rust and Shulni (`.sn`) logic sharing one ABI.
+* **Adoption hook:** Market single-codebase `SafetyCapsule` and `G13` `RGB565`/`C8` palettes shared identically from kiosk SBC to desktop ADE.

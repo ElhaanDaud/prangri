@@ -61,3 +61,9 @@ Serves Kotlin/Android teams extending mobile apps to desktop and web. High switc
 
 * **Cold-start latency:** Mitigated in Prangri by native Rust / C11 binaries with zero VM warmup.
 * **Canvas-only Web friction:** Mitigated in Prangri by semantic DOM chrome (`pn-web`).
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** JetBrains targets existing Kotlin and Android organizations with shared Compose code across desktop and mobile.
+* **Prangri counter-wedge:** Target systems, embedded, and AI-agent teams that reject JVM startup RAM and heavy Skiko/Skia Web payloads.
+* **Adoption hook:** Demonstrate `0 Hz` dormant CPU, zero JVM dependency, and strict `MIT` licensing across six surfaces.

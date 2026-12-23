@@ -61,3 +61,9 @@ Targets web-first Rust teams building CRUD apps across Web and Desktop. Prangri 
 
 * **SPDX CI rejection (`MPL-2.0`):** Prevented in Prangri by `cargo-deny` and zero external runtime deps (`P-01`).
 * **Parser bloat on SBC:** Eliminated by integer `LayoutTree` and closed 10-primitive IR.
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Dioxus attracts Web developers to Rust with HTML/CSS familiarity and cross-platform Blitz experiments.
+* **Prangri counter-wedge:** Avoid `MPL-2.0` `Stylo` license risk and CSS layout complexity for security-critical ADE and `512 MiB` SBC interfaces.
+* **Adoption hook:** Offer closed-allowlist `MIT` crates, predictable integer Flex/Split geometry, and deterministic pixel-diff testing via `pn-diff`.

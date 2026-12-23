@@ -62,3 +62,9 @@ Targets consumer mobile teams shipping cross-platform iOS/Android apps. Switchin
 
 * **Shader compile stutter:** Mitigated in Flutter by Impeller; mitigated in Prangri by a closed 10-primitive display list and static WGSL.
 * **Web accessibility drift:** Flutter Canvas breaks browser text tools; Prangri keeps semantic DOM chrome on Web.
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Google backs Flutter with mobile-first templates, hot reload, and massive `pub.dev` distribution.
+* **Prangri counter-wedge:** Avoid consumer mobile races. Lead with `MIT` zero-runtime-bloat `512 MiB` SBC and `<= 2.0 MiB` Web developer-tool surfaces.
+* **Adoption hook:** Ship deterministic `0 B JS` proof renders and copy-ready Rust/Shulni scenes that compile without installing Dart or Skia toolchains.

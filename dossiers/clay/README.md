@@ -61,3 +61,9 @@ Targets game-tool and custom-engine C developers who already own their renderer.
 
 * **Arena overflow under large trees:** Mitigated in Prangri by `MAX_LAYOUT_NODES = 10_000` and fail-closed bounds checks.
 * **Per-frame CPU waste when idle:** Mitigated by `0 Hz` tickless pacing (`P-07`).
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Clay went viral as a tiny zero-allocation single-header C99 layout engine with clear YouTube explainers.
+* **Prangri counter-wedge:** Preserve Clay's arena discipline while delivering the full missing stack: focus rings, `AccessKit`, `CVD`, clipboard quarantine, and Web/SBC swapchains.
+* **Adoption hook:** Pair compact readable `wave2/layout` C11 headers with interactive `0 B JS` proof pages and strict UBSan checks.

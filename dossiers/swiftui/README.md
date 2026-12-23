@@ -61,3 +61,9 @@ Serves Apple-only app teams. Prangri does not target Apple-only apps; it targets
 
 * **Vendor lock-in:** Eliminated by `MIT` licensing and `StranglerSeam` portability.
 * **Opaque layout bugs:** Mitigated in Prangri by integer Flex/Split trees and deterministic `pn-diff` tests.
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Apple ties SwiftUI directly to Xcode, macOS/iOS SDK distribution, and first-party hardware defaults.
+* **Prangri counter-wedge:** Win cross-platform Linux, Windows, Web, TV, and embedded SBC teams excluded by Apple lock-in and proprietary terms.
+* **Adoption hook:** Offer permissive `MIT` licensing, reproducible CLI builds, and automated `G13`/`G14` gates on open hardware.

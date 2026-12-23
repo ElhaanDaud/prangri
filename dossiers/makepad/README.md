@@ -61,3 +61,9 @@ Targets creative-coding, audio DSP, and indie GPU app authors. Low overlap with 
 
 * **GPU-less Linux boot failure:** Mitigated in Prangri by `SoftwareCompositor`, `CUJ 2` recovery, and `pn-sbc`.
 * **Font license rejection:** Eliminated by native OS font defaults and clean-room `8x16` ROM (`P-01`).
+
+## Go-to-Market (GTM) Strategy
+
+* **Rival wedge:** Makepad attracts Rust graphics enthusiasts with live shader coding, SDF speed, and self-contained demo apps.
+* **Prangri counter-wedge:** Win production security and accessibility buyers who require `OS` text stacks, `AccessKit`, `CVD` guarantees, and zero bundled `OFL-1.1` fonts.
+* **Adoption hook:** Pair clean-room `MIT` font hygiene with semantic Web DOM chrome and documented `W1`–`W5` pass criteria.
