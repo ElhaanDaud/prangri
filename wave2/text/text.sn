@@ -162,7 +162,7 @@ pub fn text_height_uniform_visible_range(line_count: U32, line_height_px: U32, s
         let vh: U64 = viewport_h_px
         let total: U64 = lc * lh
         if sy >= total {
-            VisibleRangePod { start_line: line_count, end_line: line_count }
+            VisibleRangePod { start_line: 0, end_line: 0 }
         } else {
             let start: U32 = scroll_y_px / line_height_px
             let bottom: U64 = sy + vh

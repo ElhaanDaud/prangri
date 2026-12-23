@@ -99,7 +99,7 @@ static int check_wrap_and_height_index(void) {
         return 1;
     }
     srx_VisibleRangePod_t past = sn_text_height_uniform_visible_range(100000u, 16u, 2000000u, 400u);
-    if (past.start_line != 100000u || past.end_line != 100000u) {
+    if (past.start_line != 0u || past.end_line != 0u) {
         fprintf(stderr, "visible_range past end mismatch\n");
         return 1;
     }

@@ -48,3 +48,4 @@ All nine Wave 2 modules share the exact 16-byte handle-indexed slab descriptor:
 2. Never pass raw host pointers or unvalidated heap graphs across the C11 boundary at `120 Hz`.
 3. `crates/pn-ffi::trampoline::srx_ffi_invoke_guarded` wraps every Rust-to-C callback with `std::panic::catch_unwind` to block unwinding across `extern "C"`.
 4. Non-POD widget and tree migration stays gated on upstream `SN-PREREQ-1` and `SN-PREREQ-2` ([DEFERRED.md](../DEFERRED.md)).
+5. Under `--features link-wave2`, `crates/pn-ffi/build.rs` invokes `SRX_SN_BIN emit-c11` on all nine Wave 2 modules, verifies each header byte-for-byte, and archives `libprangri_wave2.a` for live dual-run differential parity tests in `crates/pn-ffi/tests/dual_run_parity.rs`. Default `pn-ffi` builds stay standalone without `srx-sn` or a C compiler.

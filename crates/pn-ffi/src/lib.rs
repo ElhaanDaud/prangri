@@ -13,6 +13,10 @@ use core::ffi::c_void;
 use core::mem::{offset_of, size_of};
 use std::panic::{AssertUnwindSafe, UnwindSafe, catch_unwind};
 
+#[cfg(feature = "link-wave2")]
+#[allow(unsafe_code)]
+pub mod wave2;
+
 /// Canonical ABI version shared across all Wave 2 Shulni C11 headers.
 pub const SRX_ABI_VERSION: u32 = 1;
 
