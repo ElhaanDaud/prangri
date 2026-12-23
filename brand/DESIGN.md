@@ -5,7 +5,7 @@
 * **Status:** Active Specification
 * **Standard:** ASD-STE100 Issue 9
 * **Date:** 2026-12-22
-* **References:** [Iconography](./ICONOGRAPHY.md) | [Tokens Manifest](./tokens.toml) | [Prangri Theme TOML](./themes/prangri.toml) | [Sharbh Design System](https://github.com/SharbhDev/sharbh/blob/main/brand/DESIGN.md) | [ADR-0005](../adr/0005-namespace-and-governance.md)
+* **References:** [Verbal Identity Kit](./VOICE.md) | [Iconography](./ICONOGRAPHY.md) | [Tokens Manifest](./tokens.toml) | [Prangri Theme TOML](./themes/prangri.toml) | [Sharbh Design System](https://github.com/SharbhDev/sharbh/blob/main/brand/DESIGN.md) | [ADR-0005](../adr/0005-namespace-and-governance.md)
 
 This document defines the visual grammar, semantic colors, hardware quantization rules, typography, motion limits, and anti-spoofing contracts for **Prangri (`pn`)** across all six screens: Desktop, Web, Mobile, Tablet, TV (`10-foot`), and `512 MiB` SBC.
 
