@@ -1,0 +1,170 @@
+name: release
+
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      draft:
+        description: "Create the GitHub Release as a draft"
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      version: ${{ steps.meta.outputs.version }}
+      tag: ${{ steps.meta.outputs.tag }}
+      prerelease: ${{ steps.meta.outputs.prerelease }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Resolve version and validate tag
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION="$(tr -d '[:space:]' < VERSION)"
+          TAG="v${VERSION}"
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            REF_TAG="${GITHUB_REF#refs/tags/}"
+            if [[ "${REF_TAG}" != "${TAG}" ]]; then
+              echo "ERROR: Git tag '${REF_TAG}' does not match VERSION '${VERSION}'."
+              exit 1
+            fi
+          fi
+          if [[ "${VERSION}" == *"-alpha."* || "${VERSION}" == *"-beta."* || "${VERSION}" == *"-rc."* ]]; then
+            PRERELEASE="true"
+          else
+            PRERELEASE="false"
+          fi
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "prerelease=${PRERELEASE}" >> "${GITHUB_OUTPUT}"
+
+      - name: Validate docs, plan, agents, gates, and changelog
+        run: |
+          cargo xtask docs check
+          cargo xtask plan check
+          cargo xtask agents check
+          cargo xtask gates check
+          cargo xtask changelog check
+
+  build:
+    needs: plan
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            triple: x86_64-unknown-linux-gnu
+          - os: macos-15
+            triple: aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Install stable Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.triple }}
+
+      - name: Build release srx-sbc, srx-gui, and stage Wave 2 ABI headers
+        shell: bash
+        run: |
+          set -euo pipefail
+          VER="${{ needs.plan.outputs.version }}"
+          OUT="dist/v${VER}"
+          STAGE="${OUT}/stage-${{ matrix.triple }}"
+          mkdir -p "${STAGE}/include/prangri"
+          cargo build --release --bin srx-sbc --bin srx-gui --target "${{ matrix.triple }}"
+          cp "target/${{ matrix.triple }}/release/srx-sbc" "${STAGE}/srx-sbc-${{ matrix.triple }}"
+          cp "target/${{ matrix.triple }}/release/srx-gui" "${STAGE}/srx-gui-${{ matrix.triple }}"
+          cp wave2/*/abi/*.h "${STAGE}/include/prangri/"
+          tar -czf "${OUT}/prangri-v${VER}-${{ matrix.triple }}.tar.gz" -C "${STAGE}" .
+          rm -rf "${STAGE}"
+
+      - name: Upload target archive
+        uses: actions/upload-artifact@v7
+        with:
+          name: dist-${{ matrix.triple }}
+          path: dist/v${{ needs.plan.outputs.version }}/*.tar.gz
+          retention-days: 7
+          if-no-files-found: error
+
+  publish:
+    needs: [plan, build]
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+      id-token: write
+      attestations: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Download release archives
+        uses: actions/download-artifact@v8
+        with:
+          pattern: dist-*
+          path: dist/v${{ needs.plan.outputs.version }}
+          merge-multiple: true
+
+      - name: Generate SHA256SUMS and optional SSH signature
+        env:
+          PRANGRI_RELEASE_SSH_KEY: ${{ secrets.PRANGRI_RELEASE_SSH_KEY }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          OUT="dist/v${{ needs.plan.outputs.version }}"
+          (cd "${OUT}" && sha256sum ./*.tar.gz | sort -k2 > SHA256SUMS)
+          if [[ -n "${PRANGRI_RELEASE_SSH_KEY}" ]]; then
+            KEY_FILE="$(mktemp)"
+            trap 'rm -f "${KEY_FILE:-}"' EXIT
+            printf '%s\n' "${PRANGRI_RELEASE_SSH_KEY}" > "${KEY_FILE}"
+            chmod 600 "${KEY_FILE}"
+            ssh-keygen -Y sign -f "${KEY_FILE}" -n file "${OUT}/SHA256SUMS"
+            ssh-keygen -Y verify -f .srx/allowed_signers -I sarvex@prangri -n file -s "${OUT}/SHA256SUMS.sig" < "${OUT}/SHA256SUMS"
+          else
+            echo "NOTE: PRANGRI_RELEASE_SSH_KEY not configured; SHA256SUMS.sig was not generated."
+          fi
+
+      - name: Attest build provenance (public repos only)
+        if: github.event.repository.private == false
+        uses: actions/attest-build-provenance@v4
+        with:
+          subject-path: dist/v${{ needs.plan.outputs.version }}/*
+
+      - name: Publish GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          TAG="${{ needs.plan.outputs.tag }}"
+          OUT="dist/v${{ needs.plan.outputs.version }}"
+          FLAGS=()
+          if [[ "${{ needs.plan.outputs.prerelease }}" == "true" ]]; then
+            FLAGS+=(--prerelease)
+          fi
+          if [[ "${{ inputs.draft }}" == "true" ]]; then
+            FLAGS+=(--draft)
+          fi
+          ASSETS=("${OUT}"/*)
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" "${ASSETS[@]}" --clobber
+          else
+            gh release create "${TAG}" "${ASSETS[@]}" --title "Prangri ${TAG}" --generate-notes "${FLAGS[@]}"
+          fi
