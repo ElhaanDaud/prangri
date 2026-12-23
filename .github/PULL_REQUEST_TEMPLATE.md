@@ -10,7 +10,8 @@ State the single logical change in this pull request.
 ## Compliance Checklist
 
 * [ ] Commits are atomic and SSH-signed as `Sarvex ☠ Jatasra <sarvex.jatasra@gmail.com>`.
-* [ ] Core code obeys the `MIT` license and dependencies obey the allowlist in [AGENTS.md](../AGENTS.md).
+* [ ] Core code obeys the `Apache-2.0` license and dependencies obey the allowlist in [AGENTS.md](../AGENTS.md).
+* [ ] Every commit includes a `Signed-off-by:` DCO 1.1 trailer ([DCO](../DCO)).
 * [ ] All ten runtime crates preserve `#![forbid(unsafe_code)]` with zero external dependencies.
 * [ ] Zero `.js` or `.mjs` files are checked into the repository.
 * [ ] Zero code, shaders, fonts, or templates come from excluded or all-rights-reserved repositories.

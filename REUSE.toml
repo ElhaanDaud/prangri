@@ -1,23 +1,27 @@
+# Explicit REUSE 3.3 licensing map for Prangri (zero bare '**' catch-all).
 version = 1
+SPDX-PackageName = "prangri"
+SPDX-PackageSupplier = "Sarvex Jatasra <sarvex.jatasra@gmail.com>"
+SPDX-PackageDownloadLocation = "https://github.com/SharbhDev/prangri"
 
 [[annotations]]
 path = [
   "Cargo.toml", "Cargo.lock", "VERSION", "deny.toml", "about.toml", "rust-toolchain.toml", "rustfmt.toml",
+  ".gitattributes", ".gitignore", ".cargo/**", ".githooks/**", ".github/**", ".srx/**",
+  ".agents/**", ".claude/**", ".codex/**", ".cursor/**", ".gemini/**", ".opencode/**",
   "AGENTS.md", "GEMINI.md", "README.md", "CONTRIBUTING.md", "GOVERNANCE.md", "MAINTAINERS.md",
   "SECURITY.md", "SUPPORT.md", "CONDUCT.md", "CHANGELOG.md", "DEFERRED.md",
   "LICENSE", "NOTICE", "DCO", "TRADEMARKS.md",
-  ".github/CODEOWNERS", ".github/workflows/*.yml", ".githooks/*", ".srx/*",
-  "crates/pn-core/**", "crates/pn-shell/**", "crates/pn-render/**", "crates/pn-widgets/**",
-  "crates/pn-seam/**", "crates/pn-diff/**", "crates/pn-ffi/**", "crates/pn-layout/**",
-  "crates/pn-web/**", "crates/pn-platform/**", "crates/pn-sbc/**", "crates/pn-xtask/**",
-  "crates/pn-arcade/**", "crates/pn-arcade-sys/**", "fuzz/**", "probes/**", "wave2/**", "wave3/**",
-  "adr/*.md", "brand/**", "design/*.md", "dossiers/**", "features/*.md", "learn/*.md",
-  "plan/**", "principles/*.md", "research/**", "scripts/**", "specs/*.md", "CHANGELOG.d/*.md"
+  "crates/**", "fuzz/**", "probes/**", "wave2/**", "wave3/**",
+  "adr/**", "brand/**", "design/**", "dossiers/**", "features/**", "learn/**",
+  "plan/**", "principles/**", "research/**", "scripts/**", "specs/**", "CHANGELOG.d/**"
 ]
-SPDX-FileCopyrightText = "2026 Sarvex Jatasra"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Sarvex Jatasra <sarvex.jatasra@gmail.com>"
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
 path = ["crates/pn-site/**"]
-SPDX-FileCopyrightText = "2026 Sarvex Jatasra"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Sarvex Jatasra <sarvex.jatasra@gmail.com>"
 SPDX-License-Identifier = "Apache-2.0 AND ISC"

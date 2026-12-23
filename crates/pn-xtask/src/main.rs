@@ -21,6 +21,7 @@ fn usage() {
            site check       Run crates/pn-site check --repo .\n  \
            install-hooks    Set git config core.hooksPath .githooks.\n  \
            hook pre-commit  Run docs, plan, agents, gates, and rustfmt checks.\n  \
+           hook commit-msg  Verify DCO 1.1 Signed-off-by trailer.\n  \
            hook pre-tool    No-op pre-tool hygiene hook for agent runtimes."
     );
 }
@@ -47,6 +48,7 @@ fn run() -> Result<(), String> {
         ("site", "check") => site::check(&root),
         ("install-hooks", "") => hook::install_hooks(&root),
         ("hook", "pre-commit") => hook::pre_commit(&root),
+        ("hook", "commit-msg") => hook::commit_msg(&root, &args[2..]),
         ("hook", "pre-tool") => hook::pre_tool(),
         _ => Err(format!(
             "Unknown xtask subcommand '{}'. Run `cargo xtask help`.",
