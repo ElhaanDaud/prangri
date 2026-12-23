@@ -898,9 +898,9 @@ fn page_shell(
 </head>\n\
 <body>\n\
 <a class=\"skip-link\" href=\"#content\">Skip to content</a>\n\
+<input class=\"state-input\" type=\"radio\" name=\"pn-theme\" id=\"theme-light\">\
 <input class=\"state-input\" type=\"radio\" name=\"pn-theme\" id=\"theme-auto\" checked>\
 <input class=\"state-input\" type=\"radio\" name=\"pn-theme\" id=\"theme-dark\">\
-<input class=\"state-input\" type=\"radio\" name=\"pn-theme\" id=\"theme-light\">\
 <input class=\"state-input\" type=\"checkbox\" id=\"cvd-safe\">\n\
 <div class=\"page-backdrop\" aria-hidden=\"true\"></div>\n\
 <header class=\"site-header\"><div class=\"header-inner\">\n\
